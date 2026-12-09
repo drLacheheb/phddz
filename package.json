@@ -1,0 +1,36 @@
+{
+  "name": "phddz",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --parallel --filter api --filter web --filter admin dev",
+    "dev:api": "pnpm --filter api dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:admin": "pnpm --filter admin dev",
+    "db:generate": "pnpm --filter api db:generate",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "db:studio": "pnpm --filter api db:studio",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter api test",
+    "test:coverage": "pnpm --filter api test:coverage",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck && pnpm exec eslint . --max-warnings=0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tanstack/eslint-plugin-query": "^5.102.8",
+    "eslint": "^10.9.1",
+    "eslint-plugin-astro": "^3.2.3",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.5",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.68.0"
+  },
+  "packageManager": "pnpm@12.28.0"
+}

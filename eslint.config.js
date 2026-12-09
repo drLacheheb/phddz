@@ -1,0 +1,231 @@
+import js from '@eslint/js'
+import tanstackQuery from '@tanstack/eslint-plugin-query'
+import eslintPluginAstro from 'eslint-plugin-astro'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import simpleImportSort from 'eslint-plugin-simple-import-sort'
+import tseslint from 'typescript-eslint'
+
+const typeCheckedConfigs = [
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked
+].map((config) => ({
+  ...config,
+  files: ['**/*.ts', '**/*.tsx'],
+  ignores: ['**/*.config.*', '**/*.d.ts']
+}))
+
+export default [
+  {
+    // Only compiled / static output folders are excluded; zero source files are ignored
+    ignores: ['**/dist/**', '**/build/**', '**/.astro/**', '**/public/**']
+  },
+  js.configs.recommended,
+  ...typeCheckedConfigs,
+  ...eslintPluginAstro.configs.recommended,
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.mjs', '**/*.astro'],
+    plugins: {
+      'simple-import-sort': simpleImportSort
+    },
+    rules: {
+      eqeqeq: ['error', 'always'],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportNamespaceSpecifier',
+          message: 'Namespace imports (import * as) are banned. Use explicit named imports instead.'
+        }
+      ],
+      'simple-import-sort/imports': 'error',
+      'simple-import-sort/exports': 'error'
+    }
+  },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    ignores: ['**/*.config.*', '**/*.d.ts'],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname
+      }
+    },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin
+    },
+    rules: {
+      '@typescript-eslint/no-deprecated': 'error',
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { prefer: 'type-imports', fixStyle: 'inline-type-imports' }
+      ],
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } }
+      ],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_'
+        }
+      ]
+    }
+  },
+  {
+    // Clean Code function, clarity, and anti clutter rules across our application & contract code
+    files: ['apps/**/*.{ts,tsx}', 'packages/contracts/**/*.{ts,tsx}'],
+    ignores: ['**/*.config.*', '**/*.d.ts'],
+    rules: {
+      complexity: ['error', 10],
+      curly: ['error', 'all'],
+      'max-classes-per-file': ['error', 1],
+      'max-depth': ['error', 3],
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      'max-params': ['error', 3],
+      'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
+      'no-else-return': 'error',
+      'no-nested-ternary': 'error',
+      'no-param-reassign': 'error',
+      'no-shadow': 'off',
+      '@typescript-eslint/no-shadow': 'error'
+    }
+  },
+  {
+    // Clean Code function length on pure TypeScript logic (excluding test describe suites)
+    files: [
+      'apps/api/src/**/*.ts',
+      'apps/admin/src/**/*.ts',
+      'apps/web/src/**/*.ts',
+      'packages/contracts/src/**/*.ts'
+    ],
+    ignores: ['**/*.d.ts'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 40, skipBlankLines: true, skipComments: true }]
+    }
+  },
+  {
+    // Clean Code file length cap for Astro pages and layouts
+    files: ['apps/web/src/**/*.astro'],
+    rules: {
+      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }]
+    }
+  },
+  {
+    // Clean Code component length cap for React TSX files
+    files: ['apps/admin/src/**/*.tsx', 'apps/web/src/**/*.tsx'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 120, skipBlankLines: true, skipComments: true }]
+    }
+  },
+  {
+    files: ['packages/ui/src/**/*.{ts,tsx}'],
+    plugins: {
+      'react-hooks': reactHooks
+    },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error'
+    }
+  },
+  {
+    files: ['apps/admin/src/**/*.{ts,tsx}', 'apps/web/src/**/*.tsx'],
+    plugins: {
+      'react-hooks': reactHooks,
+      'react-refresh': reactRefresh,
+      '@tanstack/query': tanstackQuery
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      ...tanstackQuery.configs.recommended.rules,
+      'react-refresh/only-export-components': ['error', { allowConstantExport: false }]
+    }
+  },
+  {
+    // Clean Architecture boundary: domain stays pure and framework free
+    files: ['apps/api/src/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/application/**',
+                '**/infrastructure/**',
+                '**/presentation/**',
+                'drizzle-orm',
+                'drizzle-orm/*',
+                '@libsql/client',
+                '@libsql/client/*',
+                'hono',
+                'hono/*',
+                'better-auth',
+                'better-auth/*',
+                '**/auth',
+                '**/auth.*',
+                '**/container',
+                '**/container.*'
+              ],
+              message: 'Domain layer must not import from outer layers or frameworks.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    // Clean Architecture boundary: application depends only on domain and ports
+    files: ['apps/api/src/application/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/infrastructure/**',
+                '**/presentation/**',
+                'drizzle-orm',
+                'drizzle-orm/*',
+                '@libsql/client',
+                '@libsql/client/*',
+                'hono',
+                'hono/*',
+                'better-auth',
+                'better-auth/*',
+                '**/auth',
+                '**/auth.*',
+                '**/container',
+                '**/container.*'
+              ],
+              message:
+                'Application layer must depend on ports, not infrastructure or HTTP frameworks.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    // Non-src config files & ambient .d.ts files (linted for syntax, eqeqeq, imports without TS projectService)
+    files: ['**/*.config.*', '**/*.d.ts'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      parser: tseslint.parser
+    }
+  },
+  {
+    files: ['**/*.d.ts'],
+    rules: {
+      'no-unused-vars': 'off'
+    }
+  },
+  {
+    files: ['**/*.astro', '**/*.astro/*.ts', '**/*.astro/*.js'],
+    ...tseslint.configs.disableTypeChecked
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "include": [],
+  "references": [
+    { "path": "./apps/api" },
+    { "path": "./apps/web" },
+    { "path": "./apps/admin" },
+    { "path": "./packages/contracts" },
+    { "path": "./packages/ui" }
+  ]
+}

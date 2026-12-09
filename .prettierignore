@@ -1,0 +1,9 @@
+dist/
+build/
+.astro/
+node_modules/
+pnpm-lock.yaml
+coverage/
+data/
+storage/
+packages/ui/src/components/
