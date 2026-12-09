@@ -11,7 +11,7 @@
 1. [ ] **US-4.1: Search Across Exams and Courses Instantly** (`3 pts`, `P1`) | [Epic 4](../epics/04-search-and-discovery.md#us-41-search-across-exams-and-courses-instantly)
 2. [ ] **US-5.1: Submit Raw Files, External Links, or Requests Without Login** (`3 pts`, `P1`) | [Epic 5](../epics/05-community-contributions.md#us-51-submit-raw-files-external-links-or-requests-without-login)
 3. [ ] **US-5.2: Review, Download & Purge Submissions in Admin Inbox** (`3 pts`, `P1`) | [Epic 5](../epics/05-community-contributions.md#us-52-review-download--purge-submissions-in-admin-inbox)
-4. [ ] **US-1.3: Attach Bilingual & Shorthand Search Aliases to Taxonomy** (`2 pts`, `P2`) | [Epic 1](../epics/01-admin-auth-and-taxonomy.md#us-13-attach-bilingual--shorthand-search-aliases-to-taxonomy)
+4. [ ] **US-1.3: Attach Bilingual & Shorthand Search Aliases to Categories** (`2 pts`, `P2`) | [Epic 1](../epics/01-admin-auth-and-categories.md#us-13-attach-bilingual--shorthand-search-aliases-to-categories)
 5. [ ] **US-4.2: Spot Newly Published Resources & Active Subjects on Arrival** (`2 pts`, `P2`) | [Epic 4](../epics/04-search-and-discovery.md#us-42-spot-newly-published-resources--active-subjects-on-arrival)
 
 ## Sprint Exit & Verification
