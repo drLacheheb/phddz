@@ -5,6 +5,10 @@ import { env } from './infrastructure/config/env'
 import { db } from './infrastructure/db'
 import { accounts, sessions, users, verifications } from './infrastructure/db/schema'
 
+const RATE_LIMIT_WINDOW_SECONDS = 60
+const DEFAULT_RATE_LIMIT_MAX = 30
+const LOGIN_RATE_LIMIT_MAX = 5
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'sqlite',
@@ -18,6 +22,22 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     disableSignUp: true
+  },
+  rateLimit: {
+    enabled: true,
+    window: RATE_LIMIT_WINDOW_SECONDS,
+    max: DEFAULT_RATE_LIMIT_MAX,
+    customRules: {
+      '/sign-in/email': {
+        window: RATE_LIMIT_WINDOW_SECONDS,
+        max: LOGIN_RATE_LIMIT_MAX
+      }
+    }
+  },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ['x-forwarded-for', 'x-real-ip']
+    }
   },
   user: {
     additionalFields: {

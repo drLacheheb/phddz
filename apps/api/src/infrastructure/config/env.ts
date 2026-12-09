@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs'
 import path from 'node:path'
+import process from 'node:process'
 
 const DEFAULT_PORT = 4000
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -11,6 +13,21 @@ const DEFAULT_ALLOWED_ORIGINS = [
 const DEFAULT_DATABASE_URL = 'file:../../data/phddz.db'
 const DEFAULT_AUTH_SECRET = 'development_secret_only_change_in_production_key_1234'
 const DEFAULT_AUTH_URL = 'http://localhost:5173'
+
+function loadRootEnvFile(): void {
+  const candidates = [
+    path.resolve(process.cwd(), '.env'),
+    path.resolve(process.cwd(), '../../.env')
+  ]
+  for (const envPath of candidates) {
+    if (existsSync(envPath)) {
+      process.loadEnvFile(envPath)
+      return
+    }
+  }
+}
+
+loadRootEnvFile()
 
 function parsePort(rawPort: string | undefined): number {
   const parsed = Number(rawPort)

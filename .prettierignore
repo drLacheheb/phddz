@@ -7,3 +7,5 @@ coverage/
 data/
 storage/
 packages/ui/src/components/
+apps/api/src/infrastructure/db/migrations/
+apps/admin/src/routeTree.gen.ts
