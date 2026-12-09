@@ -1,0 +1,234 @@
+import type { CategoryCatalogDto, CategoryItemDto, CategoryKind } from 'contracts'
+import { asc, count, eq, inArray } from 'drizzle-orm'
+
+import type {
+  CreateCategoryRecordInput,
+  ICategoryRepository,
+  RenameCategoryRecordInput
+} from '../../application/ports/ICategoryRepository'
+import { DomainError } from '../../domain/errors/DomainError'
+import { db, examPaperMaterials, examPapers, materials, specialties, universities } from '../db'
+
+function isUniqueConstraintError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.includes('UNIQUE constraint failed') || message.includes('SQLITE_CONSTRAINT')
+}
+
+interface RawCategoryRow {
+  id: string
+  name: string
+  normalizedName: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+function getCategoryTable(kind: CategoryKind) {
+  switch (kind) {
+    case 'universities':
+      return universities
+    case 'materials':
+      return materials
+    case 'specialties':
+      return specialties
+  }
+}
+
+function toCategoryItemDto(row: RawCategoryRow, linkedPapersCount: number): CategoryItemDto {
+  return {
+    id: row.id,
+    name: row.name,
+    linkedPapersCount,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString()
+  }
+}
+
+async function fetchLinkedCounts(kind: CategoryKind): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+
+  if (kind === 'universities') {
+    const rows = await db
+      .select({ id: examPapers.universityId, total: count() })
+      .from(examPapers)
+      .groupBy(examPapers.universityId)
+    for (const row of rows) {
+      counts.set(row.id, row.total)
+    }
+    return counts
+  }
+
+  if (kind === 'specialties') {
+    const rows = await db
+      .select({ id: examPapers.specialtyId, total: count() })
+      .from(examPapers)
+      .groupBy(examPapers.specialtyId)
+    for (const row of rows) {
+      counts.set(row.id, row.total)
+    }
+    return counts
+  }
+
+  const rows = await db
+    .select({ id: examPaperMaterials.materialId, total: count() })
+    .from(examPaperMaterials)
+    .groupBy(examPaperMaterials.materialId)
+  for (const row of rows) {
+    counts.set(row.id, row.total)
+  }
+  return counts
+}
+
+async function fetchLinkedCountForId(kind: CategoryKind, id: string): Promise<number> {
+  if (kind === 'universities') {
+    const rows = await db
+      .select({ total: count() })
+      .from(examPapers)
+      .where(eq(examPapers.universityId, id))
+    return rows[0]?.total ?? 0
+  }
+
+  if (kind === 'specialties') {
+    const rows = await db
+      .select({ total: count() })
+      .from(examPapers)
+      .where(eq(examPapers.specialtyId, id))
+    return rows[0]?.total ?? 0
+  }
+
+  const rows = await db
+    .select({ total: count() })
+    .from(examPaperMaterials)
+    .where(eq(examPaperMaterials.materialId, id))
+  return rows[0]?.total ?? 0
+}
+
+async function listByKind(kind: CategoryKind): Promise<CategoryItemDto[]> {
+  const table = getCategoryTable(kind)
+  const [rows, counts] = await Promise.all([
+    db.select().from(table).orderBy(asc(table.name)),
+    fetchLinkedCounts(kind)
+  ])
+
+  return rows.map((row) => toCategoryItemDto(row, counts.get(row.id) ?? 0))
+}
+
+export class DrizzleCategoryRepository implements ICategoryRepository {
+  async listCatalog(): Promise<CategoryCatalogDto> {
+    const [universityList, materialList, specialtyList] = await Promise.all([
+      listByKind('universities'),
+      listByKind('materials'),
+      listByKind('specialties')
+    ])
+
+    return {
+      universities: universityList,
+      materials: materialList,
+      specialties: specialtyList
+    }
+  }
+
+  async findById(kind: CategoryKind, id: string): Promise<CategoryItemDto | null> {
+    const table = getCategoryTable(kind)
+    const rows = await db.select().from(table).where(eq(table.id, id)).limit(1)
+    const row = rows[0]
+
+    if (!row) {
+      return null
+    }
+
+    const linkedPapersCount = await fetchLinkedCountForId(kind, row.id)
+    return toCategoryItemDto(row, linkedPapersCount)
+  }
+
+  async findByNormalizedName(
+    kind: CategoryKind,
+    normalizedName: string
+  ): Promise<CategoryItemDto | null> {
+    const table = getCategoryTable(kind)
+    const rows = await db
+      .select()
+      .from(table)
+      .where(eq(table.normalizedName, normalizedName))
+      .limit(1)
+    const row = rows[0]
+
+    if (!row) {
+      return null
+    }
+
+    const linkedPapersCount = await fetchLinkedCountForId(kind, row.id)
+    return toCategoryItemDto(row, linkedPapersCount)
+  }
+
+  async findManyByIds(kind: CategoryKind, ids: string[]): Promise<CategoryItemDto[]> {
+    if (ids.length === 0) {
+      return []
+    }
+
+    const table = getCategoryTable(kind)
+    const rows = await db.select().from(table).where(inArray(table.id, ids))
+    return rows.map((row) => toCategoryItemDto(row, 0))
+  }
+
+  async create(kind: CategoryKind, input: CreateCategoryRecordInput): Promise<CategoryItemDto> {
+    const table = getCategoryTable(kind)
+    try {
+      await db.insert(table).values({
+        id: input.id,
+        name: input.name,
+        normalizedName: input.normalizedName,
+        createdAt: input.now,
+        updatedAt: input.now
+      })
+    } catch (error: unknown) {
+      if (isUniqueConstraintError(error)) {
+        throw new DomainError('CONFLICT', `"${input.name}" already exists`)
+      }
+      throw error
+    }
+
+    return {
+      id: input.id,
+      name: input.name,
+      linkedPapersCount: 0,
+      createdAt: input.now.toISOString(),
+      updatedAt: input.now.toISOString()
+    }
+  }
+
+  async rename(
+    kind: CategoryKind,
+    input: RenameCategoryRecordInput
+  ): Promise<CategoryItemDto | null> {
+    const table = getCategoryTable(kind)
+    try {
+      await db
+        .update(table)
+        .set({
+          name: input.name,
+          normalizedName: input.normalizedName,
+          updatedAt: input.now
+        })
+        .where(eq(table.id, input.id))
+    } catch (error: unknown) {
+      if (isUniqueConstraintError(error)) {
+        throw new DomainError('CONFLICT', `"${input.name}" already exists`)
+      }
+      throw error
+    }
+
+    return this.findById(kind, input.id)
+  }
+
+  async delete(kind: CategoryKind, id: string): Promise<boolean> {
+    const table = getCategoryTable(kind)
+    const existing = await db.select({ id: table.id }).from(table).where(eq(table.id, id)).limit(1)
+
+    if (existing.length === 0) {
+      return false
+    }
+
+    await db.delete(table).where(eq(table.id, id))
+    return true
+  }
+}
