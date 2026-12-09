@@ -1,0 +1,62 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: phddz-api
+    restart: unless-stopped
+    ports:
+      - '4000:4000'
+    environment:
+      - PORT=${PORT:-4000}
+      - DATABASE_URL=file:/app/data/phddz.db
+      - STORAGE_ROOT=/app/storage
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+    volumes:
+      - ./data:/app/data
+      - ./storage:/app/storage
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: phddz-web
+    restart: unless-stopped
+    ports:
+      - '4321:4321'
+    environment:
+      - HOST=0.0.0.0
+      - PORT=4321
+      - API_INTERNAL_URL=http://api:4000
+      - PUBLIC_API_URL=${PUBLIC_API_URL:-http://localhost:4000}
+      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-http://localhost:4321}
+    depends_on:
+      - api
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+    container_name: phddz-admin
+    restart: unless-stopped
+    ports:
+      - '8080:80'
+    depends_on:
+      - api
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'

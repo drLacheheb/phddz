@@ -1,0 +1,38 @@
+# Build stage for PhDDZ API Service
+FROM node:26-alpine AS builder
+
+WORKDIR /app
+
+RUN npm install -g corepack && corepack enable && corepack prepare pnpm@12.28.0 --activate
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+COPY apps/api/package.json ./apps/api/
+COPY packages/contracts/package.json ./packages/contracts/
+
+RUN pnpm install
+
+COPY apps/api ./apps/api
+COPY packages/contracts ./packages/contracts
+
+RUN pnpm --filter contracts run build
+RUN pnpm --filter api run build
+RUN pnpm --filter api deploy --prod /prod/api
+
+# Runtime stage
+FROM node:26-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=4000
+
+COPY --from=builder /prod/api/node_modules ./node_modules
+COPY --from=builder /app/apps/api/dist ./dist
+COPY --from=builder /app/apps/api/src/infrastructure/db/migrations ./migrations
+COPY --from=builder /app/apps/api/package.json ./package.json
+
+RUN mkdir -p /app/data /app/storage/published /app/storage/inbox
+
+EXPOSE 4000
+
+CMD ["node", "dist/index.js"]
