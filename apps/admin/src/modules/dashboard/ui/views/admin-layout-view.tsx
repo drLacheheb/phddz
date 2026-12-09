@@ -23,6 +23,8 @@ import {
 
 import { authClient } from '@/lib/auth-client'
 
+import ThemeToggleButton from '../components/theme-toggle-button'
+
 const routeApi = getRouteApi('/_authenticated')
 
 const NAV_ITEMS = [
@@ -83,16 +85,19 @@ export default function AdminLayoutView() {
 
         <SidebarFooter className="p-3 gap-1">
           <span className="px-2 text-xs text-muted-foreground truncate">{session.user.email}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleSignOut}
-            className="w-fit justify-start text-muted-foreground hover:text-foreground"
-          >
-            <LogOut aria-hidden="true" />
-            <span>Sign out</span>
-          </Button>
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleSignOut}
+              className="justify-start text-muted-foreground hover:text-foreground"
+            >
+              <LogOut aria-hidden="true" />
+              <span>Sign out</span>
+            </Button>
+            <ThemeToggleButton />
+          </div>
         </SidebarFooter>
       </Sidebar>
 
