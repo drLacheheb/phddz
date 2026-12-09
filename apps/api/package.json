@@ -1,0 +1,40 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "dev": "vite",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node26 --format=esm --packages=external --outfile=dist/index.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.2",
+    "@hono/node-server": "^2.1.1",
+    "@hono/zod-validator": "^0.9.1",
+    "@libsql/client": "^0.17.4",
+    "better-auth": "^1.7.2",
+    "contracts": "workspace:*",
+    "drizzle-orm": "^0.45.2",
+    "hono": "^4.13.5",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
+    "@types/node": "^26.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "dotenv": "^17.4.2",
+    "drizzle-kit": "^0.31.10",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.13",
+    "typescript": "5.9.3",
+    "vite": "^8.2.2",
+    "vitest": "^5.1.2"
+  }
+}
