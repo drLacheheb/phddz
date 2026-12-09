@@ -1,0 +1,37 @@
+# User Roles, Global Constraints & Estimation Guide
+
+This baseline supports the epics and sprints using practices from _User Stories Applied_ (Mike Cohn): User Role Modeling, User Proxy Risk Mitigation, Global Constraint Cards, and Relative Estimation.
+
+## 1. User Role Model
+
+| Role                                                   | Usage Frequency                                                                                 | Domain & Tech Proficiency                                                                                                                                              | Primary Goals                                                                                                                                           | Key Design Implication                                                                                                               |
+| :----------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
+| **PhD Exam Candidate**                                 | Daily intense sessions in the months before Algerian CS _Concours de Doctorat_ (phone + laptop) | High CS familiarity; deeply aware of `Coeff 1` (common core) vs. `Coeff 3` (specialty) _épreuves_ and multi module exams                                               | Find past PhD exams fast by uni, specialty, coeff, year, or material; jump from tested Material tags to university TDs/TPs                              | Keep each _épreuve_ separate with multiple Material tags and direct links into Material Hubs                                         |
+| **CS University Student**                              | Regular throughout the semester; peak bursts before _EMD_ / finals                              | Moderate to high CS familiarity; navigates LMD (`L1` to `M2`) or 5 year Engineering via `S1` to `S10`; searches in French, English, or shorthand (`algo`, `bdd`, `gl`) | Locate clean, ordered **Course Packs** (_Cours_, _TDs_, _TPs_) for their university, semester, and module and download readable PDFs in one action      | Group files into `University + Material + S1 to S10 + Academic Year` packs rather than flooding search with hundreds of loose sheets |
+| **Community Contributor**                              | Occasional / sporadic (right after sitting an exam or finishing a semester)                     | Varied; often holds raw phone photos, mixed folders, or Google Drive links, with zero tolerance for rigid upload forms                                                 | Share whatever raw files, Drive links, or requests they have in seconds without creating an account                                                     | Keep submissions completely login free, flexible (files, links/text, or both), and decoupled from public publishing                  |
+| **Curator / Admin**                                    | Periodic maintenance bursts (processing inbox items and uploading freshly typeset PDFs)         | Expert in Algerian CS curricula and external Typst PDF creation; prefers fast, structured curation                                                                     | Review raw student submissions, purge processed raw files to save disk, publish clean PDFs cleanly categorized, and manage canonical taxonomy + aliases | Admin workspace stays private and fast; Typst conversion stays completely external to the website                                    |
+| **Low Bandwidth Mobile Crammer** _(Extreme Character)_ | Frequent (commuting or studying on 4G or throttled Algerian mobile networks)                    | Same as PhD Exam Candidate / CS Student, constrained screen and connection                                                                                             | Preview clean lightweight PDFs on a phone before spending mobile data downloading wrong files                                                           | Drives fast browser preview (`US-2.3`) and lean mobile responsiveness (`CON-5`)                                                      |
+
+### User Proxy Note
+
+Because the founder recently sat Algerian CS PhD exams firsthand, Release 1 starts with authentic domain insight rather than distant proxy guesses. Even so, following **Chapter 5 (Working with User Proxies)**, schedule a real observed session with 3 to 5 fellow Algerian CS PhD candidates and students immediately after Sprint 1 before expanding scope or committing any Post V1 epics.
+
+## 2. Global Constraint Cards
+
+These system wide constraints apply across all stories rather than being rewritten into individual story cards:
+
+- **CON-1 (Self Hosted Document Storage Only):** Every published PDF is stored on and served directly from the platform's own server or storage under immutable internal IDs (zero public Google Drive, Mega, or Telegram redirects). Human readable download filenames are generated dynamically from metadata so renaming tags or titles never breaks storage paths.
+- **CON-2 (Curated Clean PDFs Only / External Typst Strategy):** Raw student submissions are strictly private to the Admin Inbox and are never published automatically. Typst conversion happens externally in the admin's own tools; the platform only publishes final clean PDFs uploaded by an authenticated admin.
+- **CON-3 (English UI, Original Document Language):** All site copy, labels, filters, and system messages are in English, while published exam papers and course sheets preserve and display their original language (`FR` or `EN`).
+- **CON-4 (Zero Friction Public Access):** Browsing, searching, filtering, previewing, downloading, and submitting contributions require zero login, zero paywalls, and zero upload to unlock gating.
+- **CON-5 (Cross Platform & Fast Search Responsiveness):** Search, filtering, browser preview, and downloads must remain fast and cleanly usable across both mobile and desktop viewports without full page reload friction.
+- **CON-6 (No Dead End Navigation):** Public discovery surfaces and filters reflect actual published content (live counts and hiding empty course packs and unused pages) so students never waste clicks on empty folders.
+- **CON-7 (Contribution Abuse & Disk Protection):** Unauthenticated submissions enforce allowed file types, per file and total upload size limits, rate limiting, and safe isolated storage; admins can permanently delete processed raw inbox files without impacting published PDFs.
+
+## 3. Estimation & Priority Scale
+
+- **Story Points:** Modified Fibonacci (`1, 2, 3, 5, 8`). Any item estimated above `8` is an unsplit Epic and must be split before entering a sprint. Calibrate all estimates against one baseline story once the tech stack is selected (Cohn Ch. 8).
+- **Priority Ranks:**
+  - `P1 (Must)`: Core value required for the sprint goal.
+  - `P2 (Should)`: High value enhancement if sprint capacity holds.
+  - `P3 (Could)`: Demand driven candidate deferred until widespread student requests justify building it.
