@@ -1,0 +1,107 @@
+---
+import '../styles/global.css'
+
+import { Logo } from 'ui'
+
+import { getSiteBaseUrl } from '../lib/api'
+
+interface Props {
+  title?: string
+  description?: string
+  canonicalPath?: string
+  ogType?: 'website' | 'article'
+  noIndex?: boolean
+  jsonLd?: Record<string, unknown>
+}
+
+const {
+  title = 'PhDDZ | Algerian PhD Exams & University Archive',
+  description = 'Open, curated archive of Algerian Computer Science PhD entrance exams and university courses (Cours, TDs, TPs). Fast search, instant preview, and direct PDF downloads.',
+  canonicalPath = Astro.url.pathname,
+  ogType = 'website',
+  noIndex = false,
+  jsonLd
+} = Astro.props
+
+const siteUrl = getSiteBaseUrl(Astro.url)
+const canonicalUrl = `${siteUrl}${canonicalPath}`
+const ogImageUrl = `${siteUrl}/logo.svg`
+---
+
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:site_name" content="PhDDZ" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:type" content={ogType} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body class="min-h-screen bg-background text-foreground font-sans antialiased flex flex-col">
+    <header class="border-b border-border bg-background/90 backdrop-blur-md sticky top-0 z-50">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-2.5">
+          <Logo className="w-7 h-7" />
+          <span class="font-bold text-lg tracking-tight">PhDDZ</span>
+        </a>
+        <nav
+          aria-label="Primary"
+          class="flex items-center gap-5 text-sm font-medium text-muted-foreground"
+        >
+          <a href="/exams" class="hover:text-foreground transition-colors">
+            PhD Exams
+          </a>
+          <a href="/courses" class="hover:text-foreground transition-colors">
+            Courses
+          </a>
+          <a href="/materials" class="hover:text-foreground transition-colors">
+            Materials
+          </a>
+          <a
+            href="/contribute"
+            class="inline-flex items-center justify-center rounded-md text-xs font-semibold h-8 px-3 bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+          >
+            Contribute
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="grow">
+      <slot />
+    </main>
+
+    <footer class="border-t border-border py-8">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+        <div>
+          &copy; {new Date().getFullYear()} PhDDZ. Open Algerian CS PhD &amp; University Archive.
+        </div>
+        <div class="flex gap-5 font-medium">
+          <a href="/exams" class="hover:text-foreground transition-colors">
+            PhD Exams
+          </a>
+          <a href="/courses" class="hover:text-foreground transition-colors">
+            Courses
+          </a>
+          <a href="/contribute" class="hover:text-foreground transition-colors">
+            Contribute
+          </a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
