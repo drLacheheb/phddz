@@ -17,8 +17,8 @@ const typeCheckedConfigs = [
 
 export default [
   {
-    // Only compiled / static output folders are excluded; zero source files are ignored
-    ignores: ['**/dist/**', '**/build/**', '**/.astro/**', '**/public/**']
+    // Only compiled / generated output files are excluded; zero authored source files are ignored
+    ignores: ['**/dist/**', '**/build/**', '**/.astro/**', '**/public/**', '**/routeTree.gen.ts']
   },
   js.configs.recommended,
   ...typeCheckedConfigs,
@@ -142,6 +142,22 @@ export default [
       ...reactHooks.configs.recommended.rules,
       ...tanstackQuery.configs.recommended.rules,
       'react-refresh/only-export-components': ['error', { allowConstantExport: false }]
+    }
+  },
+  {
+    // TanStack Router route files export `Route` and throw typed `Redirect` / `NotFoundError` objects
+    files: ['apps/admin/src/routes/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        {
+          allow: [
+            { from: 'package', package: '@tanstack/router-core', name: 'Redirect' },
+            { from: 'package', package: '@tanstack/router-core', name: 'NotFoundError' }
+          ]
+        }
+      ]
     }
   },
   {

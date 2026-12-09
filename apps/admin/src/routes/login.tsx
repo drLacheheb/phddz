@@ -1,0 +1,15 @@
+import { createFileRoute, redirect } from '@tanstack/react-router'
+
+import { authClient } from '@/lib/auth-client'
+import LoginView from '@/modules/auth/ui/views/login-view'
+
+export const Route = createFileRoute('/login')({
+  beforeLoad: async () => {
+    const session = await authClient.getSession()
+    const user = session.data?.user as { role?: string } | undefined
+    if (session.data && user?.role === 'admin') {
+      throw redirect({ to: '/exams' })
+    }
+  },
+  component: LoginView
+})

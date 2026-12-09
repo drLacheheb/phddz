@@ -1,11 +1,28 @@
 import './index.css'
 
 import { QueryClientProvider } from '@tanstack/react-query'
-import React from 'react'
+import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import App from './App'
 import { queryClient } from './lib/query-client'
+import { routeTree } from './routeTree.gen'
+
+const router = createRouter({
+  routeTree,
+  context: {
+    queryClient
+  },
+  scrollRestoration: true,
+  defaultPreload: 'intent',
+  defaultPreloadDelay: 50
+})
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
 
 const container = document.getElementById('app')
 if (!container) {
@@ -13,9 +30,9 @@ if (!container) {
 }
 
 createRoot(container).render(
-  <React.StrictMode>
+  <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <RouterProvider router={router} />
     </QueryClientProvider>
-  </React.StrictMode>
+  </StrictMode>
 )

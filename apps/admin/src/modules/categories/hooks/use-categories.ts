@@ -1,0 +1,58 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { CategoryCatalogDto, CategoryItemDto, CategoryKind } from 'contracts'
+
+import { apiJsonRequest, apiRequest } from '@/lib/api-client'
+
+export const categoryKeys = {
+  all: ['admin', 'categories'] as const
+}
+
+export const examKeys = {
+  all: ['admin', 'exams'] as const
+}
+
+export function useCategoryCatalog() {
+  return useQuery({
+    queryKey: categoryKeys.all,
+    queryFn: () => apiRequest<CategoryCatalogDto>('/api/admin/categories')
+  })
+}
+
+export function useCreateCategoryItem() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ kind, name }: { kind: CategoryKind; name: string }) =>
+      apiJsonRequest<CategoryItemDto>(`/api/admin/categories/${kind}`, 'POST', { name }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: categoryKeys.all })
+    }
+  })
+}
+
+export function useRenameCategoryItem() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ kind, id, name }: { kind: CategoryKind; id: string; name: string }) =>
+      apiJsonRequest<CategoryItemDto>(`/api/admin/categories/${kind}/${id}`, 'PATCH', { name }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: examKeys.all })
+      ])
+    }
+  })
+}
+
+export function useDeleteCategoryItem() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ kind, id }: { kind: CategoryKind; id: string }) =>
+      apiJsonRequest<{ deleted: true }>(`/api/admin/categories/${kind}/${id}`, 'DELETE'),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: categoryKeys.all })
+    }
+  })
+}
