@@ -134,11 +134,22 @@ export function buildCoursePackSqlConditions(filters: CoursePackFilterInput): SQ
   return conditions
 }
 
-export function matchesCoursePackFilter(
+function matchesRequiredCategories(
   record: StoredCoursePackRecord,
   filters: CoursePackFilterInput
 ): boolean {
   if (filters.hasCategory && record.counts[filters.hasCategory] === 0) {
+    return false
+  }
+  const required = filters.requiredCategories ?? []
+  return required.every((category) => record.counts[category] > 0)
+}
+
+export function matchesCoursePackFilter(
+  record: StoredCoursePackRecord,
+  filters: CoursePackFilterInput
+): boolean {
+  if (!matchesRequiredCategories(record, filters)) {
     return false
   }
 

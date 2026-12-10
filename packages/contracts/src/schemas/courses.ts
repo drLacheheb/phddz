@@ -6,6 +6,7 @@ import {
   documentLanguageSchema,
   semesterCodeSchema
 } from './common'
+import { publicCategoryFacetSchema, publicLanguageFacetSchema } from './exams'
 
 export const COURSE_ACADEMIC_YEAR_MIN = 2010
 
@@ -116,7 +117,38 @@ export const coursePackFilterSchema = z.object({
   academicYear: academicYearSchema.optional(),
   language: documentLanguageSchema.optional(),
   track: courseTrackSchema.optional(),
-  hasCategory: courseSheetCategorySchema.optional()
+  hasCategory: courseSheetCategorySchema.optional(),
+  requiredCategories: z.array(courseSheetCategorySchema).optional()
+})
+
+export const publicAcademicYearFacetSchema = z.object({
+  academicYear: z.string(),
+  count: z.number().int().positive()
+})
+
+export const publicSemesterFacetSchema = z.object({
+  semester: semesterCodeSchema,
+  count: z.number().int().positive()
+})
+
+export const publicSheetCategoryFacetSchema = z.object({
+  category: courseSheetCategorySchema,
+  count: z.number().int().positive()
+})
+
+export const publicCoursePackFacetsSchema = z.object({
+  totalPacks: z.number().int().nonnegative(),
+  universities: z.array(publicCategoryFacetSchema),
+  materials: z.array(publicCategoryFacetSchema),
+  academicYears: z.array(publicAcademicYearFacetSchema),
+  semesters: z.array(publicSemesterFacetSchema),
+  languages: z.array(publicLanguageFacetSchema),
+  categories: z.array(publicSheetCategoryFacetSchema)
+})
+
+export const publicCoursePackListResponseSchema = z.object({
+  items: z.array(coursePackSchema),
+  facets: publicCoursePackFacetsSchema
 })
 
 export const courseSheetUpdateSchema = z.object({
@@ -136,3 +168,8 @@ export type CoursePackMetadataInput = z.infer<typeof coursePackMetadataSchema>
 export type CoursePackFilterInput = z.infer<typeof coursePackFilterSchema>
 export type CourseSheetUpdateInput = z.infer<typeof courseSheetUpdateSchema>
 export type ReorderCourseSheetsInput = z.infer<typeof reorderCourseSheetsSchema>
+export type PublicAcademicYearFacetDto = z.infer<typeof publicAcademicYearFacetSchema>
+export type PublicSemesterFacetDto = z.infer<typeof publicSemesterFacetSchema>
+export type PublicSheetCategoryFacetDto = z.infer<typeof publicSheetCategoryFacetSchema>
+export type PublicCoursePackFacetsDto = z.infer<typeof publicCoursePackFacetsSchema>
+export type PublicCoursePackListResponseDto = z.infer<typeof publicCoursePackListResponseSchema>

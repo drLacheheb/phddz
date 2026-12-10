@@ -100,7 +100,11 @@ export class FakeCoursePackRepository implements ICoursePackRepository {
     if (!allExactMatch) {
       return false
     }
-    return !filters.hasCategory || record.counts[filters.hasCategory] > 0
+    if (filters.hasCategory && record.counts[filters.hasCategory] === 0) {
+      return false
+    }
+    const required = filters.requiredCategories ?? []
+    return required.every((category) => record.counts[category] > 0)
   }
 
   private matchesFilters(record: StoredCoursePackRecord, filters: CoursePackFilterInput): boolean {

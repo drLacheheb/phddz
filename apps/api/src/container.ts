@@ -10,11 +10,13 @@ import {
   GetCoursePackUseCase,
   GetCourseSheetFileUseCase,
   GetExamPaperFileUseCase,
+  GetPublicCoursePackUseCase,
   GetPublicExamPaperUseCase,
   GetSetupStatusUseCase,
   ListCategoriesUseCase,
   ListCoursePacksUseCase,
   ListExamPapersUseCase,
+  ListPublicCoursePacksUseCase,
   ListPublicExamPapersUseCase,
   PublishExamPaperUseCase,
   RenameCategoryItemUseCase,
@@ -75,7 +77,9 @@ export const getExamPaperFileUseCase = new GetExamPaperFileUseCase(
 )
 
 export const listCoursePacksUseCase = new ListCoursePacksUseCase(coursePackRepository)
+export const listPublicCoursePacksUseCase = new ListPublicCoursePacksUseCase(coursePackRepository)
 export const getCoursePackUseCase = new GetCoursePackUseCase(coursePackRepository)
+export const getPublicCoursePackUseCase = new GetPublicCoursePackUseCase(coursePackRepository)
 export const createCoursePackUseCase = new CreateCoursePackUseCase(
   coursePackRepository,
   categoryRepository

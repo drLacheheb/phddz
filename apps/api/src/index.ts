@@ -14,11 +14,13 @@ import {
   getCoursePackUseCase,
   getCourseSheetFileUseCase,
   getExamPaperFileUseCase,
+  getPublicCoursePackUseCase,
   getPublicExamPaperUseCase,
   getSetupStatusUseCase,
   listCategoriesUseCase,
   listCoursePacksUseCase,
   listExamPapersUseCase,
+  listPublicCoursePacksUseCase,
   listPublicExamPapersUseCase,
   publishExamPaperUseCase,
   renameCategoryItemUseCase,
@@ -34,6 +36,7 @@ import { createAdminCategoriesRoutes } from './presentation/http/routes/admin/ca
 import { createAdminCoursesRoutes } from './presentation/http/routes/admin/courses.routes'
 import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
 import { healthRoutes } from './presentation/http/routes/health.routes'
+import { createPublicCoursesRoutes } from './presentation/http/routes/public/courses.routes'
 import { createPublicExamsRoutes } from './presentation/http/routes/public/exams.routes'
 import { createSetupRoutes } from './presentation/http/routes/setup.routes'
 
@@ -73,12 +76,18 @@ const publicExamsRoutes = createPublicExamsRoutes({
   getPublicExamPaperUseCase,
   getExamPaperFileUseCase
 })
+const publicCoursesRoutes = createPublicCoursesRoutes({
+  listPublicCoursePacksUseCase,
+  getPublicCoursePackUseCase,
+  getCourseSheetFileUseCase
+})
 
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))
 app.route('/api/health', healthRoutes)
 app.route('/api/setup', setupRoutes)
 app.route('/api/exams', publicExamsRoutes)
+app.route('/api/courses', publicCoursesRoutes)
 
 app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)

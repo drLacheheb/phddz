@@ -31,7 +31,9 @@ export {
   type GetCourseSheetFileCommand,
   GetCourseSheetFileUseCase
 } from './courses/GetCourseSheetFileUseCase'
+export { GetPublicCoursePackUseCase } from './courses/GetPublicCoursePackUseCase'
 export { ListCoursePacksUseCase } from './courses/ListCoursePacksUseCase'
+export { ListPublicCoursePacksUseCase } from './courses/ListPublicCoursePacksUseCase'
 export {
   type ReorderCourseSheetsCommand,
   ReorderCourseSheetsUseCase
