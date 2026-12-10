@@ -190,7 +190,7 @@ async function seedPublicArchive(request: APIRequestContext) {
     track: 'Ing',
     sheets: [{ category: 'td', title: 'TD 01: Processes', fileName: 'os_td01.pdf' }]
   })
-  await createCoursePackWithSheets(request, {
+  const emptyPack = await createCoursePackWithSheets(request, {
     universityId: oran.id,
     materialId: emptyMaterial.id,
     semester: 'S5',
@@ -200,7 +200,7 @@ async function seedPublicArchive(request: APIRequestContext) {
     sheets: []
   })
 
-  return { aiCoeff3, aiCoeff1, dsSolo, compilationPack, osPack }
+  return { aiCoeff3, aiCoeff1, dsSolo, compilationPack, osPack, emptyPack }
 }
 
 test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
@@ -210,6 +210,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     dsSolo: PublishedExam
     compilationPack: PublishedCoursePack
     osPack: PublishedCoursePack
+    emptyPack: PublishedCoursePack
   }
 
   test('seeds published papers and browses, filters, audits WCAG (EN/AR + Light/Dark) without login', async ({
@@ -328,7 +329,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const page = await publicContext.newPage()
 
     await page.goto(`${STUDENT_URL}/exams`)
-    await page.getByRole('link', { name: 'Courses', exact: true }).click()
+    await page
+      .getByRole('navigation', { name: 'Primary navigation' })
+      .getByRole('link', { name: 'Courses', exact: true })
+      .click()
     await expect(page).toHaveURL(`${STUDENT_URL}/courses`)
     await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
     await expect(page.getByText('2 packs')).toBeVisible()
@@ -372,6 +376,58 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await publicContext.close()
   })
 
+  test('inspects course pack sheets in order, omits empty categories, switches preview, downloads clean filename, and handles 404', async ({
+    browser
+  }) => {
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    await page.goto(`${STUDENT_URL}/courses/${seeded.compilationPack.id}`)
+    await expect(page.getByRole('heading', { name: 'Compilation', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Cours (1)' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'TDs (2)' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'TPs (1)' })).toBeVisible()
+
+    // Audit populated /courses/[id] in Light and Dark modes
+    await expectAccessibleInBothThemes(page, 'student /courses/[id] (Compilation pack)')
+
+    // Switch docked preview to TD 02 and verify filename + iframe + clean download
+    await page.getByRole('button', { name: 'Preview TD 02: LL(1) Parsing' }).click()
+    await expect(page).toHaveURL(/\?sheet=/)
+    await expect(page.getByText('USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf')).toBeVisible()
+    const iframe = page.locator('iframe[src*="/sheets/"][src*="/file"]')
+    await expect(iframe).toBeVisible()
+
+    const downloadHref = await page
+      .getByRole('link', { name: 'Download TD 02: LL(1) Parsing' })
+      .getAttribute('href')
+    expect(downloadHref).toContain('/file?download=1')
+    const downloadRes = await publicContext.request.get(`${STUDENT_URL}${downloadHref ?? ''}`)
+    expect(downloadRes.status()).toBe(200)
+    expect(downloadRes.headers()['content-type']).toBe('application/pdf')
+    expect(downloadRes.headers()['content-disposition']).toBe(
+      'attachment; filename="USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf"'
+    )
+
+    // CON-6: Pack with only TD sheets omits Cours and TPs sections completely
+    await page.goto(`${STUDENT_URL}/courses/${seeded.osPack.id}`)
+    await expect(page.getByRole('heading', { name: 'Operating Systems' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'TDs (1)' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^Cours / })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /^TPs / })).toHaveCount(0)
+
+    // CON-6: Empty course pack and nonexistent pack both return 404
+    const emptyRes = await page.goto(`${STUDENT_URL}/courses/${seeded.emptyPack.id}`)
+    expect(emptyRes?.status()).toBe(404)
+    await expect(page.getByText('Course pack not found')).toBeVisible()
+
+    const missingRes = await page.goto(`${STUDENT_URL}/courses/does-not-exist`)
+    expect(missingRes?.status()).toBe(404)
+    await expect(page.getByText('Course pack not found')).toBeVisible()
+
+    await publicContext.close()
+  })
+
   test('satisfies technical SEO checks across SSR HTML, meta tags, JSON-LD, robots.txt, and sitemap.xml', async ({
     browser
   }) => {
@@ -397,6 +453,11 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       publicContext.request,
       `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
       ['<h1', 'Artificial Intelligence', 'Machine Learning', 'LearningResource', 'BreadcrumbList']
+    )
+    await expectSsrHtmlContains(
+      publicContext.request,
+      `${STUDENT_URL}/courses/${seeded.compilationPack.id}`,
+      ['<h1', 'Compilation', 'TD 02: LL(1) Parsing', 'LearningResource', 'BreadcrumbList']
     )
 
     // 2. Verify /exams canonical metadata & JSON-LD
@@ -432,6 +493,22 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       ogType: 'website',
       expectNoIndex: true,
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    await page.goto(`${STUDENT_URL}/courses/${seeded.compilationPack.id}`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/courses/${seeded.compilationPack.id}`,
+      ogType: 'article',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
+    })
+
+    await page.goto(`${STUDENT_URL}/courses/does-not-exist`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/courses/does-not-exist`,
+      ogType: 'article',
+      expectNoIndex: true,
+      expectedH1Count: 0
     })
 
     // 4. Verify Coeff 3 and Coeff 1 pages pass SEO checks and have distinct <title> tags
@@ -479,6 +556,8 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff3.id}</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff1.id}</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses/${seeded.compilationPack.id}</loc>`)
+    expect(sitemapXml).not.toContain(seeded.emptyPack.id)
     expect(sitemapXml).toContain('<lastmod>')
 
     await publicContext.close()

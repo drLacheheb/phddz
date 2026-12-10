@@ -71,7 +71,7 @@ async function postJson(
   return { status: response.status, json, cookie: nextCookie }
 }
 
-async function seedExamForLighthouse(): Promise<string> {
+async function seedForLighthouse(): Promise<{ examId: string; coursePackId: string }> {
   const setupRes = await postJson(`${API_URL}/api/setup/admin`, {
     name: 'Lighthouse Curator',
     email: ADMIN_EMAIL,
@@ -153,7 +153,7 @@ async function seedExamForLighthouse(): Promise<string> {
     throw new Error(`Upload course sheet failed with status ${String(sheetRes.status)}`)
   }
 
-  return exam.id
+  return { examId: exam.id, coursePackId: String(packRes.json.id) }
 }
 
 async function main(): Promise<void> {
@@ -186,7 +186,7 @@ async function main(): Promise<void> {
     children.push(apiServer)
     await waitForUrl(`${API_URL}/api/health`)
 
-    const examId = await seedExamForLighthouse()
+    const { examId, coursePackId } = await seedForLighthouse()
 
     const studentServer = spawn('node', ['apps/student/dist/server/entry.mjs'], {
       env: studentEnv,
@@ -207,7 +207,8 @@ async function main(): Promise<void> {
         '--config=lighthouserc.json',
         `--collect.url=${STUDENT_URL}/exams`,
         `--collect.url=${STUDENT_URL}/exams/${encodeURIComponent(examId)}`,
-        `--collect.url=${STUDENT_URL}/courses`
+        `--collect.url=${STUDENT_URL}/courses`,
+        `--collect.url=${STUDENT_URL}/courses/${encodeURIComponent(coursePackId)}`
       ],
       {
         ...process.env,
