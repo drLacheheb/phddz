@@ -47,19 +47,25 @@ function createDatabaseConnection(databaseUrl: string): DatabaseConnection {
   }
 }
 
-let cachedConnection: DatabaseConnection | null = null
+const GLOBAL_DB_SYMBOL = Symbol.for('phddz.databaseConnection')
+
+interface GlobalWithDatabase {
+  [GLOBAL_DB_SYMBOL]?: DatabaseConnection | undefined
+}
+
+const globalForDatabase = globalThis as GlobalWithDatabase
 
 export function getDatabase(): AppDatabase {
-  cachedConnection ??= createDatabaseConnection(env.databaseUrl)
-  return cachedConnection.db
+  globalForDatabase[GLOBAL_DB_SYMBOL] ??= createDatabaseConnection(env.databaseUrl)
+  return globalForDatabase[GLOBAL_DB_SYMBOL].db
 }
 
 export async function closeDatabase(): Promise<void> {
-  if (!cachedConnection) {
+  const connection = globalForDatabase[GLOBAL_DB_SYMBOL]
+  if (!connection) {
     return
   }
-  const connection = cachedConnection
-  cachedConnection = null
+  globalForDatabase[GLOBAL_DB_SYMBOL] = undefined
   await connection.close()
 }
 
