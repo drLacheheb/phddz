@@ -106,54 +106,48 @@ function SemesterPillBar({
   const { t } = useTranslation()
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div
-        role="group"
-        aria-label={t('courses.semesterAria')}
-        className="flex flex-wrap items-center gap-1.5"
+    <div
+      role="group"
+      aria-label={t('courses.semesterAria')}
+      className="flex flex-wrap items-center gap-1.5"
+    >
+      <Badge
+        variant={value === '' ? 'default' : 'outline'}
+        className="rounded-full px-2.5 tabular-nums"
+        render={
+          <button
+            type="button"
+            aria-pressed={value === ''}
+            onClick={() => {
+              onChange('')
+            }}
+          />
+        }
       >
-        <Badge
-          variant={value === '' ? 'default' : 'outline'}
-          className="rounded-full px-2.5 tabular-nums"
-          render={
-            <button
-              type="button"
-              aria-pressed={value === ''}
-              onClick={() => {
-                onChange('')
-              }}
-            />
-          }
-        >
-          {t('common.all')}
-        </Badge>
-        {SEMESTER_CODES.map((code) => {
-          const isSelected = value === code
-          return (
-            <Badge
-              key={code}
-              variant={isSelected ? 'default' : 'outline'}
-              className="rounded-full px-2.5 tabular-nums"
-              dir="ltr"
-              render={
-                <button
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    onChange(isSelected ? '' : code)
-                  }}
-                />
-              }
-            >
-              {code}
-            </Badge>
-          )
-        })}
-      </div>
-
-      <span className="text-xs text-muted-foreground tabular-nums">
-        {t('courses.semesterHint')}
-      </span>
+        {t('common.all')}
+      </Badge>
+      {SEMESTER_CODES.map((code) => {
+        const isSelected = value === code
+        return (
+          <Badge
+            key={code}
+            variant={isSelected ? 'default' : 'outline'}
+            className="rounded-full px-2.5 tabular-nums"
+            dir="ltr"
+            render={
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  onChange(isSelected ? '' : code)
+                }}
+              />
+            }
+          >
+            {code}
+          </Badge>
+        )
+      })}
     </div>
   )
 }

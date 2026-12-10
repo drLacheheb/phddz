@@ -85,7 +85,6 @@ export const en = {
     yearAria: 'Filter by academic year',
     allYears: 'All years',
     semesterAria: 'Filter by semester',
-    semesterHint: 'S1-S6: L1-L3 / Ing 1-3 · S7-S10: M1-M2 / Ing 4-5',
     resourceTypesAria: 'Filter by resource type',
     hasCategory: {
       cours: 'Has Cours',

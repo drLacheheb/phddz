@@ -101,7 +101,6 @@ export const ar = {
     yearAria: 'تصفية حسب السنة الجامعية',
     allYears: 'كل السنوات',
     semesterAria: 'تصفية حسب السداسي',
-    semesterHint: 'S1-S6: ليسانس 1-3 / مهندس 1-3 · S7-S10: ماستر 1-2 / مهندس 4-5',
     resourceTypesAria: 'تصفية حسب نوع الملفات',
     hasCategory: {
       cours: 'يتضمن دروسًا',

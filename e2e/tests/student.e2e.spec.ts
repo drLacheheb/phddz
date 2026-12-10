@@ -332,7 +332,6 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page).toHaveURL(`${STUDENT_URL}/courses`)
     await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
     await expect(page.getByText('2 packs')).toBeVisible()
-    await expect(page.getByText('S1-S6: L1-L3 / Ing 1-3')).toBeVisible()
 
     // CON-6: empty course pack and its unused material never appear publicly
     await expect(page.getByText('Hidden Empty Material')).toHaveCount(0)
