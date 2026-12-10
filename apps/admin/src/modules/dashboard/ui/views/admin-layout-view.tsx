@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { useLocale } from 'i18n'
-import { FileText, FolderTree, LogOut } from 'lucide-react'
+import { BookOpen, FileText, FolderTree, LogOut } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -32,6 +32,7 @@ const routeApi = getRouteApi('/_authenticated')
 
 const NAV_ITEMS = [
   { to: '/exams', labelKey: 'nav.phdExams', icon: FileText },
+  { to: '/courses', labelKey: 'nav.courses', icon: BookOpen },
   { to: '/categories', labelKey: 'nav.categories', icon: FolderTree }
 ] as const
 

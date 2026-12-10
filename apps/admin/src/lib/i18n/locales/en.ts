@@ -1,5 +1,7 @@
 import { sharedCommonEn, sharedLanguagesEn } from 'i18n'
 
+import { coursesEn } from './courses-en'
+
 export const en = {
   common: {
     ...sharedCommonEn,
@@ -7,6 +9,7 @@ export const en = {
     brandAdmin: 'PhDDZ Admin',
     signOut: 'Sign out',
     cancel: 'Cancel',
+    done: 'Done',
     delete: 'Delete',
     save: 'Save',
     add: 'Add',
@@ -16,6 +19,7 @@ export const en = {
   languages: sharedLanguagesEn,
   nav: {
     phdExams: 'PhD Exams',
+    courses: 'Courses',
     categories: 'Categories'
   },
   auth: {
@@ -176,5 +180,6 @@ export const en = {
       addCandidate: 'Add "{{name}}"',
       unableToAddMaterial: 'Unable to add material.'
     }
-  }
+  },
+  courses: coursesEn
 } as const

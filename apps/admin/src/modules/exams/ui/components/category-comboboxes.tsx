@@ -97,7 +97,7 @@ export function CategorySingleCombobox({
   onSelect
 }: {
   id: string
-  kind: Extract<CategoryKind, 'universities' | 'specialties'>
+  kind: CategoryKind
   label: string
   placeholder: string
   items: CategoryItemDto[]

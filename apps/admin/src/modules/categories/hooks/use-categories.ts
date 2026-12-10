@@ -11,6 +11,11 @@ export const examKeys = {
   all: ['admin', 'exams'] as const
 }
 
+export const courseKeys = {
+  all: ['admin', 'courses'] as const,
+  detail: (id: string) => ['admin', 'courses', 'detail', id] as const
+}
+
 export function useCategoryCatalog() {
   return useQuery({
     queryKey: categoryKeys.all,
@@ -39,7 +44,8 @@ export function useRenameCategoryItem() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
-        queryClient.invalidateQueries({ queryKey: examKeys.all })
+        queryClient.invalidateQueries({ queryKey: examKeys.all }),
+        queryClient.invalidateQueries({ queryKey: courseKeys.all })
       ])
     }
   })

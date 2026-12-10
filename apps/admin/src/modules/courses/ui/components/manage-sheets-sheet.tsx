@@ -1,0 +1,286 @@
+import {
+  COURSE_SHEET_CATEGORIES,
+  type CoursePackDetailDto,
+  type CoursePackDto,
+  type CourseSheetCategory,
+  type CourseSheetDto
+} from 'contracts'
+import { useLocale } from 'i18n'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  Button,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  toast
+} from 'ui'
+
+import {
+  useAddCourseSheets,
+  useCoursePackDetail,
+  useDeleteCourseSheet,
+  useReorderCourseSheets,
+  useUpdateCourseSheet
+} from '../../hooks/use-courses'
+import { formatCoursePackSubtitle, moveItemInList } from '../../lib/course-form-helpers'
+import { DeleteSheetDialog, SheetCategoryList } from './sheet-category-list'
+import SheetUploadDropzone from './sheet-upload-dropzone'
+
+interface ManageSheetsSheetProps {
+  pack: CoursePackDto | null
+  onClose: () => void
+}
+
+function getCategoryCounts(pack: CoursePackDto, detail: CoursePackDetailDto | undefined) {
+  return detail?.counts ?? pack.counts
+}
+
+function useSheetDrawerMutations({
+  packId,
+  activeCategory,
+  categoryLabel,
+  visibleSheets
+}: {
+  packId: string
+  activeCategory: CourseSheetCategory
+  categoryLabel: string
+  visibleSheets: CourseSheetDto[]
+}) {
+  const { t } = useTranslation()
+  const addMutation = useAddCourseSheets()
+  const updateMutation = useUpdateCourseSheet()
+  const reorderMutation = useReorderCourseSheets()
+  const deleteMutation = useDeleteCourseSheet()
+
+  async function uploadFiles(files: File[]) {
+    try {
+      const result = await addMutation.mutateAsync({
+        coursePackId: packId,
+        category: activeCategory,
+        files
+      })
+      toast.add({
+        type: 'success',
+        title: t('courses.sheets.uploadedToast', {
+          count: result.items.length,
+          category: categoryLabel
+        })
+      })
+    } catch (error: unknown) {
+      toast.add({
+        type: 'error',
+        title: error instanceof Error ? error.message : t('courses.sheets.uploadError')
+      })
+    }
+  }
+
+  async function reorder(fromIndex: number, toIndex: number) {
+    const nextOrder = moveItemInList(visibleSheets, fromIndex, toIndex)
+    try {
+      await reorderMutation.mutateAsync({
+        coursePackId: packId,
+        category: activeCategory,
+        sheetIds: nextOrder.map((item) => item.id)
+      })
+      toast.add({ type: 'success', title: t('courses.sheets.reorderedToast') })
+    } catch (error: unknown) {
+      toast.add({
+        type: 'error',
+        title: error instanceof Error ? error.message : t('courses.sheets.reorderError')
+      })
+    }
+  }
+
+  async function rename(sheetId: string, nextTitle: string) {
+    try {
+      const updated = await updateMutation.mutateAsync({
+        coursePackId: packId,
+        sheetId,
+        title: nextTitle
+      })
+      toast.add({
+        type: 'success',
+        title: t('courses.sheets.renamedToast', { title: updated.title })
+      })
+    } catch (error: unknown) {
+      toast.add({
+        type: 'error',
+        title: error instanceof Error ? error.message : t('courses.sheets.renameError')
+      })
+    }
+  }
+
+  async function replacePdf(sheet: CourseSheetDto, file: File) {
+    try {
+      await updateMutation.mutateAsync({
+        coursePackId: packId,
+        sheetId: sheet.id,
+        replacementFile: file
+      })
+      toast.add({
+        type: 'success',
+        title: t('courses.sheets.replacedToast', { title: sheet.title })
+      })
+    } catch (error: unknown) {
+      toast.add({
+        type: 'error',
+        title: error instanceof Error ? error.message : t('courses.sheets.replaceError')
+      })
+    }
+  }
+
+  async function remove(sheet: CourseSheetDto): Promise<boolean> {
+    try {
+      await deleteMutation.mutateAsync({ coursePackId: packId, sheetId: sheet.id })
+      toast.add({
+        type: 'success',
+        title: t('courses.sheets.deletedToast', { title: sheet.title })
+      })
+      return true
+    } catch (error: unknown) {
+      toast.add({
+        type: 'error',
+        title: error instanceof Error ? error.message : t('courses.sheets.deleteError')
+      })
+      return false
+    }
+  }
+
+  return {
+    isUploading: addMutation.isPending,
+    isDeleting: deleteMutation.isPending,
+    isBusy: updateMutation.isPending || reorderMutation.isPending || deleteMutation.isPending,
+    uploadFiles,
+    reorder,
+    rename,
+    replacePdf,
+    remove
+  }
+}
+
+function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [activeCategory, setActiveCategory] = useState<CourseSheetCategory>('td')
+  const [pendingDelete, setPendingDelete] = useState<CourseSheetDto | null>(null)
+  const { data: detail, isLoading, isError } = useCoursePackDetail(pack.id)
+
+  const counts = getCategoryCounts(pack, detail)
+  const categoryLabel = t(`courses.sheets.tabs.${activeCategory}`)
+  const visibleSheets = (detail?.sheets ?? []).filter((sheet) => sheet.category === activeCategory)
+  const actions = useSheetDrawerMutations({
+    packId: pack.id,
+    activeCategory,
+    categoryLabel,
+    visibleSheets
+  })
+
+  async function handleConfirmDelete() {
+    if (!pendingDelete) {
+      return
+    }
+    if (await actions.remove(pendingDelete)) {
+      setPendingDelete(null)
+    }
+  }
+
+  return (
+    <>
+      <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-4">
+        <Tabs
+          value={activeCategory}
+          onValueChange={(value) => {
+            setActiveCategory(value as CourseSheetCategory)
+          }}
+        >
+          <TabsList
+            aria-label={t('courses.sheets.categoriesAria')}
+            className="grid w-full grid-cols-3"
+          >
+            {COURSE_SHEET_CATEGORIES.map((category) => (
+              <TabsTrigger key={category} value={category} className="tabular-nums">
+                {t(`courses.sheets.tabs.${category}`)} ({String(counts[category])})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        <SheetUploadDropzone
+          categoryLabel={categoryLabel}
+          isUploading={actions.isUploading}
+          onUploadFiles={actions.uploadFiles}
+        />
+
+        <SheetCategoryList
+          sheets={visibleSheets}
+          categoryLabel={categoryLabel}
+          isLoading={isLoading}
+          isError={isError}
+          isBusy={actions.isBusy}
+          onReorder={actions.reorder}
+          onRename={actions.rename}
+          onReplacePdf={actions.replacePdf}
+          onRequestDelete={setPendingDelete}
+        />
+      </div>
+
+      <SheetFooter className="border-t px-6 py-4 flex-row justify-end">
+        <Button type="button" onClick={onClose}>
+          {t('common.done')}
+        </Button>
+      </SheetFooter>
+
+      <DeleteSheetDialog
+        sheet={pendingDelete}
+        isDeleting={actions.isDeleting}
+        onClose={() => {
+          setPendingDelete(null)
+        }}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
+  )
+}
+
+export default function ManageSheetsSheet({ pack, onClose }: ManageSheetsSheetProps) {
+  const { t } = useTranslation()
+  const { isRtl } = useLocale()
+
+  return (
+    <Sheet
+      open={pack !== null}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          onClose()
+        }
+      }}
+    >
+      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-[32.5rem] p-0">
+        {pack && (
+          <>
+            <SheetHeader className="px-6 py-4 border-b">
+              <SheetTitle>
+                {t('courses.sheets.drawerTitle', {
+                  material: pack.materialName,
+                  university: pack.universityName,
+                  semester: pack.semester
+                })}
+              </SheetTitle>
+              <SheetDescription className="tabular-nums" dir="ltr">
+                {formatCoursePackSubtitle(pack)}
+              </SheetDescription>
+            </SheetHeader>
+
+            <ManageSheetsDrawerBody key={pack.id} pack={pack} onClose={onClose} />
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  )
+}

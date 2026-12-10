@@ -67,5 +67,11 @@ describe('admin i18n configuration', () => {
     expect(instance.t('exams.paperCount', { count: 5 })).toBe('5 ورقات')
     expect(instance.t('exams.paperCount', { count: 15 })).toBe('15 ورقة')
     expect(instance.t('exams.paperCount', { count: 100 })).toBe('100 ورقة')
+
+    expect(instance.t('courses.packCount', { count: 0 })).toBe('0 حزم')
+    expect(instance.t('courses.packCount', { count: 1 })).toBe('حزمة واحدة')
+    expect(instance.t('courses.packCount', { count: 2 })).toBe('حزمتان')
+    expect(instance.t('courses.packCount', { count: 5 })).toBe('5 حزم')
+    expect(instance.t('courses.packCount', { count: 14 })).toBe('14 حزمة')
   })
 })

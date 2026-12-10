@@ -1,5 +1,7 @@
 import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
 
+import { coursesAr } from './courses-ar'
+
 export const ar = {
   common: {
     ...sharedCommonAr,
@@ -7,6 +9,7 @@ export const ar = {
     brandAdmin: 'إدارة PhDDZ',
     signOut: 'تسجيل الخروج',
     cancel: 'إلغاء',
+    done: 'تم',
     delete: 'حذف',
     save: 'حفظ',
     add: 'إضافة',
@@ -16,6 +19,7 @@ export const ar = {
   languages: sharedLanguagesAr,
   nav: {
     phdExams: 'امتحانات الدكتوراه',
+    courses: 'الدروس',
     categories: 'التصنيفات'
   },
   auth: {
@@ -183,5 +187,6 @@ export const ar = {
       addCandidate: 'إضافة "{{name}}"',
       unableToAddMaterial: 'تعذر إضافة المقياس.'
     }
-  }
+  },
+  courses: coursesAr
 } as const
