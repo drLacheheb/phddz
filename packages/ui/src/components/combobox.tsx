@@ -150,7 +150,7 @@ function ComboboxItem({
       {children}
       <ComboboxPrimitive.ItemIndicator
         render={
-          <span className="pointer-events-none absolute right-2 flex items-center justify-center" />
+          <span className="pointer-events-none absolute end-2 flex items-center justify-center" />
         }
       >
         <CheckIcon className="pointer-events-none" />
@@ -253,7 +253,7 @@ function ComboboxChip({
         <ComboboxPrimitive.ChipRemove
           aria-label="Remove item"
           render={<Button variant="ghost" size="icon-xs" />}
-          className="-ml-1 opacity-50 hover:opacity-100"
+          className="-ms-1 opacity-50 hover:opacity-100"
           data-slot="combobox-chip-remove"
         >
           <XIcon className="pointer-events-none" />
