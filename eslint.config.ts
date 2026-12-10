@@ -1,10 +1,16 @@
 import js from '@eslint/js'
 import tanstackQuery from '@tanstack/eslint-plugin-query'
+import { defineConfig, globalIgnores } from 'eslint/config'
 import eslintPluginAstro from 'eslint-plugin-astro'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import tseslint from 'typescript-eslint'
+
+const reactHooksPlugin = {
+  meta: reactHooks.meta,
+  rules: reactHooks.rules
+}
 
 const typeCheckedConfigs = [
   ...tseslint.configs.strictTypeChecked,
@@ -15,19 +21,17 @@ const typeCheckedConfigs = [
   ignores: ['**/*.config.*', '**/*.d.ts']
 }))
 
-export default [
-  {
-    // Only compiled / generated output files are excluded; zero authored source files are ignored
-    ignores: [
-      '**/dist/**',
-      '**/build/**',
-      '**/.astro/**',
-      '**/public/**',
-      '**/routeTree.gen.ts',
-      '**/playwright-report/**',
-      '**/test-results/**'
-    ]
-  },
+export default defineConfig(
+  // Only compiled / generated output files are excluded; zero authored source files are ignored
+  globalIgnores([
+    '**/dist/**',
+    '**/build/**',
+    '**/.astro/**',
+    '**/public/**',
+    '**/routeTree.gen.ts',
+    '**/playwright-report/**',
+    '**/test-results/**'
+  ]),
   js.configs.recommended,
   ...typeCheckedConfigs,
   ...eslintPluginAstro.configs.recommended,
@@ -132,7 +136,7 @@ export default [
   {
     files: ['packages/ui/src/**/*.{ts,tsx}'],
     plugins: {
-      'react-hooks': reactHooks
+      'react-hooks': reactHooksPlugin
     },
     rules: {
       'react-hooks/rules-of-hooks': 'error',
@@ -141,14 +145,13 @@ export default [
   },
   {
     files: ['apps/admin/src/**/*.{ts,tsx}', 'apps/web/src/**/*.tsx'],
+    extends: [tanstackQuery.configs['flat/recommended']],
     plugins: {
-      'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
-      '@tanstack/query': tanstackQuery
+      'react-hooks': reactHooksPlugin,
+      'react-refresh': reactRefresh
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      ...tanstackQuery.configs.recommended.rules,
       'react-refresh/only-export-components': ['error', { allowConstantExport: false }]
     }
   },
@@ -254,4 +257,4 @@ export default [
     files: ['**/*.astro', '**/*.astro/*.ts', '**/*.astro/*.js'],
     ...tseslint.configs.disableTypeChecked
   }
-]
+)
