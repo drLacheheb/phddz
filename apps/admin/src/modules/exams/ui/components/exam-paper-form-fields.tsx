@@ -31,7 +31,7 @@ function ExamCoreMetaRow({
   const yearInvalid = form.year.length === 4 && !isValidExamYear(Number(form.year))
 
   return (
-    <div className="grid grid-cols-[104px_1fr_104px] gap-3">
+    <div className="grid grid-cols-[6.5rem_1fr_6.5rem] gap-3">
       <Field>
         <FieldLabel htmlFor="exam-year">{t('exams.form.year')}</FieldLabel>
         <Input

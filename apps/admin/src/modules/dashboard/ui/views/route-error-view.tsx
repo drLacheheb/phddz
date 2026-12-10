@@ -2,7 +2,17 @@ import { Link } from '@tanstack/react-router'
 import { AlertCircle } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from 'ui'
+import {
+  Button,
+  buttonVariants,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  cn
+} from 'ui'
 
 interface RouteErrorViewProps {
   error: unknown
@@ -31,9 +41,9 @@ export default function RouteErrorView({ error, reset }: RouteErrorViewProps) {
           <Button type="button" onClick={reset}>
             {t('errors.tryAgain')}
           </Button>
-          <Button variant="outline" render={<Link to="/exams" />} nativeButton={false}>
+          <Link to="/exams" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
             {t('errors.goToExams')}
-          </Button>
+          </Link>
         </CardFooter>
       </Card>
     </main>

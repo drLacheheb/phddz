@@ -187,7 +187,7 @@ export default function ExamFiltersBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <InputGroup className="flex-1 min-w-[220px] max-w-md">
+      <InputGroup className="flex-1 min-w-[13.75rem] max-w-md">
         <InputGroupAddon align="inline-start">
           <Search aria-hidden="true" />
         </InputGroupAddon>

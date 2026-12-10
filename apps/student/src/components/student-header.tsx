@@ -106,7 +106,7 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
 
   return (
     <header className="sticky top-0 z-20 h-14 border-b border-border bg-background">
-      <div className="max-w-[1120px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div className="max-w-[70rem] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6">
           <a href="/exams" className="flex items-center gap-2 text-foreground shrink-0">
             <Logo className="size-5 shrink-0" />

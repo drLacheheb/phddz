@@ -62,7 +62,7 @@ export default function AdminLayoutView() {
             <Logo className="size-5 shrink-0" />
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-semibold tracking-tight">{t('common.brand')}</span>
-              <span className="text-[11px] font-medium text-muted-foreground">
+              <span className="text-[0.6875rem] font-medium text-muted-foreground">
                 {t('common.admin')}
               </span>
             </div>

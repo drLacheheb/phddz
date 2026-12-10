@@ -7,6 +7,8 @@ import {
   AlertTitle,
   Badge,
   Button,
+  buttonVariants,
+  cn,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -50,17 +52,15 @@ function ExamRowActions({
       <Tooltip>
         <TooltipTrigger
           render={
-            <Button
-              variant="ghost"
-              size="icon"
-              nativeButton={false}
+            <a
+              href={`/api/admin/exams/${exam.id}/file`}
+              target="_blank"
+              rel="noreferrer"
               aria-label={t('exams.actions.previewAria', { label })}
-              render={
-                <a href={`/api/admin/exams/${exam.id}/file`} target="_blank" rel="noreferrer" />
-              }
+              className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
             >
               <Eye aria-hidden="true" />
-            </Button>
+            </a>
           }
         />
         <TooltipContent>{t('exams.actions.previewPdf')}</TooltipContent>

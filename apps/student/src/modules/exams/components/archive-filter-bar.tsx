@@ -204,7 +204,7 @@ export default function ArchiveFilterBar({
   return (
     <section aria-label={t('archive.searchLabel')} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <InputGroup className="flex-1 min-w-[240px]">
+        <InputGroup className="flex-1 min-w-[15rem]">
           <InputGroupAddon align="inline-start">
             <Search aria-hidden="true" />
           </InputGroupAddon>

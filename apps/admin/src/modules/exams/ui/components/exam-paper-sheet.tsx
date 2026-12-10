@@ -148,7 +148,7 @@ export default function ExamPaperSheet({
         }
       }}
     >
-      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-[480px] p-0">
+      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-[30rem] p-0">
         <SheetHeader className="px-6 py-4 border-b">
           <SheetTitle>
             {editingExam ? t('exams.sheet.editTitle') : t('exams.sheet.publishTitle')}

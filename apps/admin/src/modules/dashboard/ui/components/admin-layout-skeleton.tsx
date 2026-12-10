@@ -43,7 +43,7 @@ export function AdminLayoutSkeleton() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-7 flex-1 min-w-[220px] max-w-md" />
+          <Skeleton className="h-7 flex-1 min-w-[13.75rem] max-w-md" />
           <Skeleton className="h-7 w-28" />
           <Skeleton className="h-7 w-20" />
           <Skeleton className="h-7 w-20" />

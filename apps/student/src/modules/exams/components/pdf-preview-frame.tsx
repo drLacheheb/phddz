@@ -53,7 +53,7 @@ export default function PdfPreviewFrame({ exam }: PdfPreviewFrameProps) {
               university: exam.universityName,
               year: exam.year
             })}
-            className="w-full h-[65vh] sm:h-[78vh] min-h-[480px] border-0 block"
+            className="w-full h-[65vh] sm:h-[78vh] min-h-[30rem] border-0 block"
           />
         </CardContent>
 

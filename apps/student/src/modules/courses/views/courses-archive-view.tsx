@@ -120,7 +120,7 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
       : t('courses.packCountFiltered', { shown, count: total })
 
   return (
-    <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+    <div className="max-w-[70rem] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <section aria-labelledby="courses-title" className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 id="courses-title" className="text-xl font-semibold tracking-tight">

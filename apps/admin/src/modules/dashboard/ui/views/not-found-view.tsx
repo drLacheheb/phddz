@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { Button, Empty, EmptyDescription, EmptyHeader, EmptyTitle } from 'ui'
+import { buttonVariants, cn, Empty, EmptyDescription, EmptyHeader, EmptyTitle } from 'ui'
 
 export default function NotFoundView() {
   const { t } = useTranslation()
@@ -12,9 +12,9 @@ export default function NotFoundView() {
           <EmptyTitle>{t('errors.notFoundTitle')}</EmptyTitle>
           <EmptyDescription>{t('errors.notFoundDescription')}</EmptyDescription>
         </EmptyHeader>
-        <Button render={<Link to="/exams" />} nativeButton={false}>
+        <Link to="/exams" className={cn(buttonVariants({ variant: 'default', size: 'default' }))}>
           {t('errors.backToExams')}
-        </Button>
+        </Link>
       </Empty>
     </main>
   )

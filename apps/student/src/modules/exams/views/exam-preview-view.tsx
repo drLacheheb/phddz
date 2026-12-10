@@ -37,7 +37,7 @@ interface ExamPreviewViewProps {
 function MissingExamView() {
   const { t } = useTranslation()
   return (
-    <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-10">
+    <div className="max-w-[70rem] mx-auto px-4 sm:px-6 py-10">
       <Empty className="border border-border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -65,7 +65,7 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
   const breadcrumbTitle = `${exam.specialtyName} (${exam.universityName} ${String(exam.year)})`
 
   return (
-    <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+    <div className="max-w-[70rem] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <Breadcrumb aria-label={t('preview.breadcrumbAria')}>
         <BreadcrumbList>
           <BreadcrumbItem>
