@@ -13,8 +13,12 @@ interface AxeViolationSummary {
 async function waitForTransitionsToSettle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    const animations = document.getAnimations()
-    await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)))
+    const finiteAnimations = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+    await Promise.all(
+      finiteAnimations.map((animation) => animation.finished.catch(() => undefined))
+    )
   })
 }
 

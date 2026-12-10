@@ -12,7 +12,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  Spinner,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -145,6 +145,52 @@ function ExamTableRow({
   )
 }
 
+const SKELETON_ROWS = [0, 1, 2, 3, 4] as const
+
+function ExamsTableSkeleton({ loadingLabel }: { loadingLabel: string }) {
+  return (
+    <TableBody aria-busy="true">
+      <TableRow className="sr-only">
+        <TableCell colSpan={7}>
+          <span role="status">{loadingLabel}</span>
+        </TableCell>
+      </TableRow>
+      {SKELETON_ROWS.map((row) => (
+        <TableRow key={row} className="hover:bg-transparent">
+          <TableCell className="py-3 px-4">
+            <Skeleton className="h-4 w-40" />
+          </TableCell>
+          <TableCell className="py-3 px-3">
+            <Skeleton className="h-5 w-10 rounded-full" />
+          </TableCell>
+          <TableCell className="py-3 px-3">
+            <Skeleton className="h-4 w-28" />
+          </TableCell>
+          <TableCell className="py-3 px-3">
+            <Skeleton className="h-4 w-12" />
+          </TableCell>
+          <TableCell className="py-3 px-3">
+            <Skeleton className="h-4 w-8" />
+          </TableCell>
+          <TableCell className="py-3 px-3">
+            <div className="flex items-center gap-1.5">
+              <Skeleton className="h-5 w-24 rounded-full" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+          </TableCell>
+          <TableCell className="py-3 px-4 text-end">
+            <div className="inline-flex items-center justify-end gap-1">
+              <Skeleton className="size-7" />
+              <Skeleton className="size-7" />
+              <Skeleton className="size-7" />
+            </div>
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  )
+}
+
 export default function ExamsTable({
   exams,
   isLoading,
@@ -154,15 +200,6 @@ export default function ExamsTable({
   onRequestDelete
 }: ExamsTableProps) {
   const { t } = useTranslation()
-
-  if (isLoading) {
-    return (
-      <div className="rounded-md border p-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <Spinner />
-        <span>{t('exams.loading')}</span>
-      </div>
-    )
-  }
 
   if (isError) {
     return (
@@ -174,7 +211,7 @@ export default function ExamsTable({
     )
   }
 
-  if (exams.length === 0) {
+  if (!isLoading && exams.length === 0) {
     return (
       <Empty className="border py-12">
         <EmptyHeader>
@@ -206,16 +243,20 @@ export default function ExamsTable({
             <TableHead className="px-4 text-end">{t('exams.columns.actions')}</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {exams.map((exam) => (
-            <ExamTableRow
-              key={exam.id}
-              exam={exam}
-              onEdit={onEdit}
-              onRequestDelete={onRequestDelete}
-            />
-          ))}
-        </TableBody>
+        {isLoading ? (
+          <ExamsTableSkeleton loadingLabel={t('exams.loading')} />
+        ) : (
+          <TableBody>
+            {exams.map((exam) => (
+              <ExamTableRow
+                key={exam.id}
+                exam={exam}
+                onEdit={onEdit}
+                onRequestDelete={onRequestDelete}
+              />
+            ))}
+          </TableBody>
+        )}
       </Table>
     </div>
   )

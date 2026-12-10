@@ -11,12 +11,17 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  Item,
+  ItemActions,
+  ItemContent,
   ItemGroup,
   ItemSeparator,
-  Spinner
+  Skeleton
 } from 'ui'
 
 import CategoryRow from './category-row'
+
+const SKELETON_ROWS = [0, 1, 2, 3, 4] as const
 
 interface CategoryListCardProps {
   items: CategoryItemDto[]
@@ -27,6 +32,31 @@ interface CategoryListCardProps {
   emptyDescription: string
   onRename: (id: string, nextName: string) => Promise<void>
   onRequestDelete: (item: CategoryItemDto) => void
+}
+
+function CategoryListSkeleton({ loadingLabel }: { loadingLabel: string }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{loadingLabel}</span>
+      <ItemGroup className="gap-0 rounded-md border overflow-hidden">
+        {SKELETON_ROWS.map((row) => (
+          <Fragment key={row}>
+            {row > 0 && <ItemSeparator className="my-0" />}
+            <Item size="sm" className="rounded-none">
+              <ItemContent>
+                <Skeleton className="h-4 w-44" />
+              </ItemContent>
+              <ItemActions>
+                <Skeleton className="h-5 w-24 rounded-full" />
+                <Skeleton className="h-6 w-16" />
+                <Skeleton className="size-6" />
+              </ItemActions>
+            </Item>
+          </Fragment>
+        ))}
+      </ItemGroup>
+    </div>
+  )
 }
 
 export default function CategoryListCard({
@@ -42,12 +72,7 @@ export default function CategoryListCard({
   const { t } = useTranslation()
 
   if (isLoading) {
-    return (
-      <div className="rounded-md border p-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <Spinner />
-        <span>{t('categories.loading')}</span>
-      </div>
-    )
+    return <CategoryListSkeleton loadingLabel={t('categories.loading')} />
   }
 
   if (isError) {

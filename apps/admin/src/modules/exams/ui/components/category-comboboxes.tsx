@@ -18,7 +18,7 @@ import {
   Field,
   FieldLabel,
   Kbd,
-  Spinner,
+  Skeleton,
   toast,
   useComboboxAnchor
 } from 'ui'
@@ -60,21 +60,28 @@ function QuickCreateOption({
     <>
       <ComboboxSeparator className="my-0" />
       <div className="p-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={isPending}
-          onMouseDown={(event) => {
-            event.preventDefault()
-          }}
-          onClick={onCreate}
-          className="w-full justify-start font-normal"
-        >
-          {isPending ? <Spinner className="size-3.5" /> : <Plus aria-hidden="true" />}
-          <span className="truncate">{t('exams.form.addCandidate', { name: candidate })}</span>
-          {showEnterHint && <Kbd className="ms-auto">{t('common.enterKey')}</Kbd>}
-        </Button>
+        {isPending ? (
+          <div role="status" aria-busy="true" className="h-6 px-2 flex items-center gap-2">
+            <span className="sr-only">{t('exams.form.addCandidate', { name: candidate })}</span>
+            <Skeleton className="size-3.5 rounded-sm shrink-0" />
+            <Skeleton className="h-3.5 flex-1 max-w-40" />
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onMouseDown={(event) => {
+              event.preventDefault()
+            }}
+            onClick={onCreate}
+            className="w-full justify-start font-normal"
+          >
+            <Plus aria-hidden="true" />
+            <span className="truncate">{t('exams.form.addCandidate', { name: candidate })}</span>
+            {showEnterHint && <Kbd className="ms-auto">{t('common.enterKey')}</Kbd>}
+          </Button>
+        )}
       </div>
     </>
   )
