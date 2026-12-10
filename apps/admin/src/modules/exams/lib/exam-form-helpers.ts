@@ -23,6 +23,36 @@ export function sanitizeExamYearInput(rawValue: string): string {
   return rawValue.replace(/\D/g, '').slice(0, 4)
 }
 
+function sanitizeFilenameSegment(raw: string): string {
+  const ascii = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const cleaned = ascii
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/-{2,}/g, '-')
+  return cleaned.length > 0 ? cleaned : 'Unknown'
+}
+
+export function previewCleanFilename(parts: {
+  universityName: string
+  year: string
+  specialtyName: string
+  coeff: ExamCoefficient
+  language: DocumentLanguage
+}): string | null {
+  const trimmedYear = parts.year.trim()
+  if (
+    !parts.universityName ||
+    !parts.specialtyName ||
+    trimmedYear.length === 0 ||
+    !isValidExamYear(Number(trimmedYear))
+  ) {
+    return null
+  }
+  const uni = sanitizeFilenameSegment(parts.universityName)
+  const spec = sanitizeFilenameSegment(parts.specialtyName)
+  return `${uni}_${trimmedYear}_${spec}_Coeff${String(parts.coeff)}_${parts.language}.pdf`
+}
+
 export function buildInitialExamForm(editingExam: ExamPaperDto | null): ExamFormState {
   if (editingExam) {
     return {

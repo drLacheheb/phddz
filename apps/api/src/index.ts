@@ -2,16 +2,46 @@ import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 
 import { auth } from './auth'
+import {
+  completeInitialSetupUseCase,
+  createCategoryItemUseCase,
+  deleteCategoryItemUseCase,
+  deleteExamPaperUseCase,
+  getExamPaperFileUseCase,
+  getSetupStatusUseCase,
+  listCategoriesUseCase,
+  listExamPapersUseCase,
+  publishExamPaperUseCase,
+  renameCategoryItemUseCase,
+  updateExamPaperUseCase
+} from './container'
 import { env } from './infrastructure/config/env'
 import { corsMiddleware } from './presentation/http/middlewares/cors'
 import { createRequireAdminMiddleware } from './presentation/http/middlewares/require-admin'
-import { adminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
-import { adminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
+import { createAdminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
+import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
 import { healthRoutes } from './presentation/http/routes/health.routes'
-import { setupRoutes } from './presentation/http/routes/setup.routes'
+import { createSetupRoutes } from './presentation/http/routes/setup.routes'
 
 const app = new Hono()
 const requireAdmin = createRequireAdminMiddleware((headers) => auth.api.getSession({ headers }))
+const setupRoutes = createSetupRoutes({
+  getSetupStatusUseCase,
+  completeInitialSetupUseCase
+})
+const adminCategoriesRoutes = createAdminCategoriesRoutes({
+  listCategoriesUseCase,
+  createCategoryItemUseCase,
+  renameCategoryItemUseCase,
+  deleteCategoryItemUseCase
+})
+const adminExamsRoutes = createAdminExamsRoutes({
+  listExamPapersUseCase,
+  publishExamPaperUseCase,
+  updateExamPaperUseCase,
+  deleteExamPaperUseCase,
+  getExamPaperFileUseCase
+})
 
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))

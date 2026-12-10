@@ -5,15 +5,23 @@ import {
 } from 'contracts'
 import { Hono } from 'hono'
 
-import {
-  deleteExamPaperUseCase,
-  getExamPaperFileUseCase,
-  listExamPapersUseCase,
-  publishExamPaperUseCase,
-  updateExamPaperUseCase
-} from '../../../../container'
+import type {
+  DeleteExamPaperUseCase,
+  GetExamPaperFileUseCase,
+  ListExamPapersUseCase,
+  PublishExamPaperUseCase,
+  UpdateExamPaperUseCase
+} from '../../../../application/use-cases'
 import { DomainError, type PdfUploadPayload } from '../../../../domain'
 import { respondWithDomainError } from '../../errors/map-domain-error'
+
+export interface AdminExamsRouteDeps {
+  listExamPapersUseCase: ListExamPapersUseCase
+  publishExamPaperUseCase: PublishExamPaperUseCase
+  updateExamPaperUseCase: UpdateExamPaperUseCase
+  deleteExamPaperUseCase: DeleteExamPaperUseCase
+  getExamPaperFileUseCase: GetExamPaperFileUseCase
+}
 
 function parseMaterialIds(formData: FormData): string[] {
   const rawEntries = formData.getAll('materialIds')
@@ -76,86 +84,92 @@ async function parseExamMultipart(request: Request): Promise<{
   return { metadata: parsed.data, file }
 }
 
-export const adminExamsRoutes = new Hono()
+function registerExamReadRoutes(routes: Hono, deps: AdminExamsRouteDeps): void {
+  routes.get('/', async (c) => {
+    const rawQuery = c.req.query()
+    const parsedFilters = examPaperFilterSchema.safeParse({
+      query: rawQuery.query ?? undefined,
+      universityId: rawQuery.universityId ?? undefined,
+      specialtyId: rawQuery.specialtyId ?? undefined,
+      materialId: rawQuery.materialId ?? undefined,
+      year: rawQuery.year ?? undefined,
+      coeff: rawQuery.coeff ?? undefined
+    })
 
-adminExamsRoutes.get('/', async (c) => {
-  const rawQuery = c.req.query()
-  const parsedFilters = examPaperFilterSchema.safeParse({
-    query: rawQuery.query ?? undefined,
-    universityId: rawQuery.universityId ?? undefined,
-    specialtyId: rawQuery.specialtyId ?? undefined,
-    materialId: rawQuery.materialId ?? undefined,
-    year: rawQuery.year ?? undefined,
-    coeff: rawQuery.coeff ?? undefined
-  })
-
-  if (!parsedFilters.success) {
-    return c.json({ error: 'Invalid filter parameters' }, 400)
-  }
-
-  try {
-    const items = await listExamPapersUseCase.execute(parsedFilters.data)
-    return c.json({ items })
-  } catch (error: unknown) {
-    return respondWithDomainError(c, error)
-  }
-})
-
-adminExamsRoutes.post('/', async (c) => {
-  try {
-    const { metadata, file } = await parseExamMultipart(c.req.raw)
-    if (!file) {
-      throw new DomainError('VALIDATION', 'Attach a PDF file before publishing')
+    if (!parsedFilters.success) {
+      return c.json({ error: 'Invalid filter parameters' }, 400)
     }
 
-    const created = await publishExamPaperUseCase.execute({
-      ...metadata,
-      file
-    })
-    return c.json(created, 201)
-  } catch (error: unknown) {
-    return respondWithDomainError(c, error)
-  }
-})
+    try {
+      const items = await deps.listExamPapersUseCase.execute(parsedFilters.data)
+      return c.json({ items })
+    } catch (error: unknown) {
+      return respondWithDomainError(c, error)
+    }
+  })
 
-adminExamsRoutes.patch('/:id', async (c) => {
-  try {
-    const { metadata, file } = await parseExamMultipart(c.req.raw)
-    const updated = await updateExamPaperUseCase.execute({
-      id: c.req.param('id'),
-      ...metadata,
-      replacementFile: file
-    })
-    return c.json(updated)
-  } catch (error: unknown) {
-    return respondWithDomainError(c, error)
-  }
-})
+  routes.get('/:id/file', async (c) => {
+    try {
+      const result = await deps.getExamPaperFileUseCase.execute(c.req.param('id'))
+      const disposition = c.req.query('download') === '1' ? 'attachment' : 'inline'
 
-adminExamsRoutes.delete('/:id', async (c) => {
-  try {
-    await deleteExamPaperUseCase.execute(c.req.param('id'))
-    return c.json({ deleted: true })
-  } catch (error: unknown) {
-    return respondWithDomainError(c, error)
-  }
-})
+      return new Response(result.bytes.slice(), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `${disposition}; filename="${result.downloadFilename}"`,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'private, no-store'
+        }
+      })
+    } catch (error: unknown) {
+      return respondWithDomainError(c, error)
+    }
+  })
+}
 
-adminExamsRoutes.get('/:id/file', async (c) => {
-  try {
-    const result = await getExamPaperFileUseCase.execute(c.req.param('id'))
-    const disposition = c.req.query('download') === '1' ? 'attachment' : 'inline'
-
-    return new Response(result.bytes.slice(), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `${disposition}; filename="${result.downloadFilename}"`,
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'private, no-store'
+function registerExamWriteRoutes(routes: Hono, deps: AdminExamsRouteDeps): void {
+  routes.post('/', async (c) => {
+    try {
+      const { metadata, file } = await parseExamMultipart(c.req.raw)
+      if (!file) {
+        throw new DomainError('VALIDATION', 'Attach a PDF file before publishing')
       }
-    })
-  } catch (error: unknown) {
-    return respondWithDomainError(c, error)
-  }
-})
+
+      const created = await deps.publishExamPaperUseCase.execute({ ...metadata, file })
+      return c.json(created, 201)
+    } catch (error: unknown) {
+      return respondWithDomainError(c, error)
+    }
+  })
+
+  routes.patch('/:id', async (c) => {
+    try {
+      const { metadata, file } = await parseExamMultipart(c.req.raw)
+      const updated = await deps.updateExamPaperUseCase.execute({
+        id: c.req.param('id'),
+        ...metadata,
+        replacementFile: file
+      })
+      return c.json(updated)
+    } catch (error: unknown) {
+      return respondWithDomainError(c, error)
+    }
+  })
+
+  routes.delete('/:id', async (c) => {
+    try {
+      await deps.deleteExamPaperUseCase.execute(c.req.param('id'))
+      return c.json({ deleted: true })
+    } catch (error: unknown) {
+      return respondWithDomainError(c, error)
+    }
+  })
+}
+
+export function createAdminExamsRoutes(deps: AdminExamsRouteDeps): Hono {
+  const routes = new Hono()
+  registerExamReadRoutes(routes, deps)
+  registerExamWriteRoutes(routes, deps)
+  return routes
+}

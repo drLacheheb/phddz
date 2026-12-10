@@ -7,7 +7,15 @@ import type {
   RenameCategoryRecordInput
 } from '../../application/ports/ICategoryRepository'
 import { DomainError } from '../../domain/errors/DomainError'
-import { db, examPaperMaterials, examPapers, materials, specialties, universities } from '../db'
+import {
+  type AppDatabase,
+  db,
+  examPaperMaterials,
+  examPapers,
+  materials,
+  specialties,
+  universities
+} from '../db'
 
 function extractErrorCode(value: unknown): string | undefined {
   if (typeof value !== 'object' || value === null || !('code' in value)) {
@@ -58,11 +66,14 @@ function toCategoryItemDto(row: RawCategoryRow, linkedPapersCount: number): Cate
   }
 }
 
-async function fetchLinkedCounts(kind: CategoryKind): Promise<Map<string, number>> {
+async function fetchLinkedCounts(
+  database: AppDatabase,
+  kind: CategoryKind
+): Promise<Map<string, number>> {
   const counts = new Map<string, number>()
 
   if (kind === 'universities') {
-    const rows = await db
+    const rows = await database
       .select({ id: examPapers.universityId, total: count() })
       .from(examPapers)
       .groupBy(examPapers.universityId)
@@ -73,7 +84,7 @@ async function fetchLinkedCounts(kind: CategoryKind): Promise<Map<string, number
   }
 
   if (kind === 'specialties') {
-    const rows = await db
+    const rows = await database
       .select({ id: examPapers.specialtyId, total: count() })
       .from(examPapers)
       .groupBy(examPapers.specialtyId)
@@ -83,7 +94,7 @@ async function fetchLinkedCounts(kind: CategoryKind): Promise<Map<string, number
     return counts
   }
 
-  const rows = await db
+  const rows = await database
     .select({ id: examPaperMaterials.materialId, total: count() })
     .from(examPaperMaterials)
     .groupBy(examPaperMaterials.materialId)
@@ -93,9 +104,13 @@ async function fetchLinkedCounts(kind: CategoryKind): Promise<Map<string, number
   return counts
 }
 
-async function fetchLinkedCountForId(kind: CategoryKind, id: string): Promise<number> {
+async function fetchLinkedCountForId(
+  database: AppDatabase,
+  kind: CategoryKind,
+  id: string
+): Promise<number> {
   if (kind === 'universities') {
-    const rows = await db
+    const rows = await database
       .select({ total: count() })
       .from(examPapers)
       .where(eq(examPapers.universityId, id))
@@ -103,36 +118,42 @@ async function fetchLinkedCountForId(kind: CategoryKind, id: string): Promise<nu
   }
 
   if (kind === 'specialties') {
-    const rows = await db
+    const rows = await database
       .select({ total: count() })
       .from(examPapers)
       .where(eq(examPapers.specialtyId, id))
     return rows[0]?.total ?? 0
   }
 
-  const rows = await db
+  const rows = await database
     .select({ total: count() })
     .from(examPaperMaterials)
     .where(eq(examPaperMaterials.materialId, id))
   return rows[0]?.total ?? 0
 }
 
-async function listByKind(kind: CategoryKind): Promise<CategoryItemDto[]> {
+async function listByKind(database: AppDatabase, kind: CategoryKind): Promise<CategoryItemDto[]> {
   const table = getCategoryTable(kind)
   const [rows, counts] = await Promise.all([
-    db.select().from(table).orderBy(asc(table.name)),
-    fetchLinkedCounts(kind)
+    database.select().from(table).orderBy(asc(table.name)),
+    fetchLinkedCounts(database, kind)
   ])
 
   return rows.map((row) => toCategoryItemDto(row, counts.get(row.id) ?? 0))
 }
 
 export class DrizzleCategoryRepository implements ICategoryRepository {
+  private readonly database: AppDatabase
+
+  constructor(database: AppDatabase = db) {
+    this.database = database
+  }
+
   async listCatalog(): Promise<CategoryCatalogDto> {
     const [universityList, materialList, specialtyList] = await Promise.all([
-      listByKind('universities'),
-      listByKind('materials'),
-      listByKind('specialties')
+      listByKind(this.database, 'universities'),
+      listByKind(this.database, 'materials'),
+      listByKind(this.database, 'specialties')
     ])
 
     return {
@@ -144,14 +165,14 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
 
   async findById(kind: CategoryKind, id: string): Promise<CategoryItemDto | null> {
     const table = getCategoryTable(kind)
-    const rows = await db.select().from(table).where(eq(table.id, id)).limit(1)
+    const rows = await this.database.select().from(table).where(eq(table.id, id)).limit(1)
     const row = rows[0]
 
     if (!row) {
       return null
     }
 
-    const linkedPapersCount = await fetchLinkedCountForId(kind, row.id)
+    const linkedPapersCount = await fetchLinkedCountForId(this.database, kind, row.id)
     return toCategoryItemDto(row, linkedPapersCount)
   }
 
@@ -160,7 +181,7 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
     normalizedName: string
   ): Promise<CategoryItemDto | null> {
     const table = getCategoryTable(kind)
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(table)
       .where(eq(table.normalizedName, normalizedName))
@@ -171,7 +192,7 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
       return null
     }
 
-    const linkedPapersCount = await fetchLinkedCountForId(kind, row.id)
+    const linkedPapersCount = await fetchLinkedCountForId(this.database, kind, row.id)
     return toCategoryItemDto(row, linkedPapersCount)
   }
 
@@ -181,14 +202,14 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
     }
 
     const table = getCategoryTable(kind)
-    const rows = await db.select().from(table).where(inArray(table.id, ids))
+    const rows = await this.database.select().from(table).where(inArray(table.id, ids))
     return rows.map((row) => toCategoryItemDto(row, 0))
   }
 
   async create(kind: CategoryKind, input: CreateCategoryRecordInput): Promise<CategoryItemDto> {
     const table = getCategoryTable(kind)
     try {
-      await db.insert(table).values({
+      await this.database.insert(table).values({
         id: input.id,
         name: input.name,
         normalizedName: input.normalizedName,
@@ -217,7 +238,7 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
   ): Promise<CategoryItemDto | null> {
     const table = getCategoryTable(kind)
     try {
-      await db
+      await this.database
         .update(table)
         .set({
           name: input.name,
@@ -237,13 +258,17 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
 
   async delete(kind: CategoryKind, id: string): Promise<boolean> {
     const table = getCategoryTable(kind)
-    const existing = await db.select({ id: table.id }).from(table).where(eq(table.id, id)).limit(1)
+    const existing = await this.database
+      .select({ id: table.id })
+      .from(table)
+      .where(eq(table.id, id))
+      .limit(1)
 
     if (existing.length === 0) {
       return false
     }
 
-    await db.delete(table).where(eq(table.id, id))
+    await this.database.delete(table).where(eq(table.id, id))
     return true
   }
 }

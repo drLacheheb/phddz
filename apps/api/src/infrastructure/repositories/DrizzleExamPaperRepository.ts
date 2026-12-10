@@ -12,7 +12,15 @@ import type {
   StoredExamPaperRecord,
   UpdateExamPaperRecordInput
 } from '../../application/ports/IExamPaperRepository'
-import { db, examPaperMaterials, examPapers, materials, specialties, universities } from '../db'
+import {
+  type AppDatabase,
+  db,
+  examPaperMaterials,
+  examPapers,
+  materials,
+  specialties,
+  universities
+} from '../db'
 
 interface JoinedExamRow {
   id: string
@@ -37,13 +45,16 @@ function toLanguage(value: string): DocumentLanguage {
   return value === 'EN' ? 'EN' : 'FR'
 }
 
-async function loadMaterialsMap(examIds: string[]): Promise<Map<string, ExamPaperMaterialDto[]>> {
+async function loadMaterialsMap(
+  database: AppDatabase,
+  examIds: string[]
+): Promise<Map<string, ExamPaperMaterialDto[]>> {
   const result = new Map<string, ExamPaperMaterialDto[]>()
   if (examIds.length === 0) {
     return result
   }
 
-  const rows = await db
+  const rows = await database
     .select({
       examPaperId: examPaperMaterials.examPaperId,
       materialId: materials.id,
@@ -132,8 +143,8 @@ function matchesSearchAndMaterial(
   return haystack.includes(query)
 }
 
-function baseExamQuery() {
-  return db
+function baseExamQuery(database: AppDatabase) {
+  return database
     .select({
       id: examPapers.id,
       universityId: examPapers.universityId,
@@ -154,9 +165,15 @@ function baseExamQuery() {
 }
 
 export class DrizzleExamPaperRepository implements IExamPaperRepository {
+  private readonly database: AppDatabase
+
+  constructor(database: AppDatabase = db) {
+    this.database = database
+  }
+
   async list(filters: ExamPaperFilterInput): Promise<StoredExamPaperRecord[]> {
     const conditions = buildSqlConditions(filters)
-    const query = baseExamQuery()
+    const query = baseExamQuery(this.database)
     const rows =
       conditions.length > 0
         ? await query
@@ -164,25 +181,28 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
             .orderBy(desc(examPapers.year), desc(examPapers.createdAt))
         : await query.orderBy(desc(examPapers.year), desc(examPapers.createdAt))
 
-    const materialsMap = await loadMaterialsMap(rows.map((row) => row.id))
+    const materialsMap = await loadMaterialsMap(
+      this.database,
+      rows.map((row) => row.id)
+    )
     return rows
       .map((row) => toStoredRecord(row, materialsMap.get(row.id) ?? []))
       .filter((record) => matchesSearchAndMaterial(record, filters))
   }
 
   async findById(id: string): Promise<StoredExamPaperRecord | null> {
-    const rows = await baseExamQuery().where(eq(examPapers.id, id)).limit(1)
+    const rows = await baseExamQuery(this.database).where(eq(examPapers.id, id)).limit(1)
     const row = rows[0]
     if (!row) {
       return null
     }
 
-    const materialsMap = await loadMaterialsMap([row.id])
+    const materialsMap = await loadMaterialsMap(this.database, [row.id])
     return toStoredRecord(row, materialsMap.get(row.id) ?? [])
   }
 
   async create(input: CreateExamPaperRecordInput): Promise<StoredExamPaperRecord> {
-    await db.transaction(async (tx) => {
+    await this.database.transaction(async (tx) => {
       await tx.insert(examPapers).values({
         id: input.id,
         universityId: input.universityId,
@@ -212,7 +232,7 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
   }
 
   async update(input: UpdateExamPaperRecordInput): Promise<StoredExamPaperRecord | null> {
-    await db.transaction(async (tx) => {
+    await this.database.transaction(async (tx) => {
       await tx
         .update(examPapers)
         .set({
@@ -241,7 +261,7 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
   }
 
   async delete(id: string): Promise<boolean> {
-    const existing = await db
+    const existing = await this.database
       .select({ id: examPapers.id })
       .from(examPapers)
       .where(eq(examPapers.id, id))
@@ -251,7 +271,7 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
       return false
     }
 
-    await db.transaction(async (tx) => {
+    await this.database.transaction(async (tx) => {
       await tx.delete(examPaperMaterials).where(eq(examPaperMaterials.examPaperId, id))
       await tx.delete(examPapers).where(eq(examPapers.id, id))
     })

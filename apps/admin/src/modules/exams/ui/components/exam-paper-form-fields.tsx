@@ -8,8 +8,11 @@ import {
 } from 'contracts'
 import { Field, FieldError, FieldGroup, FieldLabel, Input, ToggleGroup, ToggleGroupItem } from 'ui'
 
-import { previewCleanFilename } from '../../hooks/use-exams'
-import { type ExamFormState, sanitizeExamYearInput } from '../../lib/exam-form-helpers'
+import {
+  type ExamFormState,
+  previewCleanFilename,
+  sanitizeExamYearInput
+} from '../../lib/exam-form-helpers'
 import { CategorySingleCombobox, MaterialsMultiCombobox } from './category-comboboxes'
 import ExamPdfDropZone from './exam-pdf-drop-zone'
 
