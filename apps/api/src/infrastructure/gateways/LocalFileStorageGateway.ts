@@ -5,8 +5,7 @@ import type { StorageBucket } from 'contracts'
 
 import type { IFileStorageGateway, StoredFileMetadata } from '../../application/ports'
 import { env } from '../config/env'
-
-const SAFE_STORAGE_KEY_PATTERN = /^[a-zA-Z0-9._-]+$/
+import { assertValidStorageKey } from './storageKeyValidation'
 
 function isFileNotFoundError(error: unknown): boolean {
   return (
@@ -25,9 +24,7 @@ export class LocalFileStorageGateway implements IFileStorageGateway {
   }
 
   private resolveSafePath(bucket: StorageBucket, storageKey: string): string {
-    if (!SAFE_STORAGE_KEY_PATTERN.test(storageKey) || storageKey.includes('..')) {
-      throw new Error(`Invalid storage key: ${storageKey}`)
-    }
+    assertValidStorageKey(storageKey)
 
     const bucketRoot = path.resolve(this.rootDir, bucket)
     const targetPath = path.resolve(bucketRoot, storageKey)
