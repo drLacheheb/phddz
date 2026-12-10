@@ -135,8 +135,32 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(row).toBeVisible()
     await page.getByRole('button', { name: 'Reset' }).click()
 
-    // Audit populated /exams table in both Light and Dark mode
+    // Audit populated /exams table in both Light and Dark mode (English LTR)
     await expectAccessibleInBothThemes(page, '/exams (populated)')
+
+    // Switch to Arabic (RTL) via sidebar language button, verify RTL layout flips and WCAG in both themes
+    await page.getByRole('button', { name: 'Change language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.getByRole('heading', { name: 'امتحانات الدكتوراه' })).toBeVisible()
+    await expect(page.getByText('ورقة واحدة')).toBeVisible()
+    await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-side', 'right')
+    await expectAccessibleInBothThemes(page, '/exams (Arabic RTL)')
+
+    // Verify slide-over sheet flips to the left side in RTL (opposite the right sidebar)
+    await page.getByRole('button', { name: 'نشر امتحان' }).click()
+    const arabicSheet = page.getByRole('dialog', { name: 'نشر ورقة امتحان' })
+    await expect(arabicSheet).toHaveAttribute('data-side', 'left')
+    await page.keyboard.press('Escape')
+    await expect(arabicSheet).toBeHidden()
+
+    // Switch back to English (LTR)
+    await page.getByRole('button', { name: 'تغيير اللغة' }).click()
+    await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+    await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-side', 'left')
 
     // Delete exam paper via AlertDialog confirmation
     await page.getByRole('button', { name: /Delete Artificial Intelligence C3/i }).click()
