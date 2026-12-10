@@ -5,7 +5,8 @@ import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 
-import { type AppDatabase, schema } from '../../src/infrastructure/db'
+import type { AppDatabase } from '../../src/infrastructure/db'
+import { schema } from '../../src/infrastructure/db/schema'
 
 const MIGRATIONS_DIR = path.resolve(import.meta.dirname, '../../src/infrastructure/db/migrations')
 

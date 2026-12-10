@@ -5,14 +5,15 @@ import type {
   CreateInitialAdminRecordInput,
   IAdminSetupRepository
 } from '../../application/ports/IAdminSetupRepository'
-import { accounts, type AppDatabase, db, users } from '../db'
+import type { AppDatabase } from '../db'
+import { accounts, users } from '../db/schema'
 
 const INITIAL_SETUP_LOCK_KEY = 420_001
 
 export class DrizzleAdminSetupRepository implements IAdminSetupRepository {
   private readonly database: AppDatabase
 
-  constructor(database: AppDatabase = db) {
+  constructor(database: AppDatabase) {
     this.database = database
   }
 

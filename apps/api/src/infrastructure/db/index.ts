@@ -12,6 +12,11 @@ import { schema } from './schema'
 
 export type AppDatabase = PgDatabase<PgQueryResultHKT, typeof schema>
 
+interface DatabaseConnection {
+  db: AppDatabase
+  close: () => Promise<void>
+}
+
 function isPostgresUrl(databaseUrl: string): boolean {
   return databaseUrl.startsWith('postgres://') || databaseUrl.startsWith('postgresql://')
 }
@@ -26,10 +31,7 @@ function resolvePgliteDataDir(databaseUrl: string): string {
   return resolved
 }
 
-function createDatabaseConnection(databaseUrl: string): {
-  db: AppDatabase
-  close: () => Promise<void>
-} {
+function createDatabaseConnection(databaseUrl: string): DatabaseConnection {
   if (isPostgresUrl(databaseUrl)) {
     const sqlClient = postgres(databaseUrl)
     return {
@@ -45,8 +47,20 @@ function createDatabaseConnection(databaseUrl: string): {
   }
 }
 
-const connection = createDatabaseConnection(env.databaseUrl)
+let cachedConnection: DatabaseConnection | null = null
 
-export const db: AppDatabase = connection.db
-export const closeDatabase = connection.close
+export function getDatabase(): AppDatabase {
+  cachedConnection ??= createDatabaseConnection(env.databaseUrl)
+  return cachedConnection.db
+}
+
+export async function closeDatabase(): Promise<void> {
+  if (!cachedConnection) {
+    return
+  }
+  const connection = cachedConnection
+  cachedConnection = null
+  await connection.close()
+}
+
 export * from './schema'

@@ -12,15 +12,8 @@ import type {
   StoredExamPaperRecord,
   UpdateExamPaperRecordInput
 } from '../../application/ports/IExamPaperRepository'
-import {
-  type AppDatabase,
-  db,
-  examPaperMaterials,
-  examPapers,
-  materials,
-  specialties,
-  universities
-} from '../db'
+import type { AppDatabase } from '../db'
+import { examPaperMaterials, examPapers, materials, specialties, universities } from '../db/schema'
 
 interface JoinedExamRow {
   id: string
@@ -167,7 +160,7 @@ function baseExamQuery(database: AppDatabase) {
 export class DrizzleExamPaperRepository implements IExamPaperRepository {
   private readonly database: AppDatabase
 
-  constructor(database: AppDatabase = db) {
+  constructor(database: AppDatabase) {
     this.database = database
   }
 

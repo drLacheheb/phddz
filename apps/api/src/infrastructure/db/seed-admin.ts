@@ -4,7 +4,7 @@ import process from 'node:process'
 import { hashPassword } from 'better-auth/crypto'
 import { eq } from 'drizzle-orm'
 
-import { accounts, closeDatabase, db, users } from './index'
+import { accounts, closeDatabase, getDatabase, users } from './index'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -25,6 +25,7 @@ function readSeedCredentials(): { email: string; password: string; name: string 
 }
 
 async function seedAdmin(): Promise<void> {
+  const db = getDatabase()
   const { email, password, name } = readSeedCredentials()
   const existing = await db.select().from(users).where(eq(users.email, email)).limit(1)
 

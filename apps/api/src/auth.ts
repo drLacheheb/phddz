@@ -2,7 +2,7 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { betterAuth } from 'better-auth'
 
 import { env } from './infrastructure/config/env'
-import { db } from './infrastructure/db'
+import { getDatabase } from './infrastructure/db'
 import { accounts, sessions, users, verifications } from './infrastructure/db/schema'
 
 const RATE_LIMIT_WINDOW_SECONDS = 60
@@ -10,7 +10,7 @@ const DEFAULT_RATE_LIMIT_MAX = 30
 const LOGIN_RATE_LIMIT_MAX = 5
 
 export const auth = betterAuth({
-  database: drizzleAdapter(db, {
+  database: drizzleAdapter(getDatabase(), {
     provider: 'pg',
     schema: {
       user: users,

@@ -11,6 +11,7 @@ import {
   RenameCategoryItemUseCase,
   UpdateExamPaperUseCase
 } from './application/use-cases'
+import { getDatabase } from './infrastructure/db'
 import { BetterAuthPasswordHasher, LocalFileStorageGateway } from './infrastructure/gateways'
 import {
   DrizzleAdminSetupRepository,
@@ -19,11 +20,12 @@ import {
 } from './infrastructure/repositories'
 
 // 1. Instantiate Infrastructure Repositories & Gateways
+const database = getDatabase()
 export const fileStorageGateway = new LocalFileStorageGateway()
 export const passwordHasher = new BetterAuthPasswordHasher()
-export const adminSetupRepository = new DrizzleAdminSetupRepository()
-export const categoryRepository = new DrizzleCategoryRepository()
-export const examPaperRepository = new DrizzleExamPaperRepository()
+export const adminSetupRepository = new DrizzleAdminSetupRepository(database)
+export const categoryRepository = new DrizzleCategoryRepository(database)
+export const examPaperRepository = new DrizzleExamPaperRepository(database)
 
 // 2. Instantiate Application Use Cases with Injected Dependencies
 export const getSetupStatusUseCase = new GetSetupStatusUseCase(adminSetupRepository)

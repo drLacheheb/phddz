@@ -7,15 +7,8 @@ import type {
   RenameCategoryRecordInput
 } from '../../application/ports/ICategoryRepository'
 import { DomainError } from '../../domain/errors/DomainError'
-import {
-  type AppDatabase,
-  db,
-  examPaperMaterials,
-  examPapers,
-  materials,
-  specialties,
-  universities
-} from '../db'
+import type { AppDatabase } from '../db'
+import { examPaperMaterials, examPapers, materials, specialties, universities } from '../db/schema'
 
 function extractErrorCode(value: unknown): string | undefined {
   if (typeof value !== 'object' || value === null || !('code' in value)) {
@@ -145,7 +138,7 @@ async function listByKind(database: AppDatabase, kind: CategoryKind): Promise<Ca
 export class DrizzleCategoryRepository implements ICategoryRepository {
   private readonly database: AppDatabase
 
-  constructor(database: AppDatabase = db) {
+  constructor(database: AppDatabase) {
     this.database = database
   }
 
