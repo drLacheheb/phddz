@@ -143,7 +143,7 @@ function CoursePackDetailContent({
   function handleSelectPreview(sheet: CourseSheetDto) {
     setSelectedSheet(sheet)
     const nextUrl = `/courses/${encodeURIComponent(pack.id)}?sheet=${encodeURIComponent(sheet.id)}`
-    window.history.replaceState(null, '', nextUrl)
+    window.history.replaceState(window.history.state, '', nextUrl)
     document.getElementById('sheet-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 

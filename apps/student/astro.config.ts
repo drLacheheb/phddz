@@ -9,6 +9,10 @@ export default defineConfig({
     mode: 'standalone'
   }),
   integrations: [react()],
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover'
+  },
   publicDir: '../../packages/ui/public',
   server: {
     port: 5174

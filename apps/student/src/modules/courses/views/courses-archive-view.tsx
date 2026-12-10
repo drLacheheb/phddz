@@ -73,7 +73,7 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
     const params = buildCourseSearchParams(filters)
     const nextUrl = params.size > 0 ? `/courses?${params.toString()}` : '/courses'
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      window.history.replaceState(null, '', nextUrl)
+      window.history.replaceState(window.history.state, '', nextUrl)
     }
 
     if (isFirstRender.current) {

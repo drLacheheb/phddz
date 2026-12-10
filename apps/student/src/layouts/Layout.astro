@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css'
 
+import { ClientRouter } from 'astro:transitions'
 import { getLanguageDirection, LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
 
 import StudentFooter from '../components/student-footer'
@@ -54,40 +55,61 @@ const initialDirection = getLanguageDirection(initialLanguage)
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <ClientRouter fallback="swap" />
     <script is:inline>
       ;(() => {
-        try {
-          const storedTheme = localStorage.getItem('phddz-theme')
-          const dark =
-            storedTheme === 'dark' ||
-            (storedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          document.documentElement.classList.toggle('dark', dark)
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-          const meta = document.querySelector('meta[name="theme-color"]')
-          if (meta) {
-            meta.setAttribute('content', dark ? '#0a0a0a' : '#ffffff')
-          }
+        function applyDocumentPreferences(targetDoc) {
+          try {
+            const root = targetDoc.documentElement
+            const storedTheme = localStorage.getItem('phddz-theme')
+            const dark =
+              storedTheme === 'dark' ||
+              (storedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+            root.classList.toggle('dark', dark)
+            root.style.colorScheme = dark ? 'dark' : 'light'
+            const meta = targetDoc.querySelector('meta[name="theme-color"]')
+            if (meta) {
+              meta.setAttribute('content', dark ? '#0a0a0a' : '#ffffff')
+            }
 
-          const storedLang = localStorage.getItem('phddz-lang')
-          if (storedLang === 'ar' || storedLang === 'en') {
-            document.documentElement.lang = storedLang
-            document.documentElement.dir = storedLang === 'ar' ? 'rtl' : 'ltr'
-            document.cookie =
-              'phddz-lang=' + storedLang + '; Path=/; Max-Age=31536000; SameSite=Lax'
+            const storedLang = localStorage.getItem('phddz-lang')
+            if (storedLang === 'ar' || storedLang === 'en') {
+              root.lang = storedLang
+              root.dir = storedLang === 'ar' ? 'rtl' : 'ltr'
+              document.cookie =
+                'phddz-lang=' + storedLang + '; Path=/; Max-Age=31536000; SameSite=Lax'
+            }
+          } catch {
+            // Ignore storage errors in restricted environments
           }
-        } catch {
-          // Ignore storage errors in restricted environments
         }
+
+        applyDocumentPreferences(document)
+        document.addEventListener('astro:before-swap', (event) => {
+          applyDocumentPreferences(event.newDocument)
+        })
+        document.addEventListener('astro:after-swap', () => {
+          applyDocumentPreferences(document)
+        })
       })()
     </script>
   </head>
   <body class="min-h-screen flex flex-col">
-    <StudentHeader client:load currentPath={Astro.url.pathname} initialLanguage={initialLanguage} />
+    <StudentHeader
+      client:load
+      transition:persist="student-header"
+      currentPath={Astro.url.pathname}
+      initialLanguage={initialLanguage}
+    />
 
     <main class="flex-1">
       <slot />
     </main>
 
-    <StudentFooter client:visible initialLanguage={initialLanguage} />
+    <StudentFooter
+      client:visible
+      transition:persist="student-footer"
+      initialLanguage={initialLanguage}
+    />
   </body>
 </html>

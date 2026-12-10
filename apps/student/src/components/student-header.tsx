@@ -1,5 +1,6 @@
 import { type LanguageCode, SUPPORTED_LANGUAGES, useLocale } from 'i18n'
 import { Check, Languages, Moon, Sun } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -99,11 +100,31 @@ interface StudentHeaderProps {
   initialLanguage?: LanguageCode
 }
 
+function subscribeRouteChanges(listener: () => void): () => void {
+  document.addEventListener('astro:after-swap', listener)
+  document.addEventListener('astro:page-load', listener)
+  window.addEventListener('popstate', listener)
+  return () => {
+    document.removeEventListener('astro:after-swap', listener)
+    document.removeEventListener('astro:page-load', listener)
+    window.removeEventListener('popstate', listener)
+  }
+}
+
+function getClientPathname(): string {
+  return window.location.pathname
+}
+
 function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
   const { t } = useTranslation()
-  const isExamsActive = currentPath === '/' || currentPath.startsWith('/exams')
-  const isCoursesActive = currentPath.startsWith('/courses')
-  const isMaterialsActive = currentPath.startsWith('/materials')
+  const activePath = useSyncExternalStore(
+    subscribeRouteChanges,
+    getClientPathname,
+    () => currentPath
+  )
+  const isExamsActive = activePath === '/' || activePath.startsWith('/exams')
+  const isCoursesActive = activePath.startsWith('/courses')
+  const isMaterialsActive = activePath.startsWith('/materials')
 
   return (
     <header className="sticky top-0 z-20 h-14 border-b border-border bg-background">

@@ -66,7 +66,7 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
     const params = buildArchiveSearchParams(filters)
     const nextUrl = params.size > 0 ? `/exams?${params.toString()}` : '/exams'
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      window.history.replaceState(null, '', nextUrl)
+      window.history.replaceState(window.history.state, '', nextUrl)
     }
 
     if (isFirstRender.current) {
