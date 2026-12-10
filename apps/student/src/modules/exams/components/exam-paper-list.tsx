@@ -1,4 +1,4 @@
-import type { ExamPaperDto } from 'contracts'
+import { type ExamPaperDto, getMaterialHubPath } from 'contracts'
 import { AlertCircle, Download, Eye, FileText, RotateCcw } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -65,10 +65,9 @@ function ExamListSkeleton({ loadingLabel }: { loadingLabel: string }) {
 interface ExamPaperRowProps {
   exam: ExamPaperDto
   selectedMaterialIds: string[]
-  onToggleMaterial: (materialId: string) => void
 }
 
-function ExamPaperRow({ exam, selectedMaterialIds, onToggleMaterial }: ExamPaperRowProps) {
+function ExamPaperRow({ exam, selectedMaterialIds }: ExamPaperRowProps) {
   const { t } = useTranslation()
   const previewHref = `/exams/${encodeURIComponent(exam.id)}`
   const downloadHref = getExamFileUrl(exam.id, true)
@@ -100,15 +99,7 @@ function ExamPaperRow({ exam, selectedMaterialIds, onToggleMaterial }: ExamPaper
               <Badge
                 key={material.id}
                 variant={isSelected ? 'default' : 'secondary'}
-                render={
-                  <button
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      onToggleMaterial(material.id)
-                    }}
-                  />
-                }
+                render={<a href={getMaterialHubPath(material)} />}
               >
                 {material.name}
               </Badge>
@@ -145,7 +136,6 @@ interface ExamPaperListProps {
   isLoading: boolean
   hasError: boolean
   hasActiveFilters: boolean
-  onToggleMaterial: (materialId: string) => void
   onResetFilters: () => void
   onRetry: () => void
 }
@@ -156,7 +146,6 @@ export default function ExamPaperList({
   isLoading,
   hasError,
   hasActiveFilters,
-  onToggleMaterial,
   onResetFilters,
   onRetry
 }: ExamPaperListProps) {
@@ -218,11 +207,7 @@ export default function ExamPaperList({
       {items.map((exam, index) => (
         <Fragment key={exam.id}>
           {index > 0 && <ItemSeparator className="my-0" />}
-          <ExamPaperRow
-            exam={exam}
-            selectedMaterialIds={selectedMaterialIds}
-            onToggleMaterial={onToggleMaterial}
-          />
+          <ExamPaperRow exam={exam} selectedMaterialIds={selectedMaterialIds} />
         </Fragment>
       ))}
     </ItemGroup>

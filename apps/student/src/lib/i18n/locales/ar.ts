@@ -12,7 +12,8 @@ export const ar = {
   nav: {
     primaryAria: 'التنقل الرئيسي',
     phdExams: 'امتحانات الدكتوراه',
-    courses: 'الدروس'
+    courses: 'الدروس',
+    materials: 'المقاييس'
   },
   archive: {
     title: 'امتحانات الدكتوراه',
@@ -135,7 +136,7 @@ export const ar = {
     emptyFilteredDescription: 'جرّب إزالة أحد المرشحات النشطة أو إعادة ضبط البحث.',
     detail: {
       backToCourses: 'الدروس',
-      exploreMaterial: 'كل حزم {{material}}',
+      exploreMaterial: 'ادرس عبر مركز {{material}}',
       sheetCount_zero: '0 ملفات',
       sheetCount_one: 'ملف واحد',
       sheetCount_two: 'ملفان',
@@ -154,6 +155,64 @@ export const ar = {
       viewerTitle: 'معاينة PDF لمقياس {{material}} {{sheet}} ({{university}} {{semester}})',
       notFoundTitle: 'حزمة الدروس غير موجودة',
       notFoundDescription: 'قد تكون هذه الحزمة قد حُذفت أو لا تحتوي على ملفات منشورة بعد.'
+    }
+  },
+  materials: {
+    title: 'المقاييس',
+    subtitle: 'كل مقاييس الإعلام الآلي مرتبطة بين مسابقات الدكتوراه وحزم الدروس الجامعية.',
+    materialCount_zero: '0 مقاييس',
+    materialCount_one: 'مقياس واحد',
+    materialCount_two: 'مقياسان',
+    materialCount_few: '{{count}} مقاييس',
+    materialCount_many: '{{count}} مقياسًا',
+    materialCount_other: '{{count}} مقياس',
+    materialCountFiltered_zero: '{{shown}} من 0 مقاييس',
+    materialCountFiltered_one: '{{shown}} من مقياس واحد',
+    materialCountFiltered_two: '{{shown}} من مقياسين',
+    materialCountFiltered_few: '{{shown}} من {{count}} مقاييس',
+    materialCountFiltered_many: '{{shown}} من {{count}} مقياسًا',
+    materialCountFiltered_other: '{{shown}} من {{count}} مقياس',
+    filtersAria: 'مرشحات المقاييس',
+    searchLabel: 'تصفية المقاييس',
+    searchPlaceholder: 'صفِّ المقاييس بالاسم...',
+    scopeAria: 'تصفية سريعة',
+    scope: {
+      all: 'الكل',
+      exams: 'بامتحانات دكتوراه',
+      courses: 'بحزم دروس'
+    },
+    examCount_zero: '0 امتحانات دكتوراه',
+    examCount_one: 'امتحان دكتوراه واحد',
+    examCount_two: 'امتحانا دكتوراه',
+    examCount_few: '{{count}} امتحانات دكتوراه',
+    examCount_many: '{{count}} امتحان دكتوراه',
+    examCount_other: '{{count}} امتحان دكتوراه',
+    packCount_zero: '0 حزم دروس',
+    packCount_one: 'حزمة دروس واحدة',
+    packCount_two: 'حزمتا دروس',
+    packCount_few: '{{count}} حزم دروس',
+    packCount_many: '{{count}} حزمة دروس',
+    packCount_other: '{{count}} حزمة دروس',
+    directoryAria: 'دليل مقاييس الإعلام الآلي',
+    loading: 'جارٍ تحميل المقاييس...',
+    loadErrorTitle: 'تعذر تحميل المقاييس',
+    emptyTitle: 'لا توجد مقاييس متاحة بعد',
+    emptyDescription: 'تظهر المقاييس هنا فور نشر امتحان دكتوراه أو حزمة دروس خاصة بها.',
+    emptyFilteredTitle: 'لا توجد مقاييس مطابقة',
+    emptyFilteredDescription: 'جرّب اسمًا آخر أو أعد ضبط التصفية السريعة.',
+    hub: {
+      backToMaterials: 'المقاييس',
+      subtitle:
+        'أوراق مسابقات الدكتوراه السابقة في مقياس {{material}} إلى جانب الدروس والأعمال الموجهة والتطبيقية الجامعية.',
+      examsSection: 'امتحانات الدكتوراه ({{count}})',
+      coursesSection: 'حزم الدروس الجامعية ({{count}})',
+      filterInExams: 'صفِّ في امتحانات الدكتوراه',
+      browseCourses: 'تصفح كل الدروس',
+      examsListAria: 'امتحانات الدكتوراه في مقياس {{material}}',
+      coursesListAria: 'حزم الدروس الجامعية لمقياس {{material}}',
+      notFoundTitle: 'المقياس غير موجود',
+      notFoundDescription:
+        'قد يكون هذا المقياس قد أُعيدت تسميته أو لا يحتوي بعد على امتحانات أو حزم دروس منشورة.'
     }
   }
 } as const

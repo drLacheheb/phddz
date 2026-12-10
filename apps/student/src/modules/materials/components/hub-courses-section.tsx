@@ -1,0 +1,116 @@
+import type { CoursePackDto } from 'contracts'
+import { ArrowRight } from 'lucide-react'
+import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  Badge,
+  buttonVariants,
+  cn,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemSeparator,
+  ItemTitle
+} from 'ui'
+
+import { getCoursesFilteredByMaterialUrl } from '@/lib/materials'
+
+function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
+  const { t } = useTranslation()
+  const packHref = `/courses/${encodeURIComponent(pack.id)}`
+  const metadataLine = [
+    pack.universityName,
+    pack.semester,
+    pack.academicYear,
+    pack.language,
+    pack.track
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <Item className="rounded-none px-4 py-3.5 justify-between gap-3">
+      <ItemContent className="gap-1.5 min-w-0">
+        <ItemTitle className="text-sm font-semibold tabular-nums">
+          <h3>
+            <a href={packHref} className="hover:underline underline-offset-4" dir="ltr">
+              {metadataLine}
+            </a>
+          </h3>
+        </ItemTitle>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {pack.counts.cours > 0 && (
+            <Badge variant="secondary" className="tabular-nums">
+              {t('courses.coursCount', { count: pack.counts.cours })}
+            </Badge>
+          )}
+          {pack.counts.td > 0 && (
+            <Badge variant="secondary" className="tabular-nums">
+              {t('courses.tdCount', { count: pack.counts.td })}
+            </Badge>
+          )}
+          {pack.counts.tp > 0 && (
+            <Badge variant="secondary" className="tabular-nums">
+              {t('courses.tpCount', { count: pack.counts.tp })}
+            </Badge>
+          )}
+        </div>
+      </ItemContent>
+
+      <ItemActions className="shrink-0">
+        <a href={packHref} className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
+          <span>{t('courses.openPack')}</span>
+          <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
+        </a>
+      </ItemActions>
+    </Item>
+  )
+}
+
+interface HubCoursesSectionProps {
+  materialId: string
+  materialName: string
+  coursePacks: CoursePackDto[]
+}
+
+export default function HubCoursesSection({
+  materialId,
+  materialName,
+  coursePacks
+}: HubCoursesSectionProps) {
+  const { t } = useTranslation()
+  if (coursePacks.length === 0) {
+    return null
+  }
+
+  return (
+    <section aria-labelledby="section-courses" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="section-courses" className="text-sm font-semibold tracking-tight tabular-nums">
+          {t('materials.hub.coursesSection', { count: coursePacks.length })}
+        </h2>
+        <a
+          href={getCoursesFilteredByMaterialUrl(materialId)}
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+        >
+          <span>{t('materials.hub.browseCourses')}</span>
+          <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+        </a>
+      </div>
+
+      <ItemGroup
+        aria-label={t('materials.hub.coursesListAria', { material: materialName })}
+        className="gap-0 rounded-md border overflow-hidden"
+      >
+        {coursePacks.map((pack, index) => (
+          <Fragment key={pack.id}>
+            {index > 0 && <ItemSeparator className="my-0" />}
+            <HubCoursePackRow pack={pack} />
+          </Fragment>
+        ))}
+      </ItemGroup>
+    </section>
+  )
+}

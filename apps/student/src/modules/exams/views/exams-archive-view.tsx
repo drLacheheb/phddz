@@ -147,12 +147,6 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
         isLoading={isLoading}
         hasError={hasError}
         hasActiveFilters={hasActive}
-        onToggleMaterial={(materialId) => {
-          setFilters((current) => ({
-            ...current,
-            materialIds: toggleListItem(current.materialIds, materialId)
-          }))
-        }}
         onResetFilters={() => {
           setFilters(EMPTY_ARCHIVE_FILTERS)
         }}

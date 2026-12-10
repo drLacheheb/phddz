@@ -1,0 +1,136 @@
+import { type ExamPaperDto, getMaterialHubPath } from 'contracts'
+import { ArrowRight, Download, Eye } from 'lucide-react'
+import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  Badge,
+  buttonVariants,
+  cn,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemSeparator,
+  ItemTitle
+} from 'ui'
+
+import { formatFileSize, getExamFileUrl } from '@/lib/exams'
+import { getExamsFilteredByMaterialUrl } from '@/lib/materials'
+
+function HubExamRow({
+  exam,
+  currentMaterialId
+}: {
+  exam: ExamPaperDto
+  currentMaterialId: string
+}) {
+  const { t } = useTranslation()
+  const previewHref = `/exams/${encodeURIComponent(exam.id)}`
+  const downloadHref = getExamFileUrl(exam.id, true)
+
+  const metadataLine = [
+    exam.universityName,
+    String(exam.year),
+    exam.language,
+    formatFileSize(exam.fileSizeBytes)
+  ].join(' · ')
+
+  return (
+    <Item className="rounded-none px-4 py-3.5 justify-between gap-3">
+      <ItemContent className="gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <ItemTitle className="text-sm font-semibold">
+            <h3>
+              <a href={previewHref} className="hover:underline underline-offset-4">
+                {exam.specialtyName}
+              </a>
+            </h3>
+          </ItemTitle>
+          <Badge variant="outline" className="tabular-nums">
+            {t('archive.coeffLabel', { coeff: exam.coeff })}
+          </Badge>
+          <span className="text-xs text-muted-foreground tabular-nums">{metadataLine}</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {exam.materials.map((material) =>
+            material.id === currentMaterialId ? (
+              <Badge key={material.id} variant="outline">
+                {material.name}
+              </Badge>
+            ) : (
+              <Badge
+                key={material.id}
+                variant="secondary"
+                render={<a href={getMaterialHubPath(material)} />}
+              >
+                {material.name}
+              </Badge>
+            )
+          )}
+        </div>
+      </ItemContent>
+
+      <ItemActions className="shrink-0">
+        <a
+          href={previewHref}
+          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+        >
+          <Eye aria-hidden="true" />
+          <span>{t('archive.preview')}</span>
+        </a>
+        <a
+          href={downloadHref}
+          download={exam.downloadFilename}
+          rel="nofollow"
+          className={cn(buttonVariants({ variant: 'default', size: 'default' }))}
+        >
+          <Download aria-hidden="true" />
+          <span>{t('archive.download')}</span>
+        </a>
+      </ItemActions>
+    </Item>
+  )
+}
+
+interface HubExamsSectionProps {
+  materialId: string
+  materialName: string
+  exams: ExamPaperDto[]
+}
+
+export default function HubExamsSection({ materialId, materialName, exams }: HubExamsSectionProps) {
+  const { t } = useTranslation()
+  if (exams.length === 0) {
+    return null
+  }
+
+  return (
+    <section aria-labelledby="section-exams" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="section-exams" className="text-sm font-semibold tracking-tight tabular-nums">
+          {t('materials.hub.examsSection', { count: exams.length })}
+        </h2>
+        <a
+          href={getExamsFilteredByMaterialUrl(materialId)}
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+        >
+          <span>{t('materials.hub.filterInExams')}</span>
+          <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+        </a>
+      </div>
+
+      <ItemGroup
+        aria-label={t('materials.hub.examsListAria', { material: materialName })}
+        className="gap-0 rounded-md border overflow-hidden"
+      >
+        {exams.map((exam, index) => (
+          <Fragment key={exam.id}>
+            {index > 0 && <ItemSeparator className="my-0" />}
+            <HubExamRow exam={exam} currentMaterialId={materialId} />
+          </Fragment>
+        ))}
+      </ItemGroup>
+    </section>
+  )
+}

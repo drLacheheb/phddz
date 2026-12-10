@@ -1,4 +1,9 @@
-import { COURSE_SHEET_CATEGORIES, type CoursePackDetailDto, type CourseSheetDto } from 'contracts'
+import {
+  COURSE_SHEET_CATEGORIES,
+  type CoursePackDetailDto,
+  type CourseSheetDto,
+  getMaterialHubPath
+} from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { ArrowLeft, ArrowRight, FileX2 } from 'lucide-react'
 import { useState } from 'react'
@@ -85,7 +90,7 @@ function CoursePackHeader({ pack }: { pack: CoursePackDetailDto }) {
   }
   const totalLabel = t('courses.detail.sheetCount', { count: pack.counts.total })
   const breakdownSuffix = countParts.length > 0 ? ` (${countParts.join(' · ')})` : ''
-  const materialHref = `/courses?materialId=${encodeURIComponent(pack.materialId)}`
+  const materialHref = getMaterialHubPath({ id: pack.materialId, name: pack.materialName })
 
   return (
     <section

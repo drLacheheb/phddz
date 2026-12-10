@@ -1,4 +1,4 @@
-import type { PublicExamDetailResponseDto } from 'contracts'
+import { getMaterialHubPath, type PublicExamDetailResponseDto } from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { ArrowLeft, Download, ExternalLink, FileX2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -106,7 +106,7 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
               <Badge
                 key={material.id}
                 variant="secondary"
-                render={<a href={`/exams?materialId=${encodeURIComponent(material.id)}`} />}
+                render={<a href={getMaterialHubPath(material)} />}
               >
                 {material.name}
               </Badge>

@@ -19,6 +19,9 @@ function StudentFooterContent() {
           <a href="/courses" className="hover:text-foreground transition-colors">
             {t('nav.courses')}
           </a>
+          <a href="/materials" className="hover:text-foreground transition-colors">
+            {t('nav.materials')}
+          </a>
         </div>
       </div>
     </footer>

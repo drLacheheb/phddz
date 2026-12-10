@@ -1,0 +1,91 @@
+---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
+import Layout from '../../layouts/Layout.astro'
+import { fetchPublicMaterialHubServer, getSiteBaseUrl } from '../../lib/api'
+import MaterialHubView from '../../modules/materials/views/material-hub-view'
+
+const slug = Astro.params.slug ?? ''
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const hub = slug ? await fetchPublicMaterialHubServer(slug) : null
+
+if (!hub) {
+  Astro.response.status = 404
+}
+
+const material = hub?.material ?? null
+const siteUrl = getSiteBaseUrl(Astro.url)
+const canonicalPath = `/materials/${encodeURIComponent(material?.slug ?? slug)}`
+const canonicalUrl = `${siteUrl}${canonicalPath}`
+
+const pageTitle = material
+  ? `${material.name}: PhD Exams & Courses | PhDDZ`
+  : 'Material Not Found | PhDDZ'
+const rawDescription = material
+  ? `Study ${material.name} with ${String(material.examCount)} Algerian CS PhD exams and ${String(material.coursePackCount)} university Cours, TD, and TP packs.`
+  : 'The requested Computer Science material hub could not be found in the PhDDZ archive.'
+const pageDescription =
+  rawDescription.length > 160 ? `${rawDescription.slice(0, 157)}...` : rawDescription
+
+const hubSchema =
+  hub && material
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'CollectionPage',
+            name: `${material.name} Hub | PhDDZ`,
+            url: canonicalUrl,
+            about: material.name,
+            dateModified: material.updatedAt,
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: hub.exams.length + hub.coursePacks.length,
+              itemListElement: [
+                ...hub.exams.slice(0, 25).map((exam, index) => ({
+                  '@type': 'ListItem',
+                  position: index + 1,
+                  name: `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`,
+                  url: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`
+                })),
+                ...hub.coursePacks.slice(0, 25).map((pack, index) => ({
+                  '@type': 'ListItem',
+                  position: Math.min(hub.exams.length, 25) + index + 1,
+                  name: `${pack.materialName} (${pack.universityName} ${pack.semester} ${pack.academicYear})`,
+                  url: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`
+                }))
+              ]
+            }
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Materials',
+                item: `${siteUrl}/materials`
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: material.name,
+                item: canonicalUrl
+              }
+            ]
+          }
+        ]
+      }
+    : undefined
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath={canonicalPath}
+  ogType="website"
+  noIndex={!hub}
+  jsonLd={hubSchema}
+>
+  <MaterialHubView client:load hub={hub} initialLanguage={initialLanguage} />
+</Layout>

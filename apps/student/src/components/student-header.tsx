@@ -103,6 +103,7 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
   const { t } = useTranslation()
   const isExamsActive = currentPath === '/' || currentPath.startsWith('/exams')
   const isCoursesActive = currentPath.startsWith('/courses')
+  const isMaterialsActive = currentPath.startsWith('/materials')
 
   return (
     <header className="sticky top-0 z-20 h-14 border-b border-border bg-background">
@@ -137,6 +138,18 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
               )}
             >
               {t('nav.courses')}
+            </a>
+            <a
+              href="/materials"
+              aria-current={isMaterialsActive ? 'page' : undefined}
+              className={cn(
+                buttonVariants({
+                  variant: isMaterialsActive ? 'secondary' : 'ghost',
+                  size: 'default'
+                })
+              )}
+            >
+              {t('nav.materials')}
             </a>
           </nav>
         </div>

@@ -1,12 +1,18 @@
 import type { APIRoute } from 'astro'
+import type { CoursePackDto, ExamPaperDto, PublicMaterialSummaryDto } from 'contracts'
 
-import { fetchPublicCoursesServer, fetchPublicExamsServer, getSiteBaseUrl } from '../lib/api'
+import {
+  fetchPublicCoursesServer,
+  fetchPublicExamsServer,
+  fetchPublicMaterialsServer,
+  getSiteBaseUrl
+} from '../lib/api'
 import { EMPTY_COURSE_FILTERS } from '../lib/courses'
 import { EMPTY_ARCHIVE_FILTERS } from '../lib/exams'
 
 interface SitemapEntry {
   loc: string
-  lastmod?: string
+  lastmod?: string | undefined
 }
 
 function escapeXml(value: string): string {
@@ -26,27 +32,26 @@ function renderUrlEntry(entry: SitemapEntry): string {
   return `  <url>\n${locLine}\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>\n  </url>`
 }
 
-export const GET: APIRoute = async ({ url }) => {
-  const siteUrl = getSiteBaseUrl(url)
-  const [archive, courses] = await Promise.all([
-    fetchPublicExamsServer(EMPTY_ARCHIVE_FILTERS),
-    fetchPublicCoursesServer(EMPTY_COURSE_FILTERS)
-  ])
-  const exams = archive?.items ?? []
-  const coursePacks = courses?.items ?? []
-
-  const latestModified = exams
-    .map((exam) => exam.updatedAt)
+function latestTimestamp(items: { updatedAt: string }[]): string | undefined {
+  return items
+    .map((item) => item.updatedAt)
     .sort()
     .at(-1)
-  const latestCourseModified = coursePacks
-    .map((pack) => pack.updatedAt)
-    .sort()
-    .at(-1)
+}
 
-  const entries: SitemapEntry[] = [
-    { loc: `${siteUrl}/exams`, lastmod: latestModified },
-    { loc: `${siteUrl}/courses`, lastmod: latestCourseModified },
+function buildSitemapEntries(
+  siteUrl: string,
+  collections: {
+    exams: ExamPaperDto[]
+    coursePacks: CoursePackDto[]
+    materials: PublicMaterialSummaryDto[]
+  }
+): SitemapEntry[] {
+  const { exams, coursePacks, materials } = collections
+  return [
+    { loc: `${siteUrl}/exams`, lastmod: latestTimestamp(exams) },
+    { loc: `${siteUrl}/courses`, lastmod: latestTimestamp(coursePacks) },
+    { loc: `${siteUrl}/materials`, lastmod: latestTimestamp(materials) },
     ...exams.map((exam) => ({
       loc: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`,
       lastmod: exam.updatedAt
@@ -54,15 +59,31 @@ export const GET: APIRoute = async ({ url }) => {
     ...coursePacks.map((pack) => ({
       loc: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`,
       lastmod: pack.updatedAt
+    })),
+    ...materials.map((material) => ({
+      loc: `${siteUrl}/materials/${encodeURIComponent(material.slug)}`,
+      lastmod: material.updatedAt
     }))
   ]
+}
+
+export const GET: APIRoute = async ({ url }) => {
+  const siteUrl = getSiteBaseUrl(url)
+  const [archive, courses, materialsRes] = await Promise.all([
+    fetchPublicExamsServer(EMPTY_ARCHIVE_FILTERS),
+    fetchPublicCoursesServer(EMPTY_COURSE_FILTERS),
+    fetchPublicMaterialsServer()
+  ])
+  const entries = buildSitemapEntries(siteUrl, {
+    exams: archive?.items ?? [],
+    coursePacks: courses?.items ?? [],
+    materials: materialsRes?.items ?? []
+  })
 
   const urlsXml = entries.map(renderUrlEntry).join('\n')
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>\n`
 
   return new Response(xml, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8'
-    }
+    headers: { 'Content-Type': 'application/xml; charset=utf-8' }
   })
 }

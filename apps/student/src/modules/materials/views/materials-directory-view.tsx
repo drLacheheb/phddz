@@ -1,0 +1,137 @@
+import type { PublicMaterialListResponseDto } from 'contracts'
+import type { LanguageCode } from 'i18n'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import StudentIsland from '@/components/student-island'
+import { fetchPublicMaterialsClient } from '@/lib/api'
+import {
+  buildMaterialSearchParams,
+  EMPTY_MATERIAL_FILTERS,
+  filterMaterials,
+  hasActiveMaterialFilters,
+  parseMaterialFiltersFromSearchParams,
+  type PublicMaterialFilters
+} from '@/lib/materials'
+
+import MaterialCardGrid from '../components/material-card-grid'
+import MaterialDirectoryFilterBar from '../components/material-directory-filter-bar'
+
+interface MaterialsDirectoryViewProps {
+  initialData: PublicMaterialListResponseDto | null
+  initialFilters: PublicMaterialFilters
+  initialLanguage?: LanguageCode
+}
+
+function MaterialsDirectoryContent({
+  initialData,
+  initialFilters
+}: Omit<MaterialsDirectoryViewProps, 'initialLanguage'>) {
+  const { t } = useTranslation()
+  const [filters, setFilters] = useState<PublicMaterialFilters>(initialFilters)
+  const [data, setData] = useState<PublicMaterialListResponseDto>(
+    initialData ?? { items: [], totalMaterials: 0 }
+  )
+  const [isLoading, setIsLoading] = useState(initialData === null)
+  const [hasError, setHasError] = useState(false)
+  const [reloadNonce, setReloadNonce] = useState(0)
+  const needsInitialLoad = useRef(initialData === null)
+
+  useEffect(() => {
+    function handlePopState(): void {
+      setFilters(parseMaterialFiltersFromSearchParams(new URLSearchParams(window.location.search)))
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [])
+
+  useEffect(() => {
+    const params = buildMaterialSearchParams(filters)
+    const nextUrl = params.size > 0 ? `/materials?${params.toString()}` : '/materials'
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.replaceState(window.history.state, '', nextUrl)
+    }
+  }, [filters])
+
+  useEffect(() => {
+    if (!needsInitialLoad.current && reloadNonce === 0) {
+      return
+    }
+    needsInitialLoad.current = false
+    const controller = new AbortController()
+    setIsLoading(true)
+    setHasError(false)
+
+    fetchPublicMaterialsClient(controller.signal)
+      .then((nextData) => {
+        setData(nextData)
+        setIsLoading(false)
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return
+        }
+        setHasError(true)
+        setIsLoading(false)
+      })
+
+    return () => {
+      controller.abort()
+    }
+  }, [reloadNonce])
+
+  const visibleItems = filterMaterials(data.items, filters)
+  const hasActive = hasActiveMaterialFilters(filters)
+  const total = data.totalMaterials
+  const shown = visibleItems.length
+  const countLabel =
+    shown === total
+      ? t('materials.materialCount', { count: total })
+      : t('materials.materialCountFiltered', { shown, count: total })
+
+  return (
+    <div className="max-w-[70rem] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+      <section aria-labelledby="materials-title" className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 id="materials-title" className="text-xl font-semibold tracking-tight">
+            {t('materials.title')}
+          </h1>
+          <span className="text-xs text-muted-foreground tabular-nums">{countLabel}</span>
+        </div>
+        <p className="text-xs sm:text-sm text-muted-foreground text-pretty">
+          {t('materials.subtitle')}
+        </p>
+      </section>
+
+      <MaterialDirectoryFilterBar filters={filters} onChange={setFilters} />
+
+      <MaterialCardGrid
+        items={visibleItems}
+        isLoading={isLoading}
+        hasError={hasError}
+        hasActiveFilters={hasActive}
+        onResetFilters={() => {
+          setFilters(EMPTY_MATERIAL_FILTERS)
+        }}
+        onRetry={() => {
+          setReloadNonce((current) => current + 1)
+        }}
+      />
+    </div>
+  )
+}
+
+export default function MaterialsDirectoryView({
+  initialData,
+  initialFilters,
+  initialLanguage
+}: MaterialsDirectoryViewProps) {
+  return (
+    <StudentIsland initialLanguage={initialLanguage}>
+      <MaterialsDirectoryContent initialData={initialData} initialFilters={initialFilters} />
+    </StudentIsland>
+  )
+}

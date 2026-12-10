@@ -8,7 +8,11 @@ import {
   type PublicExamDetailResponseDto,
   publicExamDetailResponseSchema,
   type PublicExamListResponseDto,
-  publicExamListResponseSchema
+  publicExamListResponseSchema,
+  type PublicMaterialHubResponseDto,
+  publicMaterialHubResponseSchema,
+  type PublicMaterialListResponseDto,
+  publicMaterialListResponseSchema
 } from 'contracts'
 
 import { buildCourseSearchParams, type PublicCourseFilters } from './courses'
@@ -135,6 +139,47 @@ export async function fetchPublicCourseDetailServer(
     }
     const raw: unknown = await response.json()
     const parsed = coursePackDetailSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicMaterialsServer(): Promise<PublicMaterialListResponseDto | null> {
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/materials`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = publicMaterialListResponseSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicMaterialsClient(
+  signal?: AbortSignal
+): Promise<PublicMaterialListResponseDto> {
+  const response = await fetch('/api/materials', { signal })
+  if (!response.ok) {
+    throw new Error(`Failed to fetch materials (${String(response.status)})`)
+  }
+  const raw: unknown = await response.json()
+  return publicMaterialListResponseSchema.parse(raw)
+}
+
+export async function fetchPublicMaterialHubServer(
+  slug: string
+): Promise<PublicMaterialHubResponseDto | null> {
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/materials/${encodeURIComponent(slug)}`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = publicMaterialHubResponseSchema.safeParse(raw)
     return parsed.success ? parsed.data : null
   } catch {
     return null

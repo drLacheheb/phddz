@@ -1,0 +1,61 @@
+---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
+import Layout from '../../layouts/Layout.astro'
+import { fetchPublicMaterialsServer, getSiteBaseUrl } from '../../lib/api'
+import { parseMaterialFiltersFromSearchParams } from '../../lib/materials'
+import MaterialsDirectoryView from '../../modules/materials/views/materials-directory-view'
+
+const initialFilters = parseMaterialFiltersFromSearchParams(Astro.url.searchParams)
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const isFilteredView = Astro.url.searchParams.size > 0
+const initialData = await fetchPublicMaterialsServer()
+const siteUrl = getSiteBaseUrl(Astro.url)
+const materialsUrl = `${siteUrl}/materials`
+const materials = initialData?.items ?? []
+
+const materialsSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'PhDDZ',
+      url: siteUrl,
+      description:
+        'Open, curated archive of Algerian Computer Science PhD entrance exam papers and university course packs.'
+    },
+    {
+      '@type': 'CollectionPage',
+      name: 'Computer Science Materials Directory | PhDDZ',
+      url: materialsUrl,
+      description:
+        'Browse every Computer Science subject connecting Algerian PhD entrance exams and university course packs.',
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: materials.length,
+        itemListElement: materials.slice(0, 100).map((material, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: material.name,
+          url: `${siteUrl}/materials/${encodeURIComponent(material.slug)}`
+        }))
+      }
+    }
+  ]
+}
+---
+
+<Layout
+  title="Computer Science Materials Directory | PhDDZ"
+  description="Browse every Computer Science subject connecting Algerian PhD entrance exams and university course packs."
+  canonicalPath="/materials"
+  noIndex={isFilteredView}
+  jsonLd={materialsSchema}
+>
+  <MaterialsDirectoryView
+    client:load
+    initialData={initialData}
+    initialFilters={initialFilters}
+    initialLanguage={initialLanguage}
+  />
+</Layout>

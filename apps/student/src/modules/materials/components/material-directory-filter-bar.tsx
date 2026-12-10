@@ -1,0 +1,68 @@
+import { Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { InputGroup, InputGroupAddon, InputGroupInput, ToggleGroup, ToggleGroupItem } from 'ui'
+
+import type { PublicMaterialFilters } from '@/lib/materials'
+
+const SCOPE_VALUES = ['all', 'exams', 'courses'] as const
+
+function toScope(value: string | undefined): PublicMaterialFilters['only'] | null {
+  if (value === 'exams' || value === 'courses') {
+    return value
+  }
+  return value === 'all' ? '' : null
+}
+
+interface MaterialDirectoryFilterBarProps {
+  filters: PublicMaterialFilters
+  onChange: (next: PublicMaterialFilters) => void
+}
+
+export default function MaterialDirectoryFilterBar({
+  filters,
+  onChange
+}: MaterialDirectoryFilterBarProps) {
+  const { t } = useTranslation()
+
+  return (
+    <section
+      aria-label={t('materials.filtersAria')}
+      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+    >
+      <InputGroup className="flex-1 sm:max-w-md">
+        <InputGroupAddon align="inline-start">
+          <Search aria-hidden="true" />
+        </InputGroupAddon>
+        <InputGroupInput
+          type="search"
+          aria-label={t('materials.searchLabel')}
+          value={filters.query}
+          onChange={(event) => {
+            onChange({ ...filters, query: event.target.value })
+          }}
+          placeholder={t('materials.searchPlaceholder')}
+        />
+      </InputGroup>
+
+      <ToggleGroup
+        variant="outline"
+        spacing={0}
+        aria-label={t('materials.scopeAria')}
+        className="w-fit"
+        value={[filters.only || 'all']}
+        onValueChange={(values) => {
+          const next = toScope(values[0])
+          if (next !== null) {
+            onChange({ ...filters, only: next })
+          }
+        }}
+      >
+        {SCOPE_VALUES.map((scope) => (
+          <ToggleGroupItem key={scope} value={scope} className="whitespace-nowrap">
+            {t(`materials.scope.${scope}`)}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </section>
+  )
+}

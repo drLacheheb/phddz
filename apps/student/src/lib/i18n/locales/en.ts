@@ -12,7 +12,8 @@ export const en = {
   nav: {
     primaryAria: 'Primary navigation',
     phdExams: 'PhD Exams',
-    courses: 'Courses'
+    courses: 'Courses',
+    materials: 'Materials'
   },
   archive: {
     title: 'PhD Exams',
@@ -107,7 +108,7 @@ export const en = {
     emptyFilteredDescription: 'Try removing one of your active filters or resetting the search.',
     detail: {
       backToCourses: 'Courses',
-      exploreMaterial: 'All {{material}} packs',
+      exploreMaterial: 'Study {{material}} Hub',
       sheetCount_one: '{{count}} sheet',
       sheetCount_other: '{{count}} sheets',
       sections: {
@@ -122,6 +123,48 @@ export const en = {
       viewerTitle: '{{material}} {{sheet}} ({{university}} {{semester}}) PDF preview',
       notFoundTitle: 'Course pack not found',
       notFoundDescription: 'This course pack may have been removed or has no published sheets yet.'
+    }
+  },
+  materials: {
+    title: 'Materials',
+    subtitle: 'Every CS subject connected across PhD entrance exams and university course packs.',
+    materialCount_one: '{{count}} material',
+    materialCount_other: '{{count}} materials',
+    materialCountFiltered_one: '{{shown}} of {{count}} material',
+    materialCountFiltered_other: '{{shown}} of {{count}} materials',
+    filtersAria: 'Materials filters',
+    searchLabel: 'Filter materials',
+    searchPlaceholder: 'Filter materials by name...',
+    scopeAria: 'Quick filter',
+    scope: {
+      all: 'All',
+      exams: 'With PhD Exams',
+      courses: 'With Courses'
+    },
+    examCount_one: '{{count}} PhD Exam',
+    examCount_other: '{{count}} PhD Exams',
+    packCount_one: '{{count}} Course Pack',
+    packCount_other: '{{count}} Course Packs',
+    directoryAria: 'CS materials directory',
+    loading: 'Loading materials...',
+    loadErrorTitle: 'Unable to load materials',
+    emptyTitle: 'No materials available yet',
+    emptyDescription: 'Materials appear here once a PhD exam or course pack is published for them.',
+    emptyFilteredTitle: 'No matching materials',
+    emptyFilteredDescription: 'Try another name or reset the quick filter.',
+    hub: {
+      backToMaterials: 'Materials',
+      subtitle:
+        'Past Concours de Doctorat papers testing {{material}} alongside university Cours, TDs, and TPs.',
+      examsSection: 'PhD Entrance Exams ({{count}})',
+      coursesSection: 'University Course Packs ({{count}})',
+      filterInExams: 'Filter in PhD Exams',
+      browseCourses: 'Browse all Courses',
+      examsListAria: 'PhD entrance exams for {{material}}',
+      coursesListAria: 'University course packs for {{material}}',
+      notFoundTitle: 'Material not found',
+      notFoundDescription:
+        'This material may have been renamed or has no published exams or course packs yet.'
     }
   }
 } as const
