@@ -124,6 +124,35 @@ async function seedExamForLighthouse(): Promise<string> {
     throw new Error(`Publish exam failed with status ${String(publishRes.status)}`)
   }
   const exam = (await publishRes.json()) as { id: string }
+
+  const packRes = await postJson(
+    `${API_URL}/api/admin/courses`,
+    {
+      universityId: String(uni.json.id),
+      materialId: String(mat.json.id),
+      semester: 'S7',
+      academicYear: '2024/2025',
+      language: 'FR',
+      track: 'LMD'
+    },
+    cookie
+  )
+  if (packRes.status !== 201) {
+    throw new Error(`Create course pack failed with status ${String(packRes.status)}`)
+  }
+  const sheetForm = new FormData()
+  sheetForm.set('category', 'td')
+  sheetForm.set('title', 'TD 01: Linear Models')
+  sheetForm.append('files', new File([SAMPLE_PDF], 'td01.pdf', { type: 'application/pdf' }))
+  const sheetRes = await fetch(`${API_URL}/api/admin/courses/${String(packRes.json.id)}/sheets`, {
+    method: 'POST',
+    headers: { Cookie: cookie, Origin: API_URL },
+    body: sheetForm
+  })
+  if (sheetRes.status !== 201) {
+    throw new Error(`Upload course sheet failed with status ${String(sheetRes.status)}`)
+  }
+
   return exam.id
 }
 
@@ -177,7 +206,8 @@ async function main(): Promise<void> {
         'autorun',
         '--config=lighthouserc.json',
         `--collect.url=${STUDENT_URL}/exams`,
-        `--collect.url=${STUDENT_URL}/exams/${encodeURIComponent(examId)}`
+        `--collect.url=${STUDENT_URL}/exams/${encodeURIComponent(examId)}`,
+        `--collect.url=${STUDENT_URL}/courses`
       ],
       {
         ...process.env,

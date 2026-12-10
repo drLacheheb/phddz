@@ -19,6 +19,10 @@ interface PublishedExam {
   downloadFilename: string
 }
 
+interface PublishedCoursePack {
+  id: string
+}
+
 async function ensureCategory(
   request: APIRequestContext,
   kind: 'universities' | 'specialties' | 'materials',
@@ -73,6 +77,49 @@ async function publishExam(
   return (await response.json()) as PublishedExam
 }
 
+async function createCoursePackWithSheets(
+  request: APIRequestContext,
+  input: {
+    universityId: string
+    materialId: string
+    semester: string
+    academicYear: string
+    language: 'FR' | 'EN'
+    track: 'LMD' | 'Ing' | null
+    sheets: { category: 'cours' | 'td' | 'tp'; title: string; fileName: string }[]
+  }
+): Promise<PublishedCoursePack> {
+  const createRes = await request.post(`${ADMIN_URL}/api/admin/courses`, {
+    data: {
+      universityId: input.universityId,
+      materialId: input.materialId,
+      semester: input.semester,
+      academicYear: input.academicYear,
+      language: input.language,
+      track: input.track
+    }
+  })
+  expect(createRes.status()).toBe(201)
+  const pack = (await createRes.json()) as PublishedCoursePack
+
+  for (const sheet of input.sheets) {
+    const uploadRes = await request.post(`${ADMIN_URL}/api/admin/courses/${pack.id}/sheets`, {
+      multipart: {
+        category: sheet.category,
+        title: sheet.title,
+        files: {
+          name: sheet.fileName,
+          mimeType: 'application/pdf',
+          buffer: SAMPLE_PDF_BUFFER
+        }
+      }
+    })
+    expect(uploadRes.status()).toBe(201)
+  }
+
+  return pack
+}
+
 async function seedPublicArchive(request: APIRequestContext) {
   const signInRes = await request.post(`${ADMIN_URL}/api/auth/sign-in/email`, {
     data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
@@ -82,11 +129,15 @@ async function seedPublicArchive(request: APIRequestContext) {
 
   const usthb = await ensureCategory(request, 'universities', 'USTHB')
   const esi = await ensureCategory(request, 'universities', 'ESI Algiers')
+  const oran = await ensureCategory(request, 'universities', 'Oran 1')
   const ai = await ensureCategory(request, 'specialties', 'Artificial Intelligence')
   const ds = await ensureCategory(request, 'specialties', 'Data Science')
   const ml = await ensureCategory(request, 'materials', 'Machine Learning')
   const dl = await ensureCategory(request, 'materials', 'Deep Learning')
   const algo = await ensureCategory(request, 'materials', 'Algorithms')
+  const compilation = await ensureCategory(request, 'materials', 'Compilation')
+  const os = await ensureCategory(request, 'materials', 'Operating Systems')
+  const emptyMaterial = await ensureCategory(request, 'materials', 'Hidden Empty Material')
 
   const aiCoeff3 = await publishExam(request, {
     universityId: usthb.id,
@@ -116,11 +167,50 @@ async function seedPublicArchive(request: APIRequestContext) {
     fileName: 'raw_ds_en.pdf'
   })
 
-  return { aiCoeff3, aiCoeff1, dsSolo }
+  const compilationPack = await createCoursePackWithSheets(request, {
+    universityId: usthb.id,
+    materialId: compilation.id,
+    semester: 'S5',
+    academicYear: '2024/2025',
+    language: 'FR',
+    track: 'LMD',
+    sheets: [
+      { category: 'cours', title: 'Cours Complet', fileName: 'cours.pdf' },
+      { category: 'td', title: 'TD 01: Lexical Analysis', fileName: 'td01.pdf' },
+      { category: 'td', title: 'TD 02: LL(1) Parsing', fileName: 'td02.pdf' },
+      { category: 'tp', title: 'TP 01: Flex', fileName: 'tp01.pdf' }
+    ]
+  })
+  const osPack = await createCoursePackWithSheets(request, {
+    universityId: esi.id,
+    materialId: os.id,
+    semester: 'S4',
+    academicYear: '2024/2025',
+    language: 'EN',
+    track: 'Ing',
+    sheets: [{ category: 'td', title: 'TD 01: Processes', fileName: 'os_td01.pdf' }]
+  })
+  await createCoursePackWithSheets(request, {
+    universityId: oran.id,
+    materialId: emptyMaterial.id,
+    semester: 'S5',
+    academicYear: '2024/2025',
+    language: 'FR',
+    track: null,
+    sheets: []
+  })
+
+  return { aiCoeff3, aiCoeff1, dsSolo, compilationPack, osPack }
 }
 
 test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
-  let seeded: { aiCoeff3: PublishedExam; aiCoeff1: PublishedExam; dsSolo: PublishedExam }
+  let seeded: {
+    aiCoeff3: PublishedExam
+    aiCoeff1: PublishedExam
+    dsSolo: PublishedExam
+    compilationPack: PublishedCoursePack
+    osPack: PublishedCoursePack
+  }
 
   test('seeds published papers and browses, filters, audits WCAG (EN/AR + Light/Dark) without login', async ({
     browser
@@ -231,6 +321,58 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await publicContext.close()
   })
 
+  test('browses and filters university course packs on /courses, excludes empty packs, and passes WCAG (EN/AR + Light/Dark)', async ({
+    browser
+  }) => {
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    await page.goto(`${STUDENT_URL}/exams`)
+    await page.getByRole('link', { name: 'Courses', exact: true }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/courses`)
+    await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
+    await expect(page.getByText('2 packs')).toBeVisible()
+    await expect(page.getByText('S1-S6: L1-L3 / Ing 1-3')).toBeVisible()
+
+    // CON-6: empty course pack and its unused material never appear publicly
+    await expect(page.getByText('Hidden Empty Material')).toHaveCount(0)
+
+    // Audit populated /courses in Light and Dark modes (English LTR)
+    await expectAccessibleInBothThemes(page, 'student /courses (English LTR)')
+
+    // Filter by Semester = S5 and Has TP => only USTHB Compilation pack matches
+    const semesterGroup = page.getByRole('group', { name: 'Filter by semester' })
+    await semesterGroup.getByRole('button', { name: 'S5', exact: true }).click()
+    const resourceGroup = page.getByRole('group', { name: 'Filter by resource type' })
+    await resourceGroup.getByRole('button', { name: 'Has TP', exact: true }).click()
+    await expect(page.getByText('1 of 2 packs')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Compilation' })).toBeVisible()
+    await expect(page.getByText('1 Cours')).toBeVisible()
+    await expect(page.getByText('2 TDs')).toBeVisible()
+    await expect(page.getByText('1 TP')).toBeVisible()
+    await expect(page).toHaveURL(/semester=S5/)
+    await expect(page).toHaveURL(/has=tp/)
+
+    // Reset restores both packs
+    await page.getByRole('button', { name: 'Reset' }).click()
+    await expect(page.getByText('2 packs')).toBeVisible()
+
+    // Switch to Arabic (RTL), confirm SSR reload without English flash, and audit WCAG
+    await page.getByRole('button', { name: 'Change language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(page.getByRole('heading', { name: 'حزم الدروس' })).toBeVisible()
+    await expect(page.getByText('حزمتان')).toBeVisible()
+
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/courses`, [
+      'lang="ar"',
+      'dir="rtl"',
+      'حزم الدروس'
+    ])
+    await expectAccessibleInBothThemes(page, 'student /courses (Arabic RTL)')
+
+    await publicContext.close()
+  })
+
   test('satisfies technical SEO checks across SSR HTML, meta tags, JSON-LD, robots.txt, and sitemap.xml', async ({
     browser
   }) => {
@@ -242,6 +384,13 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       '<h1',
       'PhD Exams',
       'Artificial Intelligence',
+      'application/ld+json',
+      'CollectionPage'
+    ])
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/courses`, [
+      '<h1',
+      'Course Packs',
+      'Compilation',
       'application/ld+json',
       'CollectionPage'
     ])
@@ -264,6 +413,23 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await page.goto(`${STUDENT_URL}/exams?language=FR`)
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/exams`,
+      ogType: 'website',
+      expectNoIndex: true,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    // 3b. Verify /courses and filtered /courses SEO metadata
+    await page.goto(`${STUDENT_URL}/courses`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/courses`,
+      ogType: 'website',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    await page.goto(`${STUDENT_URL}/courses?semester=S5`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/courses`,
       ogType: 'website',
       expectNoIndex: true,
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
@@ -311,6 +477,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     expect(sitemapRes.headers()['content-type']).toContain('application/xml')
     const sitemapXml = await sitemapRes.text()
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff3.id}</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff1.id}</loc>`)
     expect(sitemapXml).toContain('<lastmod>')
