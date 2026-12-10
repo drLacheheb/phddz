@@ -104,6 +104,24 @@ export const en = {
     emptyTitle: 'No course packs published yet',
     emptyDescription: 'Published university course packs will appear here once sheets are added.',
     emptyFilteredTitle: 'No matching course packs',
-    emptyFilteredDescription: 'Try removing one of your active filters or resetting the search.'
+    emptyFilteredDescription: 'Try removing one of your active filters or resetting the search.',
+    detail: {
+      backToCourses: 'Courses',
+      exploreMaterial: 'All {{material}} packs',
+      sheetCount_one: '{{count}} sheet',
+      sheetCount_other: '{{count}} sheets',
+      sections: {
+        cours: 'Cours',
+        td: 'TDs',
+        tp: 'TPs'
+      },
+      previewing: 'Previewing',
+      previewSheetAria: 'Preview {{title}}',
+      downloadSheetAria: 'Download {{title}}',
+      selectedPreviewAria: 'Selected sheet preview',
+      viewerTitle: '{{material}} {{sheet}} ({{university}} {{semester}}) PDF preview',
+      notFoundTitle: 'Course pack not found',
+      notFoundDescription: 'This course pack may have been removed or has no published sheets yet.'
+    }
   }
 } as const

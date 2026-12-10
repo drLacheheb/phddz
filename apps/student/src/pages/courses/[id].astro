@@ -1,0 +1,91 @@
+---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
+import Layout from '../../layouts/Layout.astro'
+import { fetchPublicCourseDetailServer, getSiteBaseUrl } from '../../lib/api'
+import CoursePackDetailView from '../../modules/courses/views/course-pack-detail-view'
+
+const id = Astro.params.id ?? ''
+const initialSheetId = Astro.url.searchParams.get('sheet') ?? undefined
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const pack = id ? await fetchPublicCourseDetailServer(id) : null
+
+if (!pack) {
+  Astro.response.status = 404
+}
+
+const siteUrl = getSiteBaseUrl(Astro.url)
+const canonicalPath = `/courses/${encodeURIComponent(id)}`
+const canonicalUrl = `${siteUrl}${canonicalPath}`
+const packLabel = pack
+  ? `${pack.materialName} (${pack.universityName} ${pack.semester} ${pack.academicYear})`
+  : ''
+
+const pageTitle = pack ? `${packLabel} | PhDDZ` : 'Course Pack Not Found | PhDDZ'
+const rawDescription = pack
+  ? `Preview and download ${packLabel} (${pack.language}) university CS sheets: ${String(pack.counts.total)} PDFs across Cours, TD, and TP.`
+  : 'The requested university course pack could not be found in the PhDDZ archive.'
+const pageDescription =
+  rawDescription.length > 160 ? `${rawDescription.slice(0, 157)}...` : rawDescription
+
+const packSchema = pack
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'LearningResource',
+          name: packLabel,
+          url: canonicalUrl,
+          inLanguage: pack.language === 'EN' ? 'en' : 'fr',
+          educationalLevel: `University Computer Science (${pack.semester})`,
+          about: pack.materialName,
+          datePublished: pack.createdAt,
+          dateModified: pack.updatedAt,
+          provider: {
+            '@type': 'CollegeOrUniversity',
+            name: pack.universityName
+          },
+          hasPart: pack.sheets.slice(0, 25).map((sheet) => ({
+            '@type': 'DigitalDocument',
+            name: sheet.title,
+            encodingFormat: 'application/pdf',
+            url: `${siteUrl}/api/courses/${encodeURIComponent(pack.id)}/sheets/${encodeURIComponent(sheet.id)}/file`
+          }))
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Courses',
+              item: `${siteUrl}/courses`
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: packLabel,
+              item: canonicalUrl
+            }
+          ]
+        }
+      ]
+    }
+  : undefined
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath={canonicalPath}
+  ogType="article"
+  noIndex={!pack}
+  jsonLd={packSchema}
+>
+  <CoursePackDetailView
+    client:load
+    pack={pack}
+    initialSheetId={initialSheetId}
+    initialLanguage={initialLanguage}
+  />
+</Layout>

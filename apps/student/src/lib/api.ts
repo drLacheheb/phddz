@@ -1,4 +1,6 @@
 import {
+  type CoursePackDetailDto,
+  coursePackDetailSchema,
   type HealthResponse,
   healthResponseSchema,
   type PublicCoursePackListResponseDto,
@@ -121,4 +123,20 @@ export async function fetchPublicCoursesClient(
   }
   const raw: unknown = await response.json()
   return publicCoursePackListResponseSchema.parse(raw)
+}
+
+export async function fetchPublicCourseDetailServer(
+  id: string
+): Promise<CoursePackDetailDto | null> {
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/courses/${encodeURIComponent(id)}`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = coursePackDetailSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
 }

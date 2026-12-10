@@ -110,3 +110,10 @@ export function hasActiveCourseFilters(filters: PublicCourseFilters): boolean {
     filters.requiredCategories.length > 0
   )
 }
+
+export function getCourseSheetFileUrl(packId: string, sheetId: string, download = false): string {
+  const encodedPackId = encodeURIComponent(packId)
+  const encodedSheetId = encodeURIComponent(sheetId)
+  const base = `/api/courses/${encodedPackId}/sheets/${encodedSheetId}/file`
+  return download ? `${base}?download=1` : base
+}

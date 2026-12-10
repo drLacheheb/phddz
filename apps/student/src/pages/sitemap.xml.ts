@@ -50,6 +50,10 @@ export const GET: APIRoute = async ({ url }) => {
     ...exams.map((exam) => ({
       loc: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`,
       lastmod: exam.updatedAt
+    })),
+    ...coursePacks.map((pack) => ({
+      loc: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`,
+      lastmod: pack.updatedAt
     }))
   ]
 

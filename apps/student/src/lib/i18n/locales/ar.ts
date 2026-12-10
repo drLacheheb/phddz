@@ -132,6 +132,28 @@ export const ar = {
     emptyTitle: 'لا توجد حزم دروس منشورة بعد',
     emptyDescription: 'ستظهر حزم الدروس الجامعية هنا فور إضافة ملفاتها.',
     emptyFilteredTitle: 'لا توجد حزم دروس مطابقة',
-    emptyFilteredDescription: 'جرّب إزالة أحد المرشحات النشطة أو إعادة ضبط البحث.'
+    emptyFilteredDescription: 'جرّب إزالة أحد المرشحات النشطة أو إعادة ضبط البحث.',
+    detail: {
+      backToCourses: 'الدروس',
+      exploreMaterial: 'كل حزم {{material}}',
+      sheetCount_zero: '0 ملفات',
+      sheetCount_one: 'ملف واحد',
+      sheetCount_two: 'ملفان',
+      sheetCount_few: '{{count}} ملفات',
+      sheetCount_many: '{{count}} ملفًا',
+      sheetCount_other: '{{count}} ملف',
+      sections: {
+        cours: 'الدروس',
+        td: 'الأعمال الموجهة (TD)',
+        tp: 'الأعمال التطبيقية (TP)'
+      },
+      previewing: 'قيد المعاينة',
+      previewSheetAria: 'معاينة {{title}}',
+      downloadSheetAria: 'تحميل {{title}}',
+      selectedPreviewAria: 'معاينة الملف المحدد',
+      viewerTitle: 'معاينة PDF لمقياس {{material}} {{sheet}} ({{university}} {{semester}})',
+      notFoundTitle: 'حزمة الدروس غير موجودة',
+      notFoundDescription: 'قد تكون هذه الحزمة قد حُذفت أو لا تحتوي على ملفات منشورة بعد.'
+    }
   }
 } as const
