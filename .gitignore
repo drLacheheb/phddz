@@ -7,6 +7,9 @@ dist/
 dist-ssr/
 .astro/
 coverage/
+playwright-report/
+test-results/
+blob-report/
 *.local
 
 # Environment variables

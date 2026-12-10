@@ -12,15 +12,19 @@
     "db:studio": "pnpm --filter api db:studio",
     "build": "pnpm -r build",
     "test": "pnpm -r --if-present test",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "test:coverage": "pnpm --filter api test:coverage",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "pnpm -r typecheck && pnpm exec eslint . --max-warnings=0"
+    "typecheck": "pnpm -r typecheck && pnpm exec tsc -p e2e/tsconfig.json --noEmit && pnpm exec eslint . --max-warnings=0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@tanstack/eslint-plugin-query": "^5.102.8",
     "eslint": "^10.9.1",
     "eslint-plugin-astro": "^3.2.3",

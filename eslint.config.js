@@ -18,7 +18,15 @@ const typeCheckedConfigs = [
 export default [
   {
     // Only compiled / generated output files are excluded; zero authored source files are ignored
-    ignores: ['**/dist/**', '**/build/**', '**/.astro/**', '**/public/**', '**/routeTree.gen.ts']
+    ignores: [
+      '**/dist/**',
+      '**/build/**',
+      '**/.astro/**',
+      '**/public/**',
+      '**/routeTree.gen.ts',
+      '**/playwright-report/**',
+      '**/test-results/**'
+    ]
   },
   js.configs.recommended,
   ...typeCheckedConfigs,
