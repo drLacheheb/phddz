@@ -4,7 +4,9 @@ import { defineConfig, devices } from '@playwright/test'
 
 const API_PORT = '4100'
 const ADMIN_PORT = '4173'
+const STUDENT_PORT = '4322'
 const ADMIN_URL = `http://127.0.0.1:${ADMIN_PORT}`
+const STUDENT_URL = `http://127.0.0.1:${STUDENT_PORT}`
 const API_URL = `http://127.0.0.1:${API_PORT}`
 
 export default defineConfig({
@@ -38,7 +40,7 @@ export default defineConfig({
         DATABASE_URL: '/tmp/phddz-e2e/pglite',
         STORAGE_ROOT: '/tmp/phddz-e2e/storage',
         BETTER_AUTH_URL: ADMIN_URL,
-        ALLOWED_ORIGINS: ADMIN_URL,
+        ALLOWED_ORIGINS: `${ADMIN_URL},${STUDENT_URL}`,
         BETTER_AUTH_SECRET: 'e2e_test_secret_key_must_be_at_least_32_characters_long'
       }
     },
@@ -50,6 +52,20 @@ export default defineConfig({
       env: {
         ...process.env,
         VITE_API_PROXY_TARGET: API_URL
+      }
+    },
+    {
+      command: 'node apps/student/dist/server/entry.mjs',
+      url: `${STUDENT_URL}/exams`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: {
+        ...process.env,
+        HOST: '127.0.0.1',
+        PORT: STUDENT_PORT,
+        API_INTERNAL_URL: API_URL,
+        PUBLIC_API_URL: API_URL,
+        PUBLIC_SITE_URL: STUDENT_URL
       }
     }
   ]

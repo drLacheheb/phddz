@@ -1,0 +1,308 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { expectAccessibleInBothThemes } from '../helpers/a11y'
+import { expectSsrHtmlContains, expectValidSeoPage } from '../helpers/seo'
+
+const ADMIN_URL = 'http://127.0.0.1:4173'
+const STUDENT_URL = 'http://127.0.0.1:4322'
+const ADMIN_EMAIL = 'curator@phddz.org'
+const ADMIN_PASSWORD = 'strongpassword123'
+const SAMPLE_PDF_BUFFER = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+
+interface CategoryItem {
+  id: string
+  name: string
+}
+
+interface PublishedExam {
+  id: string
+  downloadFilename: string
+}
+
+async function ensureCategory(
+  request: APIRequestContext,
+  kind: 'universities' | 'specialties' | 'materials',
+  name: string
+): Promise<CategoryItem> {
+  const created = await request.post(`${ADMIN_URL}/api/admin/categories/${kind}`, {
+    data: { name }
+  })
+  if (created.ok()) {
+    return (await created.json()) as CategoryItem
+  }
+
+  const catalogRes = await request.get(`${ADMIN_URL}/api/admin/categories`)
+  const catalog = (await catalogRes.json()) as Record<string, CategoryItem[]>
+  const existing = (catalog[kind] ?? []).find(
+    (item) => item.name.toLowerCase() === name.toLowerCase()
+  )
+  if (!existing) {
+    throw new Error(`Unable to ensure ${kind} category "${name}"`)
+  }
+  return existing
+}
+
+async function publishExam(
+  request: APIRequestContext,
+  input: {
+    universityId: string
+    specialtyId: string
+    year: number
+    coeff: 1 | 3
+    language: 'FR' | 'EN'
+    materialIds: string[]
+    fileName: string
+  }
+): Promise<PublishedExam> {
+  const response = await request.post(`${ADMIN_URL}/api/admin/exams`, {
+    multipart: {
+      universityId: input.universityId,
+      specialtyId: input.specialtyId,
+      year: String(input.year),
+      coeff: String(input.coeff),
+      language: input.language,
+      materialIds: JSON.stringify(input.materialIds),
+      file: {
+        name: input.fileName,
+        mimeType: 'application/pdf',
+        buffer: SAMPLE_PDF_BUFFER
+      }
+    }
+  })
+  expect(response.status()).toBe(201)
+  return (await response.json()) as PublishedExam
+}
+
+async function seedPublicArchive(request: APIRequestContext) {
+  const signInRes = await request.post(`${ADMIN_URL}/api/auth/sign-in/email`, {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+    headers: { Origin: ADMIN_URL }
+  })
+  expect(signInRes.ok()).toBe(true)
+
+  const usthb = await ensureCategory(request, 'universities', 'USTHB')
+  const esi = await ensureCategory(request, 'universities', 'ESI Algiers')
+  const ai = await ensureCategory(request, 'specialties', 'Artificial Intelligence')
+  const ds = await ensureCategory(request, 'specialties', 'Data Science')
+  const ml = await ensureCategory(request, 'materials', 'Machine Learning')
+  const dl = await ensureCategory(request, 'materials', 'Deep Learning')
+  const algo = await ensureCategory(request, 'materials', 'Algorithms')
+
+  const aiCoeff3 = await publishExam(request, {
+    universityId: usthb.id,
+    specialtyId: ai.id,
+    year: 2025,
+    coeff: 3,
+    language: 'FR',
+    materialIds: [ml.id, dl.id],
+    fileName: 'raw_ai_c3.pdf'
+  })
+  const aiCoeff1 = await publishExam(request, {
+    universityId: usthb.id,
+    specialtyId: ai.id,
+    year: 2025,
+    coeff: 1,
+    language: 'FR',
+    materialIds: [algo.id],
+    fileName: 'raw_ai_c1.pdf'
+  })
+  const dsSolo = await publishExam(request, {
+    universityId: esi.id,
+    specialtyId: ds.id,
+    year: 2024,
+    coeff: 3,
+    language: 'EN',
+    materialIds: [ml.id],
+    fileName: 'raw_ds_en.pdf'
+  })
+
+  return { aiCoeff3, aiCoeff1, dsSolo }
+}
+
+test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
+  let seeded: { aiCoeff3: PublishedExam; aiCoeff1: PublishedExam; dsSolo: PublishedExam }
+
+  test('seeds published papers and browses, filters, audits WCAG (EN/AR + Light/Dark) without login', async ({
+    browser
+  }) => {
+    const adminContext = await browser.newContext()
+    seeded = await seedPublicArchive(adminContext.request)
+    await adminContext.close()
+
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    // Home redirects straight to /exams without login
+    await page.goto(STUDENT_URL)
+    await expect(page).toHaveURL(`${STUDENT_URL}/exams`)
+    await expect(page.getByRole('heading', { name: 'PhD Exams' })).toBeVisible()
+    await expect(page.getByText('3 papers')).toBeVisible()
+
+    // Audit populated /exams in Light and Dark modes (English LTR)
+    await expectAccessibleInBothThemes(page, 'student /exams (English LTR)')
+
+    // Multi-material filtering (Machine Learning + Deep Learning => only AI Coeff 3)
+    const materialGroup = page.getByRole('group', { name: 'Filter by material tags' })
+    await materialGroup.getByRole('button', { name: /Machine Learning/i }).click()
+    await expect(page.getByText('2 of 3 papers')).toBeVisible()
+    await materialGroup.getByRole('button', { name: /Deep Learning/i }).click()
+    await expect(page.getByText('1 of 3 papers')).toBeVisible()
+    await expect(page).toHaveURL(/materialId=/)
+
+    // Combine incompatible language filter to verify empty state and Reset button
+    const langGroup = page.getByRole('group', { name: 'Filter by language' })
+    await langGroup.getByRole('button', { name: 'EN', exact: true }).click()
+    await expect(page.getByText('No matching exam papers')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Reset' }).first().click()
+    await expect(page.getByText('3 papers')).toBeVisible()
+
+    // Switch to Arabic (RTL) via top header language menu and audit WCAG in both themes
+    await page.getByRole('button', { name: 'Switch language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.getByRole('heading', { name: 'امتحانات الدكتوراه' })).toBeVisible()
+    await expect(page.getByText('3 أوراق')).toBeVisible()
+    await expectAccessibleInBothThemes(page, 'student /exams (Arabic RTL)')
+
+    // Switch back to English (LTR)
+    await page.getByRole('button', { name: 'تغيير اللغة' }).click()
+    await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+
+    await publicContext.close()
+  })
+
+  test('previews exam PDF, jumps to companion paper, omits missing companion, and downloads clean filename', async ({
+    browser
+  }) => {
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    // Open Coeff 3 paper preview
+    await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
+    await expect(page.getByRole('heading', { name: 'Artificial Intelligence' })).toBeVisible()
+    await expect(page.getByText(seeded.aiCoeff3.downloadFilename).first()).toBeVisible()
+    await expect(page.locator('iframe[src*="/file"]')).toBeVisible()
+    await expect(page.getByText(/Companion paper from the same concours/i)).toBeVisible()
+
+    // Audit preview page in both Light and Dark modes
+    await expectAccessibleInBothThemes(page, 'student /exams/[id] (preview + companion)')
+
+    // Jump to Coeff 1 companion paper
+    await page.getByRole('link', { name: 'Open Coeff 1' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/exams/${seeded.aiCoeff1.id}`)
+    await expect(page.getByRole('link', { name: 'Open Coeff 3' })).toBeVisible()
+
+    // Solo paper renders zero companion banner
+    await page.goto(`${STUDENT_URL}/exams/${seeded.dsSolo.id}`)
+    await expect(page.getByRole('heading', { name: 'Data Science' })).toBeVisible()
+    await expect(page.getByText(/Companion paper from the same concours/i)).toHaveCount(0)
+
+    // Verify clean filename attachment download without auth
+    const downloadRes = await publicContext.request.get(
+      `${STUDENT_URL}/api/exams/${seeded.aiCoeff3.id}/file?download=1`
+    )
+    expect(downloadRes.status()).toBe(200)
+    expect(downloadRes.headers()['content-type']).toBe('application/pdf')
+    expect(downloadRes.headers()['content-disposition']).toBe(
+      'attachment; filename="USTHB_2025_Artificial-Intelligence_Coeff3_FR.pdf"'
+    )
+
+    // Verify missing exam renders clean 404 page
+    const missingRes = await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
+    expect(missingRes?.status()).toBe(404)
+    await expect(page.getByText('Exam paper not found')).toBeVisible()
+
+    await publicContext.close()
+  })
+
+  test('satisfies technical SEO checks across SSR HTML, meta tags, JSON-LD, robots.txt, and sitemap.xml', async ({
+    browser
+  }) => {
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    // 1. Verify raw SSR HTML (no JavaScript) includes headings, real exam metadata, and JSON-LD
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/exams`, [
+      '<h1',
+      'PhD Exams',
+      'Artificial Intelligence',
+      'application/ld+json',
+      'CollectionPage'
+    ])
+    await expectSsrHtmlContains(
+      publicContext.request,
+      `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
+      ['<h1', 'Artificial Intelligence', 'Machine Learning', 'LearningResource', 'BreadcrumbList']
+    )
+
+    // 2. Verify /exams canonical metadata & JSON-LD
+    await page.goto(`${STUDENT_URL}/exams`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/exams`,
+      ogType: 'website',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    // 3. Verify filtered query URL emits noindex while pointing canonical to /exams
+    await page.goto(`${STUDENT_URL}/exams?language=FR`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/exams`,
+      ogType: 'website',
+      expectNoIndex: true,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    // 4. Verify Coeff 3 and Coeff 1 pages pass SEO checks and have distinct <title> tags
+    await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
+    const coeff3Seo = await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
+      ogType: 'article',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
+    })
+
+    await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff1.id}`)
+    const coeff1Seo = await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/exams/${seeded.aiCoeff1.id}`,
+      ogType: 'article',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
+    })
+    expect(coeff3Seo.title).not.toBe(coeff1Seo.title)
+
+    // 5. Verify 404 page emits noindex
+    await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/exams/does-not-exist`,
+      ogType: 'article',
+      expectNoIndex: true,
+      expectedH1Count: 0
+    })
+
+    // 6. Verify robots.txt blocks /api/ and links sitemap.xml
+    const robotsRes = await publicContext.request.get(`${STUDENT_URL}/robots.txt`)
+    expect(robotsRes.status()).toBe(200)
+    expect(robotsRes.headers()['content-type']).toContain('text/plain')
+    const robotsText = await robotsRes.text()
+    expect(robotsText).toContain('Allow: /')
+    expect(robotsText).toContain('Disallow: /api/')
+    expect(robotsText).toContain(`Sitemap: ${STUDENT_URL}/sitemap.xml`)
+
+    // 7. Verify sitemap.xml lists /exams and published exams with <lastmod>
+    const sitemapRes = await publicContext.request.get(`${STUDENT_URL}/sitemap.xml`)
+    expect(sitemapRes.status()).toBe(200)
+    expect(sitemapRes.headers()['content-type']).toContain('application/xml')
+    const sitemapXml = await sitemapRes.text()
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff3.id}</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff1.id}</loc>`)
+    expect(sitemapXml).toContain('<lastmod>')
+
+    await publicContext.close()
+  })
+})
