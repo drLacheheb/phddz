@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { type Cookie, expect, type Page, test } from '@playwright/test'
 
 import { expectAccessible, expectAccessibleInBothThemes } from '../helpers/a11y'
 
@@ -17,6 +17,19 @@ async function signInAsAdmin(page: Page): Promise<void> {
 }
 
 test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
+  let adminCookies: Cookie[] = []
+
+  async function restoreAdminSession(page: Page): Promise<void> {
+    if (adminCookies.length > 0) {
+      await page.context().addCookies(adminCookies)
+      await page.goto('/exams')
+      await expect(page.getByRole('heading', { name: 'PhD Exams' })).toBeVisible()
+      return
+    }
+    await signInAsAdmin(page)
+    adminCookies = await page.context().cookies()
+  }
+
   test('redirects fresh database to /setup, passes WCAG in both themes, creates admin, and locks setup', async ({
     page
   }) => {
@@ -38,12 +51,14 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     // Setup route must stay permanently locked after first admin exists
     await page.goto('/setup')
     await expect(page).toHaveURL(/\/exams/)
+
+    adminCookies = await page.context().cookies()
   })
 
   test('manages categories, toggles light/dark theme, and passes WCAG contrast checks', async ({
     page
   }) => {
-    await signInAsAdmin(page)
+    await restoreAdminSession(page)
 
     await page.getByRole('link', { name: 'Categories' }).click()
     await expect(page).toHaveURL(/\/categories/)
@@ -79,7 +94,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
   test('publishes an exam PDF with inline material creation, filters, audits WCAG, and deletes it', async ({
     page
   }) => {
-    await signInAsAdmin(page)
+    await restoreAdminSession(page)
 
     await page.getByRole('button', { name: 'Publish Exam' }).click()
     const sheet = page.getByRole('dialog', { name: 'Publish Exam Paper' })
@@ -168,6 +183,132 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(alertDialog.getByText('Delete exam paper?')).toBeVisible()
     await alertDialog.getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByText('No published PhD exams yet')).toBeVisible()
+  })
+
+  test('manages course packs and ordered sheets across Light/Dark and Arabic RTL with WCAG checks', async ({
+    page
+  }) => {
+    await restoreAdminSession(page)
+
+    await page.getByRole('link', { name: 'Courses' }).click()
+    await expect(page).toHaveURL(/\/courses/)
+    await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
+
+    // Create a new Course Pack with inline Material creation
+    await page.getByRole('button', { name: 'New Course Pack' }).click()
+    const packSheet = page.getByRole('dialog', { name: 'New Course Pack' })
+    await expect(packSheet).toBeVisible()
+
+    const uniInput = packSheet.getByLabel('University')
+    await uniInput.click()
+    await uniInput.fill('USTHB')
+    await page.getByRole('option', { name: 'USTHB Algiers' }).click()
+
+    const matInput = packSheet.getByLabel('Material')
+    await matInput.click()
+    await matInput.fill('Compilation')
+    await matInput.press('Enter')
+    await expect(matInput).toHaveValue('Compilation')
+
+    await packSheet.getByLabel('Academic Year').fill('2024/2025')
+    await expectAccessible(page, '/courses New Course Pack sheet')
+
+    await packSheet.getByRole('button', { name: 'Create & Manage Sheets' }).click()
+
+    // Manage Sheets drawer opens automatically for the new pack
+    const sheetsDrawer = page.getByRole('dialog', {
+      name: /Manage Sheets: Compilation \(USTHB Algiers/i
+    })
+    await expect(sheetsDrawer).toBeVisible()
+
+    // Upload two TD PDFs
+    const tdUploadChooser = page.waitForEvent('filechooser')
+    await sheetsDrawer.getByRole('button', { name: /Drop TD PDFs here/i }).click()
+    const chooser = await tdUploadChooser
+    await chooser.setFiles([
+      {
+        name: 'TD_01_Lexical.pdf',
+        mimeType: 'application/pdf',
+        buffer: SAMPLE_PDF_BUFFER
+      },
+      {
+        name: 'TD_02_Parsing.pdf',
+        mimeType: 'application/pdf',
+        buffer: SAMPLE_PDF_BUFFER
+      }
+    ])
+
+    await expect(sheetsDrawer.getByText('TD 01 Lexical')).toBeVisible()
+    await expect(sheetsDrawer.getByText('TD 02 Parsing')).toBeVisible()
+    await expect(sheetsDrawer.getByRole('tab', { name: 'TD (2)' })).toBeVisible()
+
+    // Inline rename first TD sheet
+    await sheetsDrawer.getByRole('button', { name: 'Rename TD 01 Lexical' }).click()
+    const renameInput = sheetsDrawer.getByLabel('New title for TD 01 Lexical')
+    await renameInput.fill('TD 01: Lexical Analysis')
+    await renameInput.press('Enter')
+    await expect(sheetsDrawer.getByText('TD 01: Lexical Analysis')).toBeVisible()
+
+    // Reorder sheets via keyboard-accessible Move down button
+    await sheetsDrawer.getByRole('button', { name: 'Move TD 01: Lexical Analysis down' }).click()
+    await expect(sheetsDrawer.getByRole('button', { name: 'Move TD 02 Parsing up' })).toBeDisabled()
+
+    // Audit populated Manage Sheets drawer in WCAG
+    await expectAccessible(page, '/courses Manage Sheets drawer')
+
+    // Switch to Cours tab and upload 1 Cours PDF
+    await sheetsDrawer.getByRole('tab', { name: 'Cours (0)' }).click()
+    const coursChooserPromise = page.waitForEvent('filechooser')
+    await sheetsDrawer.getByRole('button', { name: /Drop Cours PDFs here/i }).click()
+    const coursChooser = await coursChooserPromise
+    await coursChooser.setFiles({
+      name: 'Cours_Complet.pdf',
+      mimeType: 'application/pdf',
+      buffer: SAMPLE_PDF_BUFFER
+    })
+    await expect(sheetsDrawer.getByText('Cours Complet')).toBeVisible()
+    await expect(sheetsDrawer.getByRole('tab', { name: 'Cours (1)' })).toBeVisible()
+
+    await sheetsDrawer.getByRole('button', { name: 'Done' }).click()
+    await expect(sheetsDrawer).toBeHidden()
+
+    // Verify table row displays counts and metadata cleanly
+    const packRow = page.getByRole('row', { name: /Compilation.*S5.*USTHB Algiers.*2024\/2025/i })
+    await expect(packRow).toBeVisible()
+    await expect(packRow.getByText('LMD')).toBeVisible()
+    await expect(packRow.getByText('1 Cours · 2 TDs')).toBeVisible()
+
+    // Verify search filter & reset
+    await page.getByLabel('Filter course packs').fill('Compilation')
+    await expect(packRow).toBeVisible()
+    await page.getByRole('button', { name: 'Reset' }).click()
+
+    // WCAG audit in Light and Dark themes
+    await expectAccessibleInBothThemes(page, '/courses (populated)')
+
+    // Switch to Arabic (RTL), confirm Manage Sheets drawer flips left, and audit WCAG
+    await page.getByRole('button', { name: 'Change language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(page.getByRole('heading', { name: 'حزم الدروس' })).toBeVisible()
+    await expect(page.getByText('حزمة واحدة')).toBeVisible()
+    await expectAccessibleInBothThemes(page, '/courses (Arabic RTL)')
+
+    await page.getByRole('button', { name: 'إدارة الملفات' }).click()
+    const arabicDrawer = page.getByRole('dialog', { name: /إدارة الملفات: Compilation/i })
+    await expect(arabicDrawer).toHaveAttribute('data-side', 'left')
+    await arabicDrawer.getByRole('button', { name: 'تم' }).click()
+    await expect(arabicDrawer).toBeHidden()
+
+    // Switch back to English and delete the course pack cleanly
+    await page.getByRole('button', { name: 'تغيير اللغة' }).click()
+    await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
+    await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
+
+    await page.getByRole('button', { name: /Delete Compilation \(USTHB Algiers/i }).click()
+    const deleteDialog = page.getByRole('alertdialog')
+    await expect(deleteDialog.getByText('Delete course pack?')).toBeVisible()
+    await deleteDialog.getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByText('No course packs yet')).toBeVisible()
   })
 
   test('signs out to /login, verifies locked /setup redirect, and passes WCAG in both themes', async ({
