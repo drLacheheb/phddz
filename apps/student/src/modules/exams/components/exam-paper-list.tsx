@@ -1,0 +1,230 @@
+import type { ExamPaperDto } from 'contracts'
+import { AlertCircle, Download, Eye, FileText, RotateCcw } from 'lucide-react'
+import { Fragment } from 'react'
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Badge,
+  Button,
+  buttonVariants,
+  cn,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemSeparator,
+  ItemTitle,
+  Skeleton
+} from 'ui'
+
+import { formatFileSize, getExamFileUrl } from '@/lib/exams'
+import { useLocale } from '@/lib/i18n/locale'
+
+const SKELETON_ROWS = [0, 1, 2, 3, 4] as const
+
+function ExamListSkeleton({ loadingLabel }: { loadingLabel: string }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{loadingLabel}</span>
+      <ItemGroup className="gap-0 rounded-md border overflow-hidden">
+        {SKELETON_ROWS.map((row) => (
+          <Fragment key={row}>
+            {row > 0 && <ItemSeparator className="my-0" />}
+            <Item className="rounded-none px-4 py-3.5 justify-between">
+              <ItemContent className="gap-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Skeleton className="h-4 w-44" />
+                  <Skeleton className="h-5 w-14 rounded-full" />
+                  <Skeleton className="h-3.5 w-36" />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                  <Skeleton className="h-5 w-28 rounded-full" />
+                </div>
+              </ItemContent>
+              <ItemActions className="shrink-0">
+                <Skeleton className="h-7 w-20" />
+                <Skeleton className="h-7 w-24" />
+              </ItemActions>
+            </Item>
+          </Fragment>
+        ))}
+      </ItemGroup>
+    </div>
+  )
+}
+
+interface ExamPaperRowProps {
+  exam: ExamPaperDto
+  selectedMaterialIds: string[]
+  onToggleMaterial: (materialId: string) => void
+}
+
+function ExamPaperRow({ exam, selectedMaterialIds, onToggleMaterial }: ExamPaperRowProps) {
+  const { messages } = useLocale()
+  const previewHref = `/exams/${encodeURIComponent(exam.id)}`
+  const downloadHref = getExamFileUrl(exam.id, true)
+
+  return (
+    <Item className="rounded-none px-4 py-3.5 justify-between gap-3">
+      <ItemContent className="gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <ItemTitle className="text-sm font-semibold">
+            <h2>
+              <a href={previewHref} className="hover:underline underline-offset-4">
+                {exam.specialtyName}
+              </a>
+            </h2>
+          </ItemTitle>
+          <Badge variant="outline" className="tabular-nums">
+            {messages.archive.coeffLabel(exam.coeff)}
+          </Badge>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {exam.universityName} · {String(exam.year)} · {exam.language} ·{' '}
+            {formatFileSize(exam.fileSizeBytes)}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {exam.materials.map((material) => {
+            const isSelected = selectedMaterialIds.includes(material.id)
+            return (
+              <Badge
+                key={material.id}
+                variant={isSelected ? 'default' : 'secondary'}
+                render={
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      onToggleMaterial(material.id)
+                    }}
+                  />
+                }
+              >
+                {material.name}
+              </Badge>
+            )
+          })}
+        </div>
+      </ItemContent>
+
+      <ItemActions className="shrink-0">
+        <a
+          href={previewHref}
+          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+        >
+          <Eye aria-hidden="true" />
+          <span>{messages.archive.preview}</span>
+        </a>
+        <a
+          href={downloadHref}
+          download={exam.downloadFilename}
+          rel="nofollow"
+          className={cn(buttonVariants({ variant: 'default', size: 'default' }))}
+        >
+          <Download aria-hidden="true" />
+          <span>{messages.archive.download}</span>
+        </a>
+      </ItemActions>
+    </Item>
+  )
+}
+
+interface ExamPaperListProps {
+  items: ExamPaperDto[]
+  selectedMaterialIds: string[]
+  isLoading: boolean
+  hasError: boolean
+  hasActiveFilters: boolean
+  onToggleMaterial: (materialId: string) => void
+  onResetFilters: () => void
+  onRetry: () => void
+}
+
+export default function ExamPaperList({
+  items,
+  selectedMaterialIds,
+  isLoading,
+  hasError,
+  hasActiveFilters,
+  onToggleMaterial,
+  onResetFilters,
+  onRetry
+}: ExamPaperListProps) {
+  const { messages } = useLocale()
+
+  if (isLoading) {
+    return <ExamListSkeleton loadingLabel={messages.archive.loading} />
+  }
+
+  if (hasError) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden="true" />
+        <AlertTitle>{messages.common.loadErrorTitle}</AlertTitle>
+        <AlertDescription>{messages.common.loadErrorDescription}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
+            <RotateCcw aria-hidden="true" />
+            <span>{messages.common.retry}</span>
+          </Button>
+        </AlertAction>
+      </Alert>
+    )
+  }
+
+  if (items.length === 0) {
+    return (
+      <Empty className="border py-12">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileText aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>
+            {hasActiveFilters ? messages.archive.emptyFilteredTitle : messages.archive.emptyTitle}
+          </EmptyTitle>
+          <EmptyDescription>
+            {hasActiveFilters
+              ? messages.archive.emptyFilteredDescription
+              : messages.archive.emptyDescription}
+          </EmptyDescription>
+        </EmptyHeader>
+        {hasActiveFilters && (
+          <EmptyContent>
+            <Button type="button" variant="outline" size="default" onClick={onResetFilters}>
+              <RotateCcw aria-hidden="true" />
+              <span>{messages.common.reset}</span>
+            </Button>
+          </EmptyContent>
+        )}
+      </Empty>
+    )
+  }
+
+  return (
+    <ItemGroup
+      aria-label={messages.archive.listAria}
+      className="gap-0 rounded-md border overflow-hidden"
+    >
+      {items.map((exam, index) => (
+        <Fragment key={exam.id}>
+          {index > 0 && <ItemSeparator className="my-0" />}
+          <ExamPaperRow
+            exam={exam}
+            selectedMaterialIds={selectedMaterialIds}
+            onToggleMaterial={onToggleMaterial}
+          />
+        </Fragment>
+      ))}
+    </ItemGroup>
+  )
+}

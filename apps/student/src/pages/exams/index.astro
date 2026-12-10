@@ -1,0 +1,53 @@
+---
+import Layout from '../../layouts/Layout.astro'
+import { fetchPublicExamsServer, getSiteBaseUrl } from '../../lib/api'
+import { parseArchiveFiltersFromSearchParams } from '../../lib/exams'
+import ExamsArchiveView from '../../modules/exams/views/exams-archive-view'
+
+const initialFilters = parseArchiveFiltersFromSearchParams(Astro.url.searchParams)
+const isFilteredView = Astro.url.searchParams.size > 0
+const initialData = await fetchPublicExamsServer(initialFilters)
+const siteUrl = getSiteBaseUrl(Astro.url)
+const archiveUrl = `${siteUrl}/exams`
+const publishedItems = initialData?.items ?? []
+
+const archiveSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'PhDDZ',
+      url: siteUrl,
+      description:
+        'Open, curated archive of Algerian Computer Science Concours de Doctorat exam papers.'
+    },
+    {
+      '@type': 'CollectionPage',
+      name: 'PhD Exams Archive (Concours de Doctorat CS)',
+      url: archiveUrl,
+      description:
+        'Browse, filter, preview, and download Algerian CS PhD entrance exam papers (Concours de Doctorat) by university, specialty, year, and material.',
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: publishedItems.length,
+        itemListElement: publishedItems.slice(0, 50).map((exam, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`,
+          url: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`
+        }))
+      }
+    }
+  ]
+}
+---
+
+<Layout
+  title="PhD Exams Archive (Concours de Doctorat CS) | PhDDZ"
+  description="Browse, filter, preview, and download Algerian CS PhD entrance exam papers (Concours de Doctorat) by university, specialty, year, and material."
+  canonicalPath="/exams"
+  noIndex={isFilteredView}
+  jsonLd={archiveSchema}
+>
+  <ExamsArchiveView client:load initialData={initialData} initialFilters={initialFilters} />
+</Layout>

@@ -1,0 +1,84 @@
+---
+import Layout from '../../layouts/Layout.astro'
+import { fetchPublicExamDetailServer, getSiteBaseUrl } from '../../lib/api'
+import ExamPreviewView from '../../modules/exams/views/exam-preview-view'
+
+const id = Astro.params.id ?? ''
+const detail = id ? await fetchPublicExamDetailServer(id) : null
+
+if (!detail) {
+  Astro.response.status = 404
+}
+
+const exam = detail?.exam ?? null
+const siteUrl = getSiteBaseUrl(Astro.url)
+const canonicalPath = `/exams/${encodeURIComponent(id)}`
+const canonicalUrl = `${siteUrl}${canonicalPath}`
+const examLabel = exam
+  ? `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`
+  : ''
+const materialSummary = exam ? exam.materials.map((material) => material.name).join(', ') : ''
+
+const pageTitle = exam ? `${examLabel} | PhDDZ` : 'Exam Not Found | PhDDZ'
+const rawDescription = exam
+  ? `Preview and download ${examLabel} (${exam.language}) Concours de Doctorat CS exam paper covering ${materialSummary}.`
+  : 'The requested PhD exam paper could not be found in the PhDDZ archive.'
+const pageDescription =
+  rawDescription.length > 160 ? `${rawDescription.slice(0, 157)}...` : rawDescription
+
+const examSchema = exam
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'LearningResource',
+          name: examLabel,
+          url: canonicalUrl,
+          inLanguage: exam.language === 'EN' ? 'en' : 'fr',
+          educationalLevel: 'PhD Entrance Exam (Concours de Doctorat)',
+          about: exam.specialtyName,
+          keywords: materialSummary,
+          datePublished: exam.createdAt,
+          dateModified: exam.updatedAt,
+          provider: {
+            '@type': 'CollegeOrUniversity',
+            name: exam.universityName
+          },
+          encoding: {
+            '@type': 'MediaObject',
+            encodingFormat: 'application/pdf',
+            contentUrl: `${siteUrl}/api/exams/${encodeURIComponent(exam.id)}/file`
+          }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'PhD Exams',
+              item: `${siteUrl}/exams`
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: examLabel,
+              item: canonicalUrl
+            }
+          ]
+        }
+      ]
+    }
+  : undefined
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath={canonicalPath}
+  ogType="article"
+  noIndex={!detail}
+  jsonLd={examSchema}
+>
+  <ExamPreviewView client:load detail={detail} />
+</Layout>

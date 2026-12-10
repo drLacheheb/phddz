@@ -1,0 +1,89 @@
+import {
+  type HealthResponse,
+  healthResponseSchema,
+  type PublicExamDetailResponseDto,
+  publicExamDetailResponseSchema,
+  type PublicExamListResponseDto,
+  publicExamListResponseSchema
+} from 'contracts'
+
+import { buildArchiveSearchParams, type PublicArchiveFilters } from './exams'
+
+export function getApiBaseUrl(): string {
+  return (
+    process.env.API_INTERNAL_URL ??
+    process.env.PUBLIC_API_URL ??
+    import.meta.env.PUBLIC_API_URL ??
+    'http://localhost:4000'
+  )
+}
+
+export function getSiteBaseUrl(requestUrl?: URL): string {
+  const configured = process.env.PUBLIC_SITE_URL ?? import.meta.env.PUBLIC_SITE_URL
+  if (configured && configured.length > 0) {
+    return configured.replace(/\/$/, '')
+  }
+  return requestUrl ? requestUrl.origin : 'http://localhost:5174'
+}
+
+export async function fetchApiHealth(): Promise<HealthResponse | null> {
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/health`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = healthResponseSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicExamsServer(
+  filters: PublicArchiveFilters
+): Promise<PublicExamListResponseDto | null> {
+  const params = buildArchiveSearchParams(filters)
+  const suffix = params.size > 0 ? `?${params.toString()}` : ''
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/exams${suffix}`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = publicExamListResponseSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicExamDetailServer(
+  id: string
+): Promise<PublicExamDetailResponseDto | null> {
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/exams/${encodeURIComponent(id)}`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = publicExamDetailResponseSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicExamsClient(
+  filters: PublicArchiveFilters,
+  signal?: AbortSignal
+): Promise<PublicExamListResponseDto> {
+  const params = buildArchiveSearchParams(filters)
+  const suffix = params.size > 0 ? `?${params.toString()}` : ''
+  const response = await fetch(`/api/exams${suffix}`, { signal })
+  if (!response.ok) {
+    throw new Error(`Failed to fetch exams (${String(response.status)})`)
+  }
+  const raw: unknown = await response.json()
+  return publicExamListResponseSchema.parse(raw)
+}

@@ -81,11 +81,11 @@ services:
         max-size: '10m'
         max-file: '3'
 
-  web:
+  student:
     build:
       context: .
-      dockerfile: Dockerfile.web
-    container_name: phddz-web
+      dockerfile: Dockerfile.student
+    container_name: phddz-student
     restart: unless-stopped
     ports:
       - '4321:4321'

@@ -1,0 +1,86 @@
+---
+import '../styles/global.css'
+
+import StudentFooter from '../components/student-footer'
+import StudentHeader from '../components/student-header'
+import { getSiteBaseUrl } from '../lib/api'
+
+interface Props {
+  title?: string
+  description?: string
+  canonicalPath?: string
+  ogType?: 'website' | 'article'
+  noIndex?: boolean
+  jsonLd?: Record<string, unknown>
+}
+
+const {
+  title = 'PhDDZ | Algerian CS PhD Exam Archive',
+  description = 'Curated archive of Algerian Computer Science Concours de Doctorat exam papers. Preview in browser or download directly.',
+  canonicalPath = Astro.url.pathname,
+  ogType = 'website',
+  noIndex = false,
+  jsonLd
+} = Astro.props
+
+const siteUrl = getSiteBaseUrl(Astro.url)
+const canonicalUrl = `${siteUrl}${canonicalPath}`
+const ogImageUrl = `${siteUrl}/logo.svg`
+---
+
+<!doctype html>
+<html lang="en" dir="ltr" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:site_name" content="PhDDZ" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:type" content={ogType} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <script is:inline>
+      ;(() => {
+        try {
+          const storedTheme = localStorage.getItem('phddz-theme')
+          const dark =
+            storedTheme === 'dark' ||
+            (storedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', dark)
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+          const meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) {
+            meta.setAttribute('content', dark ? '#0a0a0a' : '#ffffff')
+          }
+
+          const storedLang = localStorage.getItem('phddz-lang')
+          const lang = storedLang === 'ar' ? 'ar' : 'en'
+          document.documentElement.lang = lang
+          document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+        } catch {
+          // Ignore storage errors in restricted environments
+        }
+      })()
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <StudentHeader client:load currentPath={Astro.url.pathname} />
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <StudentFooter client:visible />
+  </body>
+</html>

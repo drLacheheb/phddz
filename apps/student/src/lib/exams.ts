@@ -1,0 +1,110 @@
+import type { DocumentLanguage, ExamCoefficient } from 'contracts'
+
+export interface PublicArchiveFilters {
+  query: string
+  universityId: string
+  specialtyId: string
+  year: string
+  coeff: '' | '1' | '3'
+  language: '' | DocumentLanguage
+  materialIds: string[]
+}
+
+export const EMPTY_ARCHIVE_FILTERS: PublicArchiveFilters = {
+  query: '',
+  universityId: '',
+  specialtyId: '',
+  year: '',
+  coeff: '',
+  language: '',
+  materialIds: []
+}
+
+function parseCoeffParam(value: string | null): '' | '1' | '3' {
+  return value === '1' || value === '3' ? value : ''
+}
+
+function parseLanguageParam(value: string | null): '' | DocumentLanguage {
+  return value === 'FR' || value === 'EN' ? value : ''
+}
+
+export function parseArchiveFiltersFromSearchParams(params: URLSearchParams): PublicArchiveFilters {
+  const rawMaterials = [...params.getAll('materialId'), ...params.getAll('materialIds')]
+  const materialIds = Array.from(
+    new Set(
+      rawMaterials
+        .flatMap((entry) => entry.split(','))
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0)
+    )
+  )
+
+  return {
+    query: params.get('query')?.trim() ?? '',
+    universityId: params.get('universityId')?.trim() ?? '',
+    specialtyId: params.get('specialtyId')?.trim() ?? '',
+    year: params.get('year')?.trim() ?? '',
+    coeff: parseCoeffParam(params.get('coeff')),
+    language: parseLanguageParam(params.get('language')),
+    materialIds
+  }
+}
+
+export function buildArchiveSearchParams(filters: PublicArchiveFilters): URLSearchParams {
+  const params = new URLSearchParams()
+  const trimmedQuery = filters.query.trim()
+  if (trimmedQuery) {
+    params.set('query', trimmedQuery)
+  }
+  if (filters.universityId) {
+    params.set('universityId', filters.universityId)
+  }
+  if (filters.specialtyId) {
+    params.set('specialtyId', filters.specialtyId)
+  }
+  if (filters.year) {
+    params.set('year', filters.year)
+  }
+  if (filters.coeff) {
+    params.set('coeff', filters.coeff)
+  }
+  if (filters.language) {
+    params.set('language', filters.language)
+  }
+  for (const materialId of filters.materialIds) {
+    params.append('materialId', materialId)
+  }
+  return params
+}
+
+export function hasActiveArchiveFilters(filters: PublicArchiveFilters): boolean {
+  return Boolean(
+    filters.query.trim() ||
+    filters.universityId ||
+    filters.specialtyId ||
+    filters.year ||
+    filters.coeff ||
+    filters.language ||
+    filters.materialIds.length > 0
+  )
+}
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${String(bytes)} B`
+  }
+  const kb = bytes / 1024
+  if (kb < 1024) {
+    return `${String(Math.max(1, Math.round(kb)))} KB`
+  }
+  return `${(kb / 1024).toFixed(1)} MB`
+}
+
+export function getExamFileUrl(examId: string, download = false): string {
+  const encodedId = encodeURIComponent(examId)
+  return download ? `/api/exams/${encodedId}/file?download=1` : `/api/exams/${encodedId}/file`
+}
+
+export function getCompanionCoeff(coeff: ExamCoefficient): ExamCoefficient {
+  return coeff === 1 ? 3 : 1
+}

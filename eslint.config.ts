@@ -30,6 +30,8 @@ export default defineConfig(
     '**/public/**',
     '**/routeTree.gen.ts',
     '**/playwright-report/**',
+    '**/lighthouse-report/**',
+    '**/.lighthouseci/**',
     '**/test-results/**'
   ]),
   js.configs.recommended,
@@ -111,7 +113,7 @@ export default defineConfig(
     files: [
       'apps/api/src/**/*.ts',
       'apps/admin/src/**/*.ts',
-      'apps/web/src/**/*.ts',
+      'apps/student/src/**/*.ts',
       'packages/contracts/src/**/*.ts'
     ],
     ignores: ['**/*.d.ts'],
@@ -121,14 +123,14 @@ export default defineConfig(
   },
   {
     // Clean Code file length cap for Astro pages and layouts
-    files: ['apps/web/src/**/*.astro'],
+    files: ['apps/student/src/**/*.astro'],
     rules: {
       'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }]
     }
   },
   {
     // Clean Code component length cap for React TSX files
-    files: ['apps/admin/src/**/*.tsx', 'apps/web/src/**/*.tsx'],
+    files: ['apps/admin/src/**/*.tsx', 'apps/student/src/**/*.tsx'],
     rules: {
       'max-lines-per-function': ['error', { max: 120, skipBlankLines: true, skipComments: true }]
     }
@@ -144,7 +146,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['apps/admin/src/**/*.{ts,tsx}', 'apps/web/src/**/*.tsx'],
+    files: ['apps/admin/src/**/*.{ts,tsx}', 'apps/student/src/**/*.tsx'],
     extends: [tanstackQuery.configs['flat/recommended']],
     plugins: {
       'react-hooks': reactHooksPlugin,
