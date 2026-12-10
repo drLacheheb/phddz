@@ -1,16 +1,26 @@
 import {
+  AddCourseSheetsUseCase,
   CompleteInitialSetupUseCase,
   CreateCategoryItemUseCase,
+  CreateCoursePackUseCase,
   DeleteCategoryItemUseCase,
+  DeleteCoursePackUseCase,
+  DeleteCourseSheetUseCase,
   DeleteExamPaperUseCase,
+  GetCoursePackUseCase,
+  GetCourseSheetFileUseCase,
   GetExamPaperFileUseCase,
   GetPublicExamPaperUseCase,
   GetSetupStatusUseCase,
   ListCategoriesUseCase,
+  ListCoursePacksUseCase,
   ListExamPapersUseCase,
   ListPublicExamPapersUseCase,
   PublishExamPaperUseCase,
   RenameCategoryItemUseCase,
+  ReorderCourseSheetsUseCase,
+  UpdateCoursePackUseCase,
+  UpdateCourseSheetUseCase,
   UpdateExamPaperUseCase
 } from './application/use-cases'
 import { getDatabase } from './infrastructure/db'
@@ -18,6 +28,7 @@ import { BetterAuthPasswordHasher, createFileStorageGateway } from './infrastruc
 import {
   DrizzleAdminSetupRepository,
   DrizzleCategoryRepository,
+  DrizzleCoursePackRepository,
   DrizzleExamPaperRepository
 } from './infrastructure/repositories'
 
@@ -28,6 +39,7 @@ export const passwordHasher = new BetterAuthPasswordHasher()
 export const adminSetupRepository = new DrizzleAdminSetupRepository(database)
 export const categoryRepository = new DrizzleCategoryRepository(database)
 export const examPaperRepository = new DrizzleExamPaperRepository(database)
+export const coursePackRepository = new DrizzleCoursePackRepository(database)
 
 // 2. Instantiate Application Use Cases with Injected Dependencies
 export const getSetupStatusUseCase = new GetSetupStatusUseCase(adminSetupRepository)
@@ -59,5 +71,37 @@ export const deleteExamPaperUseCase = new DeleteExamPaperUseCase(
 )
 export const getExamPaperFileUseCase = new GetExamPaperFileUseCase(
   examPaperRepository,
+  fileStorageGateway
+)
+
+export const listCoursePacksUseCase = new ListCoursePacksUseCase(coursePackRepository)
+export const getCoursePackUseCase = new GetCoursePackUseCase(coursePackRepository)
+export const createCoursePackUseCase = new CreateCoursePackUseCase(
+  coursePackRepository,
+  categoryRepository
+)
+export const updateCoursePackUseCase = new UpdateCoursePackUseCase(
+  coursePackRepository,
+  categoryRepository
+)
+export const deleteCoursePackUseCase = new DeleteCoursePackUseCase(
+  coursePackRepository,
+  fileStorageGateway
+)
+export const addCourseSheetsUseCase = new AddCourseSheetsUseCase(
+  coursePackRepository,
+  fileStorageGateway
+)
+export const updateCourseSheetUseCase = new UpdateCourseSheetUseCase(
+  coursePackRepository,
+  fileStorageGateway
+)
+export const reorderCourseSheetsUseCase = new ReorderCourseSheetsUseCase(coursePackRepository)
+export const deleteCourseSheetUseCase = new DeleteCourseSheetUseCase(
+  coursePackRepository,
+  fileStorageGateway
+)
+export const getCourseSheetFileUseCase = new GetCourseSheetFileUseCase(
+  coursePackRepository,
   fileStorageGateway
 )

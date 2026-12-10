@@ -1,0 +1,162 @@
+import {
+  COURSE_SHEET_CATEGORIES,
+  COURSE_TRACKS,
+  type CoursePackCountsDto,
+  type CoursePackFilterInput,
+  type CourseSheetCategory,
+  type CourseTrack,
+  type DocumentLanguage,
+  SEMESTER_CODES,
+  type SemesterCode
+} from 'contracts'
+import { eq, type SQL } from 'drizzle-orm'
+
+import type {
+  StoredCoursePackRecord,
+  StoredCourseSheetRecord
+} from '../../application/ports/ICoursePackRepository'
+import { coursePacks } from '../db/schema'
+
+export interface JoinedCoursePackRow {
+  id: string
+  universityId: string
+  universityName: string
+  materialId: string
+  materialName: string
+  semester: string
+  academicYear: string
+  language: string
+  track: string | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface RawCourseSheetRow {
+  id: string
+  coursePackId: string
+  category: string
+  title: string
+  displayOrder: number
+  storageKey: string
+  fileSizeBytes: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+export function createEmptyCounts(): CoursePackCountsDto {
+  return { cours: 0, td: 0, tp: 0, total: 0 }
+}
+
+export function toSemesterCode(value: string): SemesterCode {
+  return (SEMESTER_CODES as readonly string[]).includes(value) ? (value as SemesterCode) : 'S1'
+}
+
+export function toLanguage(value: string): DocumentLanguage {
+  return value === 'EN' ? 'EN' : 'FR'
+}
+
+export function toCourseTrack(value: string | null): CourseTrack | null {
+  if (!value) {
+    return null
+  }
+  return (COURSE_TRACKS as readonly string[]).includes(value) ? (value as CourseTrack) : null
+}
+
+export function toSheetCategory(value: string): CourseSheetCategory {
+  return (COURSE_SHEET_CATEGORIES as readonly string[]).includes(value)
+    ? (value as CourseSheetCategory)
+    : 'cours'
+}
+
+export function toStoredSheetRecord(row: RawCourseSheetRow): StoredCourseSheetRecord {
+  return {
+    id: row.id,
+    coursePackId: row.coursePackId,
+    category: toSheetCategory(row.category),
+    title: row.title,
+    displayOrder: row.displayOrder,
+    storageKey: row.storageKey,
+    fileSizeBytes: row.fileSizeBytes,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+  }
+}
+
+export function computeCountsFromSheets(sheets: StoredCourseSheetRecord[]): CoursePackCountsDto {
+  const counts = createEmptyCounts()
+  for (const sheet of sheets) {
+    counts[sheet.category] += 1
+    counts.total += 1
+  }
+  return counts
+}
+
+export function toStoredPackRecord(
+  row: JoinedCoursePackRow,
+  counts: CoursePackCountsDto
+): StoredCoursePackRecord {
+  return {
+    id: row.id,
+    universityId: row.universityId,
+    universityName: row.universityName,
+    materialId: row.materialId,
+    materialName: row.materialName,
+    semester: toSemesterCode(row.semester),
+    academicYear: row.academicYear,
+    language: toLanguage(row.language),
+    track: toCourseTrack(row.track),
+    counts,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+  }
+}
+
+export function buildCoursePackSqlConditions(filters: CoursePackFilterInput): SQL[] {
+  const conditions: SQL[] = []
+  if (filters.universityId) {
+    conditions.push(eq(coursePacks.universityId, filters.universityId))
+  }
+  if (filters.materialId) {
+    conditions.push(eq(coursePacks.materialId, filters.materialId))
+  }
+  if (filters.semester) {
+    conditions.push(eq(coursePacks.semester, filters.semester))
+  }
+  if (filters.academicYear) {
+    conditions.push(eq(coursePacks.academicYear, filters.academicYear))
+  }
+  if (filters.language) {
+    conditions.push(eq(coursePacks.language, filters.language))
+  }
+  if (filters.track) {
+    conditions.push(eq(coursePacks.track, filters.track))
+  }
+  return conditions
+}
+
+export function matchesCoursePackFilter(
+  record: StoredCoursePackRecord,
+  filters: CoursePackFilterInput
+): boolean {
+  if (filters.hasCategory && record.counts[filters.hasCategory] === 0) {
+    return false
+  }
+
+  const query = filters.query?.trim().toLowerCase()
+  if (!query) {
+    return true
+  }
+
+  const haystack = [
+    record.materialName,
+    record.universityName,
+    record.semester,
+    record.academicYear,
+    record.language,
+    record.track ?? ''
+  ]
+    .join(' ')
+    .toLowerCase()
+
+  return haystack.includes(query)
+}

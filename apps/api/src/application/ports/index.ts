@@ -5,6 +5,17 @@ export type {
   RenameCategoryRecordInput
 } from './ICategoryRepository'
 export type {
+  CreateCoursePackRecordInput,
+  CreateCourseSheetRecordInput,
+  ICoursePackRepository,
+  ReorderCourseSheetsRecordInput,
+  StoredCoursePackDetailRecord,
+  StoredCoursePackRecord,
+  StoredCourseSheetRecord,
+  UpdateCoursePackRecordInput,
+  UpdateCourseSheetRecordInput
+} from './ICoursePackRepository'
+export type {
   CreateExamPaperRecordInput,
   IExamPaperRepository,
   StoredExamPaperRecord,

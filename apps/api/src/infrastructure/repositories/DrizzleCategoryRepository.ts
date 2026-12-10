@@ -8,7 +8,14 @@ import type {
 } from '../../application/ports/ICategoryRepository'
 import { DomainError } from '../../domain/errors/DomainError'
 import type { AppDatabase } from '../db'
-import { examPaperMaterials, examPapers, materials, specialties, universities } from '../db/schema'
+import {
+  coursePacks,
+  examPaperMaterials,
+  examPapers,
+  materials,
+  specialties,
+  universities
+} from '../db/schema'
 
 function extractErrorCode(value: unknown): string | undefined {
   if (typeof value !== 'object' || value === null || !('code' in value)) {
@@ -59,70 +66,87 @@ function toCategoryItemDto(row: RawCategoryRow, linkedPapersCount: number): Cate
   }
 }
 
-async function fetchLinkedCounts(
-  database: AppDatabase,
-  kind: CategoryKind
+async function combineCounts(
+  queries: Promise<{ id: string; total: number }[]>[]
 ): Promise<Map<string, number>> {
   const counts = new Map<string, number>()
-
-  if (kind === 'universities') {
-    const rows = await database
-      .select({ id: examPapers.universityId, total: count() })
-      .from(examPapers)
-      .groupBy(examPapers.universityId)
+  const groups = await Promise.all(queries)
+  for (const rows of groups) {
     for (const row of rows) {
-      counts.set(row.id, row.total)
+      counts.set(row.id, (counts.get(row.id) ?? 0) + row.total)
     }
-    return counts
-  }
-
-  if (kind === 'specialties') {
-    const rows = await database
-      .select({ id: examPapers.specialtyId, total: count() })
-      .from(examPapers)
-      .groupBy(examPapers.specialtyId)
-    for (const row of rows) {
-      counts.set(row.id, row.total)
-    }
-    return counts
-  }
-
-  const rows = await database
-    .select({ id: examPaperMaterials.materialId, total: count() })
-    .from(examPaperMaterials)
-    .groupBy(examPaperMaterials.materialId)
-  for (const row of rows) {
-    counts.set(row.id, row.total)
   }
   return counts
 }
 
-async function fetchLinkedCountForId(
+function fetchLinkedCounts(
+  database: AppDatabase,
+  kind: CategoryKind
+): Promise<Map<string, number>> {
+  if (kind === 'universities') {
+    return combineCounts([
+      database
+        .select({ id: examPapers.universityId, total: count() })
+        .from(examPapers)
+        .groupBy(examPapers.universityId),
+      database
+        .select({ id: coursePacks.universityId, total: count() })
+        .from(coursePacks)
+        .groupBy(coursePacks.universityId)
+    ])
+  }
+
+  if (kind === 'specialties') {
+    return combineCounts([
+      database
+        .select({ id: examPapers.specialtyId, total: count() })
+        .from(examPapers)
+        .groupBy(examPapers.specialtyId)
+    ])
+  }
+
+  return combineCounts([
+    database
+      .select({ id: examPaperMaterials.materialId, total: count() })
+      .from(examPaperMaterials)
+      .groupBy(examPaperMaterials.materialId),
+    database
+      .select({ id: coursePacks.materialId, total: count() })
+      .from(coursePacks)
+      .groupBy(coursePacks.materialId)
+  ])
+}
+
+async function sumSingleCounts(queries: Promise<{ total: number }[]>[]): Promise<number> {
+  const results = await Promise.all(queries)
+  return results.reduce((sum, rows) => sum + (rows[0]?.total ?? 0), 0)
+}
+
+function fetchLinkedCountForId(
   database: AppDatabase,
   kind: CategoryKind,
   id: string
 ): Promise<number> {
   if (kind === 'universities') {
-    const rows = await database
-      .select({ total: count() })
-      .from(examPapers)
-      .where(eq(examPapers.universityId, id))
-    return rows[0]?.total ?? 0
+    return sumSingleCounts([
+      database.select({ total: count() }).from(examPapers).where(eq(examPapers.universityId, id)),
+      database.select({ total: count() }).from(coursePacks).where(eq(coursePacks.universityId, id))
+    ])
   }
 
   if (kind === 'specialties') {
-    const rows = await database
-      .select({ total: count() })
-      .from(examPapers)
-      .where(eq(examPapers.specialtyId, id))
-    return rows[0]?.total ?? 0
+    return sumSingleCounts([
+      database.select({ total: count() }).from(examPapers).where(eq(examPapers.specialtyId, id))
+    ])
   }
 
-  const rows = await database
-    .select({ total: count() })
-    .from(examPaperMaterials)
-    .where(eq(examPaperMaterials.materialId, id))
-  return rows[0]?.total ?? 0
+  return sumSingleCounts([
+    database
+      .select({ total: count() })
+      .from(examPaperMaterials)
+      .where(eq(examPaperMaterials.materialId, id)),
+    database.select({ total: count() }).from(coursePacks).where(eq(coursePacks.materialId, id))
+  ])
 }
 
 async function listByKind(database: AppDatabase, kind: CategoryKind): Promise<CategoryItemDto[]> {

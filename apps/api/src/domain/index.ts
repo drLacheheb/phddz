@@ -1,4 +1,13 @@
 export { cleanCategoryName, normalizeCategoryKey } from './categories/normalizeCategoryName'
+export { assertValidAcademicYear } from './courses/academicYearValidation'
+export {
+  buildCourseSheetDownloadFilename,
+  type CourseSheetFilenameParts
+} from './courses/buildCourseSheetDownloadFilename'
+export {
+  deriveDefaultSheetTitle,
+  normalizeCourseSheetTitle
+} from './courses/courseSheetTitleValidation'
 export { DomainError, type DomainErrorCode } from './errors/DomainError'
 export {
   buildExamDownloadFilename,

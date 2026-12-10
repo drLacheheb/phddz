@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, index, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 
 // Core Better Auth tables (admin provisioned in V1; role column ready for future tiers)
 export const users = pgTable('users', {
@@ -108,6 +108,55 @@ export const examPaperMaterials = pgTable(
   (table) => [primaryKey({ columns: [table.examPaperId, table.materialId] })]
 )
 
+// University Course Packs & Ordered Sheets (US-3.1, US-3.5)
+export const coursePacks = pgTable(
+  'course_packs',
+  {
+    id: text('id').primaryKey(),
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'restrict' }),
+    materialId: text('material_id')
+      .notNull()
+      .references(() => materials.id, { onDelete: 'restrict' }),
+    semester: text('semester').notNull(),
+    academicYear: text('academic_year').notNull(),
+    language: text('language').notNull(),
+    track: text('track'),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull()
+  },
+  (table) => [
+    index('course_packs_university_idx').on(table.universityId),
+    index('course_packs_material_idx').on(table.materialId),
+    index('course_packs_semester_idx').on(table.semester)
+  ]
+)
+
+export const courseSheets = pgTable(
+  'course_sheets',
+  {
+    id: text('id').primaryKey(),
+    coursePackId: text('course_pack_id')
+      .notNull()
+      .references(() => coursePacks.id, { onDelete: 'cascade' }),
+    category: text('category').notNull(),
+    title: text('title').notNull(),
+    displayOrder: integer('display_order').notNull(),
+    storageKey: text('storage_key').notNull().unique(),
+    fileSizeBytes: integer('file_size_bytes').notNull(),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull()
+  },
+  (table) => [
+    index('course_sheets_pack_category_order_idx').on(
+      table.coursePackId,
+      table.category,
+      table.displayOrder
+    )
+  ]
+)
+
 export const schema = {
   users,
   sessions,
@@ -117,5 +166,7 @@ export const schema = {
   materials,
   specialties,
   examPapers,
-  examPaperMaterials
+  examPaperMaterials,
+  coursePacks,
+  courseSheets
 }

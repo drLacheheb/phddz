@@ -3,24 +3,35 @@ import { Hono } from 'hono'
 
 import { auth } from './auth'
 import {
+  addCourseSheetsUseCase,
   completeInitialSetupUseCase,
   createCategoryItemUseCase,
+  createCoursePackUseCase,
   deleteCategoryItemUseCase,
+  deleteCoursePackUseCase,
+  deleteCourseSheetUseCase,
   deleteExamPaperUseCase,
+  getCoursePackUseCase,
+  getCourseSheetFileUseCase,
   getExamPaperFileUseCase,
   getPublicExamPaperUseCase,
   getSetupStatusUseCase,
   listCategoriesUseCase,
+  listCoursePacksUseCase,
   listExamPapersUseCase,
   listPublicExamPapersUseCase,
   publishExamPaperUseCase,
   renameCategoryItemUseCase,
+  reorderCourseSheetsUseCase,
+  updateCoursePackUseCase,
+  updateCourseSheetUseCase,
   updateExamPaperUseCase
 } from './container'
 import { env } from './infrastructure/config/env'
 import { corsMiddleware } from './presentation/http/middlewares/cors'
 import { createRequireAdminMiddleware } from './presentation/http/middlewares/require-admin'
 import { createAdminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
+import { createAdminCoursesRoutes } from './presentation/http/routes/admin/courses.routes'
 import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
 import { healthRoutes } from './presentation/http/routes/health.routes'
 import { createPublicExamsRoutes } from './presentation/http/routes/public/exams.routes'
@@ -45,7 +56,18 @@ const adminExamsRoutes = createAdminExamsRoutes({
   deleteExamPaperUseCase,
   getExamPaperFileUseCase
 })
-
+const adminCoursesRoutes = createAdminCoursesRoutes({
+  listCoursePacksUseCase,
+  getCoursePackUseCase,
+  createCoursePackUseCase,
+  updateCoursePackUseCase,
+  deleteCoursePackUseCase,
+  addCourseSheetsUseCase,
+  updateCourseSheetUseCase,
+  reorderCourseSheetsUseCase,
+  deleteCourseSheetUseCase,
+  getCourseSheetFileUseCase
+})
 const publicExamsRoutes = createPublicExamsRoutes({
   listPublicExamPapersUseCase,
   getPublicExamPaperUseCase,
@@ -61,6 +83,7 @@ app.route('/api/exams', publicExamsRoutes)
 app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)
 app.route('/api/admin/exams', adminExamsRoutes)
+app.route('/api/admin/courses', adminCoursesRoutes)
 
 if (!('env' in import.meta)) {
   console.info(`PhDDZ API server running on http://localhost:${String(env.port)}`)

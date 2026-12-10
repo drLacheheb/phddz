@@ -11,6 +11,39 @@ export {
   type RenameCategoryItemCommand,
   RenameCategoryItemUseCase
 } from './categories/RenameCategoryItemUseCase'
+export {
+  type AddCourseSheetsCommand,
+  AddCourseSheetsUseCase,
+  type CourseSheetUploadItem
+} from './courses/AddCourseSheetsUseCase'
+export {
+  type CreateCoursePackCommand,
+  CreateCoursePackUseCase
+} from './courses/CreateCoursePackUseCase'
+export { DeleteCoursePackUseCase } from './courses/DeleteCoursePackUseCase'
+export {
+  type DeleteCourseSheetCommand,
+  DeleteCourseSheetUseCase
+} from './courses/DeleteCourseSheetUseCase'
+export { GetCoursePackUseCase } from './courses/GetCoursePackUseCase'
+export {
+  type CourseSheetFileResult,
+  type GetCourseSheetFileCommand,
+  GetCourseSheetFileUseCase
+} from './courses/GetCourseSheetFileUseCase'
+export { ListCoursePacksUseCase } from './courses/ListCoursePacksUseCase'
+export {
+  type ReorderCourseSheetsCommand,
+  ReorderCourseSheetsUseCase
+} from './courses/ReorderCourseSheetsUseCase'
+export {
+  type UpdateCoursePackCommand,
+  UpdateCoursePackUseCase
+} from './courses/UpdateCoursePackUseCase'
+export {
+  type UpdateCourseSheetCommand,
+  UpdateCourseSheetUseCase
+} from './courses/UpdateCourseSheetUseCase'
 export { DeleteExamPaperUseCase } from './exams/DeleteExamPaperUseCase'
 export { type ExamPaperFileResult, GetExamPaperFileUseCase } from './exams/GetExamPaperFileUseCase'
 export { GetPublicExamPaperUseCase } from './exams/GetPublicExamPaperUseCase'

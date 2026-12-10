@@ -10,6 +10,9 @@ export type SemesterCode = (typeof SEMESTER_CODES)[number]
 export const COURSE_SHEET_CATEGORIES = ['cours', 'td', 'tp'] as const
 export type CourseSheetCategory = (typeof COURSE_SHEET_CATEGORIES)[number]
 
+export const COURSE_TRACKS = ['LMD', 'Ing'] as const
+export type CourseTrack = (typeof COURSE_TRACKS)[number]
+
 export const SUBMISSION_STATUSES = ['new', 'reviewed', 'done', 'archived'] as const
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number]
 

@@ -25,7 +25,7 @@ export async function createTestPostgres(): Promise<TestPostgresInstance> {
     db,
     async reset() {
       await db.execute(
-        sql`TRUNCATE TABLE exam_paper_materials, exam_papers, universities, materials, specialties, sessions, accounts, verifications, users CASCADE`
+        sql`TRUNCATE TABLE course_sheets, course_packs, exam_paper_materials, exam_papers, universities, materials, specialties, sessions, accounts, verifications, users CASCADE`
       )
     },
     close: () => client.close()
