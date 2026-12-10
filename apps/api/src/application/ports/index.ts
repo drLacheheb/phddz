@@ -1,3 +1,4 @@
+export type { CreateInitialAdminRecordInput, IAdminSetupRepository } from './IAdminSetupRepository'
 export type {
   CreateCategoryRecordInput,
   ICategoryRepository,
@@ -10,3 +11,4 @@ export type {
   UpdateExamPaperRecordInput
 } from './IExamPaperRepository'
 export type { IFileStorageGateway, StoredFileMetadata } from './IFileStorageGateway'
+export type { IPasswordHasher } from './IPasswordHasher'

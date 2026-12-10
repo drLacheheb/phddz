@@ -8,6 +8,7 @@ import { createRequireAdminMiddleware } from './presentation/http/middlewares/re
 import { adminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
 import { adminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
 import { healthRoutes } from './presentation/http/routes/health.routes'
+import { setupRoutes } from './presentation/http/routes/setup.routes'
 
 const app = new Hono()
 const requireAdmin = createRequireAdminMiddleware((headers) => auth.api.getSession({ headers }))
@@ -15,6 +16,7 @@ const requireAdmin = createRequireAdminMiddleware((headers) => auth.api.getSessi
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))
 app.route('/api/health', healthRoutes)
+app.route('/api/setup', setupRoutes)
 
 app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)

@@ -19,3 +19,5 @@ export {
   PublishExamPaperUseCase
 } from './exams/PublishExamPaperUseCase'
 export { type UpdateExamPaperCommand, UpdateExamPaperUseCase } from './exams/UpdateExamPaperUseCase'
+export { CompleteInitialSetupUseCase } from './setup/CompleteInitialSetupUseCase'
+export { GetSetupStatusUseCase } from './setup/GetSetupStatusUseCase'
