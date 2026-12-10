@@ -16,7 +16,6 @@ COPY apps/web ./apps/web
 COPY packages/contracts ./packages/contracts
 COPY packages/ui ./packages/ui
 
-RUN pnpm --filter contracts run build
 RUN pnpm --filter web run build
 RUN pnpm --filter web deploy --prod /prod/web
 

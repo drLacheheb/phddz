@@ -14,7 +14,6 @@ RUN pnpm install
 COPY apps/api ./apps/api
 COPY packages/contracts ./packages/contracts
 
-RUN pnpm --filter contracts run build
 RUN pnpm --filter api run build
 RUN pnpm --filter api deploy --prod /prod/api
 

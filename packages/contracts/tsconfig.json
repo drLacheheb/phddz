@@ -13,9 +13,8 @@
     "noImplicitReturns": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "declaration": true,
+    "noEmit": true,
     "rootDir": "./src",
-    "outDir": "./dist",
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
