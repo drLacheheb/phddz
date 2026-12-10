@@ -1,19 +1,20 @@
-import { useLocale } from '@/lib/i18n/locale'
+import type { LanguageCode } from 'i18n'
+import { useTranslation } from 'react-i18next'
 
 import StudentIsland from './student-island'
 
 function StudentFooterContent() {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
 
   return (
     <footer className="border-t border-border py-6">
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
         <div>
-          &copy; {new Date().getFullYear()} {messages.brand}. {messages.common.footerTagline}
+          &copy; {new Date().getFullYear()} {t('common.brand')}. {t('common.footerTagline')}
         </div>
         <div className="flex items-center gap-4 font-medium">
           <a href="/exams" className="hover:text-foreground transition-colors">
-            {messages.nav.phdExams}
+            {t('nav.phdExams')}
           </a>
         </div>
       </div>
@@ -21,9 +22,13 @@ function StudentFooterContent() {
   )
 }
 
-export default function StudentFooter() {
+interface StudentFooterProps {
+  initialLanguage?: LanguageCode
+}
+
+export default function StudentFooter({ initialLanguage }: StudentFooterProps) {
   return (
-    <StudentIsland>
+    <StudentIsland initialLanguage={initialLanguage}>
       <StudentFooterContent />
     </StudentIsland>
   )

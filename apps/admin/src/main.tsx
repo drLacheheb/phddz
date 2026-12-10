@@ -1,12 +1,13 @@
 import './index.css'
-import './lib/i18n'
 
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { I18nProvider } from 'i18n'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Toaster, TooltipProvider } from 'ui'
 
+import { adminI18n } from './lib/i18n'
 import { queryClient } from './lib/query-client'
 import AdminDevtools from './modules/dashboard/ui/components/admin-devtools'
 import AppDirectionProvider from './modules/dashboard/ui/components/app-direction-provider'
@@ -35,15 +36,17 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AppDirectionProvider>
-        <TooltipProvider>
-          <Toaster>
-            <RouterProvider router={router} />
-          </Toaster>
-        </TooltipProvider>
-      </AppDirectionProvider>
-      <AdminDevtools router={router} />
-    </QueryClientProvider>
+    <I18nProvider instance={adminI18n}>
+      <QueryClientProvider client={queryClient}>
+        <AppDirectionProvider>
+          <TooltipProvider>
+            <Toaster>
+              <RouterProvider router={router} />
+            </Toaster>
+          </TooltipProvider>
+        </AppDirectionProvider>
+        <AdminDevtools router={router} />
+      </QueryClientProvider>
+    </I18nProvider>
   </StrictMode>
 )

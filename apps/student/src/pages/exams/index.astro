@@ -1,10 +1,13 @@
 ---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
 import Layout from '../../layouts/Layout.astro'
 import { fetchPublicExamsServer, getSiteBaseUrl } from '../../lib/api'
 import { parseArchiveFiltersFromSearchParams } from '../../lib/exams'
 import ExamsArchiveView from '../../modules/exams/views/exams-archive-view'
 
 const initialFilters = parseArchiveFiltersFromSearchParams(Astro.url.searchParams)
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
 const isFilteredView = Astro.url.searchParams.size > 0
 const initialData = await fetchPublicExamsServer(initialFilters)
 const siteUrl = getSiteBaseUrl(Astro.url)
@@ -49,5 +52,10 @@ const archiveSchema = {
   noIndex={isFilteredView}
   jsonLd={archiveSchema}
 >
-  <ExamsArchiveView client:load initialData={initialData} initialFilters={initialFilters} />
+  <ExamsArchiveView
+    client:load
+    initialData={initialData}
+    initialFilters={initialFilters}
+    initialLanguage={initialLanguage}
+  />
 </Layout>

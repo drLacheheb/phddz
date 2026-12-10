@@ -1,11 +1,11 @@
-import { createInstance } from 'i18next'
-import { describe, expect, it } from 'vitest'
-
 import {
+  createI18nInstance,
   getLanguageDirection,
   normalizeLanguage,
   SUPPORTED_LANGUAGES
-} from '../../src/lib/i18n/languages'
+} from 'i18n'
+import { describe, expect, it } from 'vitest'
+
 import { ar } from '../../src/lib/i18n/locales/ar'
 import { en } from '../../src/lib/i18n/locales/en'
 
@@ -52,15 +52,13 @@ describe('admin i18n configuration', () => {
     expect([...arKeys].sort()).toEqual([...enKeys].sort())
   })
 
-  it('formats Arabic CLDR plural forms accurately for paper counts', async () => {
-    const instance = createInstance()
-    await instance.init({
-      lng: 'ar',
+  it('formats Arabic CLDR plural forms accurately for paper counts', () => {
+    const instance = createI18nInstance({
+      initialLanguage: 'ar',
       resources: {
         en: { translation: en },
         ar: { translation: ar }
-      },
-      interpolation: { escapeValue: false }
+      }
     })
 
     expect(instance.t('exams.paperCount', { count: 0 })).toBe('0 ورقات')

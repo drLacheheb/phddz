@@ -1,5 +1,7 @@
 import type { PublicExamDetailResponseDto } from 'contracts'
+import type { LanguageCode } from 'i18n'
 import { ArrowLeft, Download, ExternalLink, FileX2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   Badge,
   Breadcrumb,
@@ -23,17 +25,17 @@ import {
 
 import StudentIsland from '@/components/student-island'
 import { formatFileSize, getExamFileUrl } from '@/lib/exams'
-import { useLocale } from '@/lib/i18n/locale'
 
 import CompanionPaperStrip from '../components/companion-paper-strip'
 import PdfPreviewFrame from '../components/pdf-preview-frame'
 
 interface ExamPreviewViewProps {
   detail: PublicExamDetailResponseDto | null
+  initialLanguage?: LanguageCode
 }
 
 function MissingExamView() {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   return (
     <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-10">
       <Empty className="border border-border">
@@ -41,13 +43,13 @@ function MissingExamView() {
           <EmptyMedia variant="icon">
             <FileX2 aria-hidden="true" />
           </EmptyMedia>
-          <EmptyTitle>{messages.preview.notFoundTitle}</EmptyTitle>
-          <EmptyDescription>{messages.preview.notFoundDescription}</EmptyDescription>
+          <EmptyTitle>{t('preview.notFoundTitle')}</EmptyTitle>
+          <EmptyDescription>{t('preview.notFoundDescription')}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <a href="/exams" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
             <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
-            <span>{messages.preview.backToExams}</span>
+            <span>{t('preview.backToExams')}</span>
           </a>
         </EmptyContent>
       </Empty>
@@ -56,7 +58,7 @@ function MissingExamView() {
 }
 
 function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto }) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   const { exam, companion } = detail
   const inlineUrl = getExamFileUrl(exam.id, false)
   const downloadUrl = getExamFileUrl(exam.id, true)
@@ -64,12 +66,12 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
 
   return (
     <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-      <Breadcrumb aria-label={messages.preview.breadcrumbAria}>
+      <Breadcrumb aria-label={t('preview.breadcrumbAria')}>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink href="/exams" className="inline-flex items-center gap-1.5">
               <ArrowLeft className="size-3.5 rtl:rotate-180" aria-hidden="true" />
-              <span>{messages.preview.backToExams}</span>
+              <span>{t('preview.backToExams')}</span>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator>/</BreadcrumbSeparator>
@@ -89,7 +91,7 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
               {exam.specialtyName}
             </h1>
             <Badge variant="outline" className="tabular-nums">
-              {messages.archive.coeffLabel(exam.coeff)}
+              {t('archive.coeffLabel', { coeff: exam.coeff })}
             </Badge>
             <Badge variant="secondary">{exam.language}</Badge>
           </div>
@@ -120,7 +122,7 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
             className={cn(buttonVariants({ variant: 'default', size: 'default' }))}
           >
             <Download aria-hidden="true" />
-            <span>{messages.preview.downloadPdf}</span>
+            <span>{t('preview.downloadPdf')}</span>
           </a>
 
           <Tooltip>
@@ -130,14 +132,14 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
                   href={inlineUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={messages.preview.openInNewTab}
+                  aria-label={t('preview.openInNewTab')}
                   className={cn(buttonVariants({ variant: 'outline', size: 'icon' }))}
                 >
                   <ExternalLink aria-hidden="true" />
                 </a>
               }
             />
-            <TooltipContent side="bottom">{messages.preview.openInNewTab}</TooltipContent>
+            <TooltipContent side="bottom">{t('preview.openInNewTab')}</TooltipContent>
           </Tooltip>
         </div>
       </section>
@@ -149,9 +151,9 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
   )
 }
 
-export default function ExamPreviewView({ detail }: ExamPreviewViewProps) {
+export default function ExamPreviewView({ detail, initialLanguage }: ExamPreviewViewProps) {
   return (
-    <StudentIsland>
+    <StudentIsland initialLanguage={initialLanguage}>
       {detail ? <ExamPreviewContent detail={detail} /> : <MissingExamView />}
     </StudentIsland>
   )

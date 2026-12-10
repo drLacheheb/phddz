@@ -1,0 +1,75 @@
+import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
+
+export const ar = {
+  common: {
+    ...sharedCommonAr,
+    loadErrorTitle: 'تعذر تحميل أوراق الامتحانات',
+    loadErrorDescription: 'تعذر الاتصال بخادم الأرشيف. يرجى المحاولة مرة أخرى.',
+    retry: 'إعادة المحاولة',
+    footerTagline: 'أرشيف مفتوح لامتحانات الدكتوراه في الإعلام الآلي بالجزائر.'
+  },
+  languages: sharedLanguagesAr,
+  nav: {
+    primaryAria: 'التنقل الرئيسي',
+    phdExams: 'امتحانات الدكتوراه'
+  },
+  archive: {
+    title: 'امتحانات الدكتوراه',
+    subtitle:
+      'أوراق مسابقات الدكتوراه في الإعلام الآلي بالجزائر. عاينها في المتصفح أو حمّلها مباشرة.',
+    paperCount_zero: '0 أوراق',
+    paperCount_one: 'ورقة واحدة',
+    paperCount_two: 'ورقتان',
+    paperCount_few: '{{count}} أوراق',
+    paperCount_many: '{{count}} ورقة',
+    paperCount_other: '{{count}} ورقة',
+    paperCountFiltered_zero: '{{shown}} من 0 أوراق',
+    paperCountFiltered_one: '{{shown}} من ورقة واحدة',
+    paperCountFiltered_two: '{{shown}} من ورقتين',
+    paperCountFiltered_few: '{{shown}} من {{count}} أوراق',
+    paperCountFiltered_many: '{{shown}} من {{count}} ورقة',
+    paperCountFiltered_other: '{{shown}} من {{count}} ورقة',
+    searchLabel: 'ابحث في أوراق الامتحانات',
+    searchPlaceholder: 'ابحث بالتخصص أو الجامعة أو المادة...',
+    university: 'الجامعة',
+    universityAria: 'تصفية حسب الجامعة',
+    searchUniversityPlaceholder: 'ابحث عن جامعة...',
+    noUniversityFound: 'لم يتم العثور على جامعة.',
+    allUniversities: 'كل الجامعات',
+    specialty: 'التخصص',
+    specialtyAria: 'تصفية حسب التخصص',
+    searchSpecialtyPlaceholder: 'ابحث عن تخصص...',
+    noSpecialtyFound: 'لم يتم العثور على تخصص.',
+    allSpecialties: 'كل التخصصات',
+    coeffAria: 'تصفية حسب المعامل',
+    coeffLabel: 'معامل {{coeff}}',
+    year: 'السنة',
+    yearAria: 'تصفية حسب السنة',
+    allYears: 'كل السنوات',
+    languageAria: 'تصفية حسب اللغة',
+    materialsAria: 'تصفية حسب وسوم المواد',
+    listAria: 'قائمة أوراق الامتحانات',
+    loading: 'جاري تحميل أوراق الامتحانات...',
+    preview: 'معاينة',
+    download: 'تحميل',
+    emptyTitle: 'لا توجد أوراق امتحانات منشورة بعد',
+    emptyDescription: 'ستظهر أوراق مسابقات الدكتوراه هنا فور نشرها.',
+    emptyFilteredTitle: 'لا توجد أوراق مطابقة',
+    emptyFilteredDescription: 'جرّب إزالة أحد المرشحات النشطة أو إعادة ضبط البحث.'
+  },
+  preview: {
+    breadcrumbAria: 'مسار التنقل',
+    backToExams: 'امتحانات الدكتوراه',
+    downloadPdf: 'تحميل PDF',
+    openInNewTab: 'فتح في تبويب جديد',
+    companionLabel: 'الورقة المرافقة من نفس المسابقة:',
+    companionCommonCore: 'الجذع المشترك',
+    companionSpecialty: 'التخصص',
+    openCompanion: 'فتح معامل {{coeff}}',
+    viewerTitle: 'معاينة ملف PDF لتخصص {{specialty}} ({{university}} {{year}})',
+    viewerAria: 'معاينة مستند PDF',
+    mobilePreviewHint: 'هل تواجه صعوبة في التمرير على الهاتف؟ افتح ملف PDF مباشرة في تبويب جديد.',
+    notFoundTitle: 'ورقة الامتحان غير موجودة',
+    notFoundDescription: 'قد تكون هذه الورقة قد حُذفت أو أن الرابط لم يعد صالحًا.'
+  }
+} as const

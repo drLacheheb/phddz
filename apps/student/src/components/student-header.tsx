@@ -1,4 +1,6 @@
+import { type LanguageCode, SUPPORTED_LANGUAGES, useLocale } from 'i18n'
 import { Check, Languages, Moon, Sun } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   Button,
   buttonVariants,
@@ -13,14 +15,14 @@ import {
   TooltipTrigger
 } from 'ui'
 
-import { useLocale } from '@/lib/i18n/locale'
-import { SUPPORTED_LANGUAGES } from '@/lib/i18n/messages'
 import { useTheme } from '@/lib/theme'
 
 import StudentIsland from './student-island'
 
 function LanguageMenuButton() {
-  const { language, messages, setLanguage } = useLocale()
+  const { t } = useTranslation()
+  const { language, setLanguage } = useLocale()
+  const label = t('common.changeLanguage')
 
   return (
     <DropdownMenu>
@@ -33,7 +35,7 @@ function LanguageMenuButton() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={messages.common.changeLanguage}
+                  aria-label={label}
                   className="shrink-0"
                 />
               }
@@ -42,7 +44,7 @@ function LanguageMenuButton() {
         >
           <Languages aria-hidden="true" />
         </TooltipTrigger>
-        <TooltipContent side="bottom">{messages.common.changeLanguage}</TooltipContent>
+        <TooltipContent side="bottom">{label}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent side="bottom" align="end" className="min-w-36">
@@ -52,10 +54,10 @@ function LanguageMenuButton() {
             <DropdownMenuItem
               key={item.code}
               onClick={() => {
-                setLanguage(item.code)
+                void setLanguage(item.code)
               }}
             >
-              <span className="flex-1">{messages.languages[item.code]}</span>
+              <span className="flex-1">{t(`languages.${item.code}`)}</span>
               {isActive && <Check className="size-3.5" aria-hidden="true" />}
             </DropdownMenuItem>
           )
@@ -66,10 +68,10 @@ function LanguageMenuButton() {
 }
 
 function ThemeButton() {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   const { theme, toggleTheme } = useTheme()
   const isDark = theme === 'dark'
-  const label = isDark ? messages.common.switchToLight : messages.common.switchToDark
+  const label = isDark ? t('common.switchToLight') : t('common.switchToDark')
 
   return (
     <Tooltip>
@@ -94,10 +96,11 @@ function ThemeButton() {
 
 interface StudentHeaderProps {
   currentPath: string
+  initialLanguage?: LanguageCode
 }
 
 function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   const isExamsActive = currentPath === '/' || currentPath.startsWith('/exams')
 
   return (
@@ -106,10 +109,10 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
         <div className="flex items-center gap-6">
           <a href="/exams" className="flex items-center gap-2 text-foreground">
             <Logo className="size-5 shrink-0" />
-            <span className="text-sm font-semibold tracking-tight">{messages.brand}</span>
+            <span className="text-sm font-semibold tracking-tight">{t('common.brand')}</span>
           </a>
 
-          <nav aria-label={messages.nav.primaryAria} className="flex items-center">
+          <nav aria-label={t('nav.primaryAria')} className="flex items-center">
             <a
               href="/exams"
               aria-current={isExamsActive ? 'page' : undefined}
@@ -120,7 +123,7 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
                 })
               )}
             >
-              {messages.nav.phdExams}
+              {t('nav.phdExams')}
             </a>
           </nav>
         </div>
@@ -134,9 +137,9 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
   )
 }
 
-export default function StudentHeader({ currentPath }: StudentHeaderProps) {
+export default function StudentHeader({ currentPath, initialLanguage }: StudentHeaderProps) {
   return (
-    <StudentIsland>
+    <StudentIsland initialLanguage={initialLanguage}>
       <StudentHeaderContent currentPath={currentPath} />
     </StudentIsland>
   )

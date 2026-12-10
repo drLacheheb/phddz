@@ -8,12 +8,14 @@ RUN npm install -g corepack && corepack enable && corepack prepare pnpm@12.28.0 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
 COPY apps/student/package.json ./apps/student/
 COPY packages/contracts/package.json ./packages/contracts/
+COPY packages/i18n/package.json ./packages/i18n/
 COPY packages/ui/package.json ./packages/ui/
 
 RUN pnpm install
 
 COPY apps/student ./apps/student
 COPY packages/contracts ./packages/contracts
+COPY packages/i18n ./packages/i18n
 COPY packages/ui ./packages/ui
 
 RUN pnpm --filter student run build

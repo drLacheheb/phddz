@@ -1,6 +1,7 @@
 import type { ExamPaperDto } from 'contracts'
 import { AlertCircle, Download, Eye, FileText, RotateCcw } from 'lucide-react'
 import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Alert,
   AlertAction,
@@ -26,7 +27,6 @@ import {
 } from 'ui'
 
 import { formatFileSize, getExamFileUrl } from '@/lib/exams'
-import { useLocale } from '@/lib/i18n/locale'
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4] as const
 
@@ -46,8 +46,8 @@ function ExamListSkeleton({ loadingLabel }: { loadingLabel: string }) {
                   <Skeleton className="h-3.5 w-36" />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Skeleton className="h-5 w-24 rounded-full" />
-                  <Skeleton className="h-5 w-28 rounded-full" />
+                  <Skeleton className="h-5 w-24 rounded-md" />
+                  <Skeleton className="h-5 w-28 rounded-md" />
                 </div>
               </ItemContent>
               <ItemActions className="shrink-0">
@@ -69,7 +69,7 @@ interface ExamPaperRowProps {
 }
 
 function ExamPaperRow({ exam, selectedMaterialIds, onToggleMaterial }: ExamPaperRowProps) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   const previewHref = `/exams/${encodeURIComponent(exam.id)}`
   const downloadHref = getExamFileUrl(exam.id, true)
 
@@ -85,7 +85,7 @@ function ExamPaperRow({ exam, selectedMaterialIds, onToggleMaterial }: ExamPaper
             </h2>
           </ItemTitle>
           <Badge variant="outline" className="tabular-nums">
-            {messages.archive.coeffLabel(exam.coeff)}
+            {t('archive.coeffLabel', { coeff: exam.coeff })}
           </Badge>
           <span className="text-xs text-muted-foreground tabular-nums">
             {exam.universityName} · {String(exam.year)} · {exam.language} ·{' '}
@@ -123,7 +123,7 @@ function ExamPaperRow({ exam, selectedMaterialIds, onToggleMaterial }: ExamPaper
           className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
         >
           <Eye aria-hidden="true" />
-          <span>{messages.archive.preview}</span>
+          <span>{t('archive.preview')}</span>
         </a>
         <a
           href={downloadHref}
@@ -132,7 +132,7 @@ function ExamPaperRow({ exam, selectedMaterialIds, onToggleMaterial }: ExamPaper
           className={cn(buttonVariants({ variant: 'default', size: 'default' }))}
         >
           <Download aria-hidden="true" />
-          <span>{messages.archive.download}</span>
+          <span>{t('archive.download')}</span>
         </a>
       </ItemActions>
     </Item>
@@ -160,22 +160,22 @@ export default function ExamPaperList({
   onResetFilters,
   onRetry
 }: ExamPaperListProps) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
 
   if (isLoading) {
-    return <ExamListSkeleton loadingLabel={messages.archive.loading} />
+    return <ExamListSkeleton loadingLabel={t('archive.loading')} />
   }
 
   if (hasError) {
     return (
       <Alert variant="destructive">
         <AlertCircle aria-hidden="true" />
-        <AlertTitle>{messages.common.loadErrorTitle}</AlertTitle>
-        <AlertDescription>{messages.common.loadErrorDescription}</AlertDescription>
+        <AlertTitle>{t('common.loadErrorTitle')}</AlertTitle>
+        <AlertDescription>{t('common.loadErrorDescription')}</AlertDescription>
         <AlertAction>
           <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
             <RotateCcw aria-hidden="true" />
-            <span>{messages.common.retry}</span>
+            <span>{t('common.retry')}</span>
           </Button>
         </AlertAction>
       </Alert>
@@ -190,19 +190,19 @@ export default function ExamPaperList({
             <FileText aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>
-            {hasActiveFilters ? messages.archive.emptyFilteredTitle : messages.archive.emptyTitle}
+            {hasActiveFilters ? t('archive.emptyFilteredTitle') : t('archive.emptyTitle')}
           </EmptyTitle>
           <EmptyDescription>
             {hasActiveFilters
-              ? messages.archive.emptyFilteredDescription
-              : messages.archive.emptyDescription}
+              ? t('archive.emptyFilteredDescription')
+              : t('archive.emptyDescription')}
           </EmptyDescription>
         </EmptyHeader>
         {hasActiveFilters && (
           <EmptyContent>
             <Button type="button" variant="outline" size="default" onClick={onResetFilters}>
               <RotateCcw aria-hidden="true" />
-              <span>{messages.common.reset}</span>
+              <span>{t('common.reset')}</span>
             </Button>
           </EmptyContent>
         )}
@@ -212,7 +212,7 @@ export default function ExamPaperList({
 
   return (
     <ItemGroup
-      aria-label={messages.archive.listAria}
+      aria-label={t('archive.listAria')}
       className="gap-0 rounded-md border overflow-hidden"
     >
       {items.map((exam, index) => (

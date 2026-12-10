@@ -264,6 +264,9 @@ importers:
       contracts:
         specifier: workspace:*
         version: link:../../packages/contracts
+      i18n:
+        specifier: workspace:*
+        version: link:../../packages/i18n
       i18next:
         specifier: ^27.2.11
         version: 27.2.11(typescript@6.0.3)
@@ -422,6 +425,12 @@ importers:
       contracts:
         specifier: workspace:*
         version: link:../../packages/contracts
+      i18n:
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      i18next:
+        specifier: ^27.2.11
+        version: 27.2.11(typescript@6.0.3)
       lucide-react:
         specifier: ^1.38.0
         version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
@@ -431,6 +440,9 @@ importers:
       react-dom:
         specifier: ^19.2.8
         version: 19.3.1(react@19.3.1)
+      react-i18next:
+        specifier: ^18.0.3
+        version: 18.0.3(@types/react@19.3.3)(i18next@27.2.11(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
       shadcn:
         specifier: ^4.24.1
         version: 4.24.1(supports-color@7.2.0)
@@ -463,6 +475,25 @@ importers:
         specifier: ^4.5.4
         version: 4.6.7
     devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
+  packages/i18n:
+    dependencies:
+      i18next:
+        specifier: ^27.2.11
+        version: 27.2.11(typescript@6.0.3)
+      react-i18next:
+        specifier: ^18.0.3
+        version: 18.0.3(@types/react@19.3.3)(i18next@27.2.11(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.3.3
+      react:
+        specifier: ^19.2.8
+        version: 19.3.1
       typescript:
         specifier: ~6.0.3
         version: 6.0.3

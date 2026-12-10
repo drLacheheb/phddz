@@ -1,9 +1,12 @@
 ---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
 import Layout from '../../layouts/Layout.astro'
 import { fetchPublicExamDetailServer, getSiteBaseUrl } from '../../lib/api'
 import ExamPreviewView from '../../modules/exams/views/exam-preview-view'
 
 const id = Astro.params.id ?? ''
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
 const detail = id ? await fetchPublicExamDetailServer(id) : null
 
 if (!detail) {
@@ -80,5 +83,5 @@ const examSchema = exam
   noIndex={!detail}
   jsonLd={examSchema}
 >
-  <ExamPreviewView client:load detail={detail} />
+  <ExamPreviewView client:load detail={detail} initialLanguage={initialLanguage} />
 </Layout>

@@ -21,4 +21,5 @@ Preparing for Algerian PhD entrance exams usually means hunting through broken D
 - `apps/admin`: React + TanStack Router + TanStack Query curation studio
 - `apps/student`: Astro SSR public archive built for speed and SEO
 - `packages/contracts`: Shared Zod schemas and TypeScript contracts
+- `packages/i18n`: Shared SSR-safe `i18next` configuration, RTL helpers, and common dictionaries
 - `packages/ui`: Shared monochrome shadcn/ui design system

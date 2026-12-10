@@ -1,9 +1,8 @@
 import type { CategoryCatalogDto, ExamPaperDto } from 'contracts'
+import { useLocale } from 'i18n'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, toast } from 'ui'
-
-import { useLocale } from '@/lib/i18n/use-locale'
 
 import { usePublishExamPaper, useUpdateExamPaper } from '../../hooks/use-exams'
 import {

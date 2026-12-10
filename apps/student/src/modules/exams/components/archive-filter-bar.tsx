@@ -5,6 +5,7 @@ import type {
   PublicYearFacetDto
 } from 'contracts'
 import { RotateCcw, Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   Badge,
   Button,
@@ -21,7 +22,6 @@ import {
 } from 'ui'
 
 import { hasActiveArchiveFilters, type PublicArchiveFilters } from '@/lib/exams'
-import { useLocale } from '@/lib/i18n/locale'
 
 import CategoryFacetCombobox from './category-facet-combobox'
 
@@ -32,12 +32,12 @@ function CoeffToggle({
   value: '' | '1' | '3'
   onChange: (next: '' | '1' | '3') => void
 }) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   return (
     <ToggleGroup
       variant="outline"
       spacing={0}
-      aria-label={messages.archive.coeffAria}
+      aria-label={t('archive.coeffAria')}
       value={[value || 'all']}
       onValueChange={(values) => {
         const next = values[0]
@@ -50,9 +50,9 @@ function CoeffToggle({
         }
       }}
     >
-      <ToggleGroupItem value="all">{messages.common.all}</ToggleGroupItem>
-      <ToggleGroupItem value="1">{messages.archive.coeffLabel(1)}</ToggleGroupItem>
-      <ToggleGroupItem value="3">{messages.archive.coeffLabel(3)}</ToggleGroupItem>
+      <ToggleGroupItem value="all">{t('common.all')}</ToggleGroupItem>
+      <ToggleGroupItem value="1">{t('archive.coeffLabel', { coeff: 1 })}</ToggleGroupItem>
+      <ToggleGroupItem value="3">{t('archive.coeffLabel', { coeff: 3 })}</ToggleGroupItem>
     </ToggleGroup>
   )
 }
@@ -64,12 +64,12 @@ function LanguageToggle({
   value: '' | DocumentLanguage
   onChange: (next: '' | DocumentLanguage) => void
 }) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   return (
     <ToggleGroup
       variant="outline"
       spacing={0}
-      aria-label={messages.archive.languageAria}
+      aria-label={t('archive.languageAria')}
       value={[value || 'all']}
       onValueChange={(values) => {
         const next = values[0]
@@ -82,7 +82,7 @@ function LanguageToggle({
         }
       }}
     >
-      <ToggleGroupItem value="all">{messages.common.all}</ToggleGroupItem>
+      <ToggleGroupItem value="all">{t('common.all')}</ToggleGroupItem>
       <ToggleGroupItem value="FR">FR</ToggleGroupItem>
       <ToggleGroupItem value="EN">EN</ToggleGroupItem>
     </ToggleGroup>
@@ -98,8 +98,8 @@ function YearFacetSelect({
   years: PublicYearFacetDto[]
   onChange: (next: string) => void
 }) {
-  const { messages } = useLocale()
-  const activeLabel = value || messages.archive.year
+  const { t } = useTranslation()
+  const activeLabel = value || t('archive.year')
 
   return (
     <Select
@@ -109,13 +109,13 @@ function YearFacetSelect({
       }}
     >
       <SelectTrigger
-        aria-label={value ? `${messages.archive.yearAria}: ${value}` : messages.archive.yearAria}
+        aria-label={value ? `${t('archive.yearAria')}: ${value}` : t('archive.yearAria')}
         className="tabular-nums"
       >
         <SelectValue>{activeLabel}</SelectValue>
       </SelectTrigger>
       <SelectContent align="start">
-        <SelectItem value="all">{messages.archive.allYears}</SelectItem>
+        <SelectItem value="all">{t('archive.allYears')}</SelectItem>
         {years.map((item) => (
           <SelectItem key={item.year} value={String(item.year)}>
             {String(item.year)} ({String(item.count)})
@@ -139,7 +139,7 @@ function MaterialFilterChips({
   onToggle: (materialId: string) => void
   onReset: () => void
 }) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   if (materials.length === 0 && !hasActive) {
     return null
   }
@@ -147,7 +147,7 @@ function MaterialFilterChips({
   return (
     <div
       role="group"
-      aria-label={messages.archive.materialsAria}
+      aria-label={t('archive.materialsAria')}
       className="flex flex-wrap items-center gap-1.5"
     >
       {materials.map((material) => {
@@ -176,7 +176,7 @@ function MaterialFilterChips({
       {hasActive && (
         <Button type="button" size="sm" variant="ghost" onClick={onReset}>
           <RotateCcw aria-hidden="true" />
-          <span>{messages.common.reset}</span>
+          <span>{t('common.reset')}</span>
         </Button>
       )}
     </div>
@@ -198,11 +198,11 @@ export default function ArchiveFilterBar({
   onToggleMaterial,
   onReset
 }: ArchiveFilterBarProps) {
-  const { messages } = useLocale()
+  const { t } = useTranslation()
   const hasActive = hasActiveArchiveFilters(filters)
 
   return (
-    <section aria-label={messages.archive.searchLabel} className="flex flex-col gap-3">
+    <section aria-label={t('archive.searchLabel')} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <InputGroup className="flex-1 min-w-[240px]">
           <InputGroupAddon align="inline-start">
@@ -210,23 +210,23 @@ export default function ArchiveFilterBar({
           </InputGroupAddon>
           <InputGroupInput
             type="search"
-            aria-label={messages.archive.searchLabel}
+            aria-label={t('archive.searchLabel')}
             value={filters.query}
             onChange={(event) => {
               onChange({ ...filters, query: event.target.value })
             }}
-            placeholder={messages.archive.searchPlaceholder}
+            placeholder={t('archive.searchPlaceholder')}
           />
         </InputGroup>
 
         {facets.universities.length > 0 && (
           <CategoryFacetCombobox
             value={filters.universityId}
-            label={messages.archive.university}
-            ariaLabel={messages.archive.universityAria}
-            allLabel={messages.archive.allUniversities}
-            searchPlaceholder={messages.archive.searchUniversityPlaceholder}
-            emptyLabel={messages.archive.noUniversityFound}
+            label={t('archive.university')}
+            ariaLabel={t('archive.universityAria')}
+            allLabel={t('archive.allUniversities')}
+            searchPlaceholder={t('archive.searchUniversityPlaceholder')}
+            emptyLabel={t('archive.noUniversityFound')}
             options={facets.universities}
             onSelect={(universityId) => {
               onChange({ ...filters, universityId })
@@ -237,11 +237,11 @@ export default function ArchiveFilterBar({
         {facets.specialties.length > 0 && (
           <CategoryFacetCombobox
             value={filters.specialtyId}
-            label={messages.archive.specialty}
-            ariaLabel={messages.archive.specialtyAria}
-            allLabel={messages.archive.allSpecialties}
-            searchPlaceholder={messages.archive.searchSpecialtyPlaceholder}
-            emptyLabel={messages.archive.noSpecialtyFound}
+            label={t('archive.specialty')}
+            ariaLabel={t('archive.specialtyAria')}
+            allLabel={t('archive.allSpecialties')}
+            searchPlaceholder={t('archive.searchSpecialtyPlaceholder')}
+            emptyLabel={t('archive.noSpecialtyFound')}
             options={facets.specialties}
             onSelect={(specialtyId) => {
               onChange({ ...filters, specialtyId })

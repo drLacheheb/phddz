@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css'
 
+import { getLanguageDirection, LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
 import StudentFooter from '../components/student-footer'
 import StudentHeader from '../components/student-header'
 import { getSiteBaseUrl } from '../lib/api'
@@ -26,10 +28,12 @@ const {
 const siteUrl = getSiteBaseUrl(Astro.url)
 const canonicalUrl = `${siteUrl}${canonicalPath}`
 const ogImageUrl = `${siteUrl}/logo.svg`
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const initialDirection = getLanguageDirection(initialLanguage)
 ---
 
 <!doctype html>
-<html lang="en" dir="ltr" class="scroll-smooth">
+<html lang={initialLanguage} dir={initialDirection} class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -65,9 +69,12 @@ const ogImageUrl = `${siteUrl}/logo.svg`
           }
 
           const storedLang = localStorage.getItem('phddz-lang')
-          const lang = storedLang === 'ar' ? 'ar' : 'en'
-          document.documentElement.lang = lang
-          document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+          if (storedLang === 'ar' || storedLang === 'en') {
+            document.documentElement.lang = storedLang
+            document.documentElement.dir = storedLang === 'ar' ? 'rtl' : 'ltr'
+            document.cookie =
+              'phddz-lang=' + storedLang + '; Path=/; Max-Age=31536000; SameSite=Lax'
+          }
         } catch {
           // Ignore storage errors in restricted environments
         }
@@ -75,12 +82,12 @@ const ogImageUrl = `${siteUrl}/logo.svg`
     </script>
   </head>
   <body class="min-h-screen flex flex-col">
-    <StudentHeader client:load currentPath={Astro.url.pathname} />
+    <StudentHeader client:load currentPath={Astro.url.pathname} initialLanguage={initialLanguage} />
 
     <main class="flex-1">
       <slot />
     </main>
 
-    <StudentFooter client:visible />
+    <StudentFooter client:visible initialLanguage={initialLanguage} />
   </body>
 </html>

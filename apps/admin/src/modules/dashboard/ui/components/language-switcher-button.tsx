@@ -1,3 +1,4 @@
+import { SUPPORTED_LANGUAGES, useLocale } from 'i18n'
 import { Check, Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,9 +11,6 @@ import {
   TooltipContent,
   TooltipTrigger
 } from 'ui'
-
-import { SUPPORTED_LANGUAGES } from '@/lib/i18n'
-import { useLocale } from '@/lib/i18n/use-locale'
 
 export default function LanguageSwitcherButton() {
   const { t } = useTranslation()

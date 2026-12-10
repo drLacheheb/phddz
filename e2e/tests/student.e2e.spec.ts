@@ -158,12 +158,24 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByText('3 papers')).toBeVisible()
 
     // Switch to Arabic (RTL) via top header language menu and audit WCAG in both themes
-    await page.getByRole('button', { name: 'Switch language' }).click()
+    await page.getByRole('button', { name: 'Change language' }).click()
     await page.getByRole('menuitem', { name: 'Arabic' }).click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
     await expect(page.getByRole('heading', { name: 'امتحانات الدكتوراه' })).toBeVisible()
     await expect(page.getByText('3 أوراق')).toBeVisible()
+
+    // Verify SSR renders Arabic directly on refresh (zero English flash)
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/exams`, [
+      'lang="ar"',
+      'dir="rtl"',
+      'امتحانات الدكتوراه'
+    ])
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.getByRole('heading', { name: 'امتحانات الدكتوراه' })).toBeVisible()
+
     await expectAccessibleInBothThemes(page, 'student /exams (Arabic RTL)')
 
     // Switch back to English (LTR)

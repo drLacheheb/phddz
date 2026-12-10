@@ -1,6 +1,8 @@
+import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
+
 export const ar = {
   common: {
-    brand: 'PhDDZ',
+    ...sharedCommonAr,
     admin: 'الإدارة',
     brandAdmin: 'إدارة PhDDZ',
     signOut: 'تسجيل الخروج',
@@ -8,17 +10,10 @@ export const ar = {
     delete: 'حذف',
     save: 'حفظ',
     add: 'إضافة',
-    reset: 'إعادة تعيين',
     enterKey: 'Enter',
-    switchToDark: 'التبديل إلى الوضع الداكن',
-    switchToLight: 'التبديل إلى الوضع الفاتح',
-    changeLanguage: 'تغيير اللغة',
     verifyingSession: 'جارٍ التحقق من جلسة المشرف...'
   },
-  languages: {
-    en: 'الإنجليزية',
-    ar: 'العربية'
-  },
+  languages: sharedLanguagesAr,
   nav: {
     phdExams: 'امتحانات الدكتوراه',
     categories: 'التصنيفات'

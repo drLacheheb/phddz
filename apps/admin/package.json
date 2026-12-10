@@ -18,6 +18,7 @@
     "better-auth": "^1.7.2",
     "cn": "^0.5.2",
     "contracts": "workspace:*",
+    "i18n": "workspace:*",
     "i18next": "^27.2.11",
     "lucide-react": "^1.38.0",
     "react": "^19.2.8",

@@ -1,6 +1,8 @@
+import { sharedCommonEn, sharedLanguagesEn } from 'i18n'
+
 export const en = {
   common: {
-    brand: 'PhDDZ',
+    ...sharedCommonEn,
     admin: 'Admin',
     brandAdmin: 'PhDDZ Admin',
     signOut: 'Sign out',
@@ -8,17 +10,10 @@ export const en = {
     delete: 'Delete',
     save: 'Save',
     add: 'Add',
-    reset: 'Reset',
     enterKey: 'Enter',
-    switchToDark: 'Switch to dark mode',
-    switchToLight: 'Switch to light mode',
-    changeLanguage: 'Change language',
     verifyingSession: 'Verifying admin session...'
   },
-  languages: {
-    en: 'English',
-    ar: 'Arabic'
-  },
+  languages: sharedLanguagesEn,
   nav: {
     phdExams: 'PhD Exams',
     categories: 'Categories'

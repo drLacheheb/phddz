@@ -91,7 +91,11 @@ export default defineConfig(
   },
   {
     // Clean Code function, clarity, and anti clutter rules across our application & contract code
-    files: ['apps/**/*.{ts,tsx}', 'packages/contracts/**/*.{ts,tsx}'],
+    files: [
+      'apps/**/*.{ts,tsx}',
+      'packages/contracts/**/*.{ts,tsx}',
+      'packages/i18n/**/*.{ts,tsx}'
+    ],
     ignores: ['**/*.config.*', '**/*.d.ts'],
     rules: {
       complexity: ['error', 10],
@@ -114,7 +118,8 @@ export default defineConfig(
       'apps/api/src/**/*.ts',
       'apps/admin/src/**/*.ts',
       'apps/student/src/**/*.ts',
-      'packages/contracts/src/**/*.ts'
+      'packages/contracts/src/**/*.ts',
+      'packages/i18n/src/**/*.ts'
     ],
     ignores: ['**/*.d.ts'],
     rules: {
@@ -136,7 +141,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['packages/ui/src/**/*.{ts,tsx}'],
+    files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/i18n/src/**/*.{ts,tsx}'],
     plugins: {
       'react-hooks': reactHooksPlugin
     },

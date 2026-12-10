@@ -1,5 +1,7 @@
 import type { PublicExamFacetsDto, PublicExamListResponseDto } from 'contracts'
+import type { LanguageCode } from 'i18n'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import StudentIsland from '@/components/student-island'
 import { fetchPublicExamsClient } from '@/lib/api'
@@ -10,8 +12,6 @@ import {
   parseArchiveFiltersFromSearchParams,
   type PublicArchiveFilters
 } from '@/lib/exams'
-import { useLocale } from '@/lib/i18n/locale'
-import { formatPaperCountSummary } from '@/lib/i18n/messages'
 
 import ArchiveFilterBar from '../components/archive-filter-bar'
 import ExamPaperList from '../components/exam-paper-list'
@@ -33,10 +33,11 @@ function toggleListItem(list: string[], id: string): string[] {
 interface ExamsArchiveViewProps {
   initialData: PublicExamListResponseDto | null
   initialFilters: PublicArchiveFilters
+  initialLanguage?: LanguageCode
 }
 
 function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewProps) {
-  const { language, messages } = useLocale()
+  const { t } = useTranslation()
   const [filters, setFilters] = useState<PublicArchiveFilters>(initialFilters)
   const [data, setData] = useState<PublicExamListResponseDto>(
     initialData ?? { items: [], facets: EMPTY_FACETS }
@@ -104,19 +105,24 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
   }, [filters, initialData, reloadNonce])
 
   const hasActive = hasActiveArchiveFilters(filters)
-  const countLabel = formatPaperCountSummary(language, data.items.length, data.facets.totalPapers)
+  const shown = data.items.length
+  const total = data.facets.totalPapers
+  const countLabel =
+    shown === total
+      ? t('archive.paperCount', { count: total })
+      : t('archive.paperCountFiltered', { shown, count: total })
 
   return (
     <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <section aria-labelledby="archive-title" className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 id="archive-title" className="text-xl font-semibold tracking-tight">
-            {messages.archive.title}
+            {t('archive.title')}
           </h1>
           <span className="text-xs text-muted-foreground tabular-nums">{countLabel}</span>
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground text-pretty">
-          {messages.archive.subtitle}
+          {t('archive.subtitle')}
         </p>
       </section>
 
@@ -158,9 +164,13 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
   )
 }
 
-export default function ExamsArchiveView({ initialData, initialFilters }: ExamsArchiveViewProps) {
+export default function ExamsArchiveView({
+  initialData,
+  initialFilters,
+  initialLanguage
+}: ExamsArchiveViewProps) {
   return (
-    <StudentIsland>
+    <StudentIsland initialLanguage={initialLanguage}>
       <ExamsArchiveContent initialData={initialData} initialFilters={initialFilters} />
     </StudentIsland>
   )
