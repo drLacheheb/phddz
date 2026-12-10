@@ -16,12 +16,14 @@ import {
   getExamPaperFileUseCase,
   getPublicCoursePackUseCase,
   getPublicExamPaperUseCase,
+  getPublicMaterialHubUseCase,
   getSetupStatusUseCase,
   listCategoriesUseCase,
   listCoursePacksUseCase,
   listExamPapersUseCase,
   listPublicCoursePacksUseCase,
   listPublicExamPapersUseCase,
+  listPublicMaterialsUseCase,
   publishExamPaperUseCase,
   renameCategoryItemUseCase,
   reorderCourseSheetsUseCase,
@@ -38,6 +40,7 @@ import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.r
 import { healthRoutes } from './presentation/http/routes/health.routes'
 import { createPublicCoursesRoutes } from './presentation/http/routes/public/courses.routes'
 import { createPublicExamsRoutes } from './presentation/http/routes/public/exams.routes'
+import { createPublicMaterialsRoutes } from './presentation/http/routes/public/materials.routes'
 import { createSetupRoutes } from './presentation/http/routes/setup.routes'
 
 const app = new Hono()
@@ -81,6 +84,10 @@ const publicCoursesRoutes = createPublicCoursesRoutes({
   getPublicCoursePackUseCase,
   getCourseSheetFileUseCase
 })
+const publicMaterialsRoutes = createPublicMaterialsRoutes({
+  listPublicMaterialsUseCase,
+  getPublicMaterialHubUseCase
+})
 
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))
@@ -88,6 +95,7 @@ app.route('/api/health', healthRoutes)
 app.route('/api/setup', setupRoutes)
 app.route('/api/exams', publicExamsRoutes)
 app.route('/api/courses', publicCoursesRoutes)
+app.route('/api/materials', publicMaterialsRoutes)
 
 app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)

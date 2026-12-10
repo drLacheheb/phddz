@@ -12,12 +12,14 @@ import {
   GetExamPaperFileUseCase,
   GetPublicCoursePackUseCase,
   GetPublicExamPaperUseCase,
+  GetPublicMaterialHubUseCase,
   GetSetupStatusUseCase,
   ListCategoriesUseCase,
   ListCoursePacksUseCase,
   ListExamPapersUseCase,
   ListPublicCoursePacksUseCase,
   ListPublicExamPapersUseCase,
+  ListPublicMaterialsUseCase,
   PublishExamPaperUseCase,
   RenameCategoryItemUseCase,
   ReorderCourseSheetsUseCase,
@@ -108,4 +110,15 @@ export const deleteCourseSheetUseCase = new DeleteCourseSheetUseCase(
 export const getCourseSheetFileUseCase = new GetCourseSheetFileUseCase(
   coursePackRepository,
   fileStorageGateway
+)
+
+export const listPublicMaterialsUseCase = new ListPublicMaterialsUseCase(
+  categoryRepository,
+  examPaperRepository,
+  coursePackRepository
+)
+export const getPublicMaterialHubUseCase = new GetPublicMaterialHubUseCase(
+  categoryRepository,
+  examPaperRepository,
+  coursePackRepository
 )
