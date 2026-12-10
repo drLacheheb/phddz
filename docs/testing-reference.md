@@ -1,0 +1,62 @@
+# Reference: Testing Craft (_Clean Craftsmanship_ & _Unit Testing_)
+
+Chapter by chapter reference combining Robert C. Martin's _**Clean Craftsmanship: Disciplines, Standards, and Ethics**_ (2021) and Vladimir Khorikov's _**Unit Testing Principles, Practices, and Patterns**_ (2020), paired with the concrete testing standards enforced in `phddz`.
+
+## 1. _Clean Craftsmanship_ (Robert C. Martin)
+
+### Part I: The Disciplines
+
+1. **Chapter 1: Craftsmanship.** Establishes the five core engineering disciplines: Test Driven Development, Refactoring, Simple Design, Collaborative Programming, and Acceptance Tests.
+2. **Chapter 2: Test Driven Development (TDD).** Defines the Three Laws of TDD: write no production code until a failing test requires it, write only enough test to fail, and write only enough production code to pass.
+3. **Chapter 3: Advanced TDD.** Covers Arrange Act Assert (AAA), BDD style, state machines, all five Test Doubles (Dummy, Stub, Spy, Mock, Fake), and balancing the Classic (Chicago) and Mockist (London) schools.
+4. **Chapter 4: Test Design.** Teaches testing databases and GUIs through Humble Objects, solving the Fragile Test Problem by breaking 1 to 1 structural coupling between tests and classes, and applying the Transformation Priority Premise (TPP).
+5. **Chapter 5: Refactoring.** Keeps code clean continuously through small safe transformations (Rename, Extract Method, Extract Variable) protected by fast tests.
+6. **Chapter 6: Simple Design.** Enforces YAGNI, test coverage as an asymptotic goal, expressive naming, minimal duplication, and compact units.
+7. **Chapter 7: Collaborative Programming.** Encourages pairing and shared code ownership so knowledge spreads across the team.
+8. **Chapter 8: Acceptance Tests.** Automates end to end verification of business requirements inside a Continuous Build (CI) that runs on every push.
+
+### Part II: Standards & Part III: Ethics
+
+9. **Chapter 9: Productivity.** Clean design and reliable tests keep velocity stable instead of degrading over time.
+10. **Chapter 10: Quality.** Automate verification at every boundary rather than relying on manual QA bug hunting.
+11. **Chapter 11: Courage.** Give honest estimates, push back on shortcuts that break quality, and keep learning continuously.
+12. **Chapter 12: Harm.** Do no harm to function or structure; prove correctness repeatedly through automated tests.
+13. **Chapter 13: Integrity.** Work in small verifiable increments and improve code steadily.
+14. **Chapter 14: Teamwork.** Collaborate openly, respect teammates, and uphold professional engineering standards.
+
+## 2. _Unit Testing Principles, Practices, and Patterns_ (Vladimir Khorikov)
+
+### Part 1: The Bigger Picture
+
+1. **Chapter 1: The Goal of Unit Testing.** Enable sustainable growth. Low coverage is a reliable warning sign, while high coverage alone proves nothing without meaningful assertions on core behavior.
+2. **Chapter 2: What Is a Unit Test?** Fast, isolated, and verifies a single unit of observable behavior. Favors the **Classical school** (real collaborators, replacing only shared out of process dependencies) over the London school (mocking every internal dependency).
+3. **Chapter 3: The Anatomy of a Unit Test.** Strict single Arrange Act Assert (AAA) per test, explicit factory helpers instead of shared mutable `beforeEach` setup, plain domain English test names, and parameterized tests (`it.each`) for boundary inputs.
+
+### Part 2: Making Your Tests Work for You
+
+4. **Chapter 4: The Four Pillars of a Good Unit Test.**
+   - **Protection against regressions:** Catches real defects in non trivial logic.
+   - **Resistance to refactoring:** Zero false positives when internals change without breaking behavior.
+   - **Fast feedback:** Runs in milliseconds so tests run constantly.
+   - **Maintainability:** Short, self contained, and easy to read.
+5. **Chapter 5: Mocks and Test Fragility.** Mocks verify outgoing side effects; Stubs provide inputs. Never assert interactions against Stubs, and mock only unmanaged external boundaries.
+6. **Chapter 6: Styles of Unit Testing.** Ranked from strongest to most fragile: (1) Output based (pure functions), (2) State based (check resulting state), (3) Communication based (verify calls on mocks).
+7. **Chapter 7: Refactoring Toward Valuable Unit Tests.** Separate complex pure logic (unit tested) from thin Humble Object orchestrators (integration tested).
+
+### Part 3: Integration Testing & Part 4: Anti Patterns
+
+8. **Chapter 8: Why Integration Testing?** Use unit tests for thorough edge case coverage of pure business rules, and integration tests for real boundary interactions with managed dependencies (database, filesystem, HTTP).
+9. **Chapter 9: Mocking Best Practices.** Mock only unmanaged third party systems at the very edge; never mock your own database when testing repositories or endpoints.
+10. **Chapter 10: Testing the Database.** Apply real migrations to an isolated database instance, verify real SQL queries, foreign keys, unique constraints, and transactions, and leave zero shared state between tests.
+11. **Chapter 11: Unit Testing Anti Patterns.** Never test private methods, never expose private state or add test only branches in production code, never duplicate domain logic inside assertions, and inject deterministic dates instead of relying on ambient `new Date()`.
+
+## 3. Testing Standards Applied in `phddz`
+
+| Principle                                           | Concrete Practice in `phddz`                                                                                                                                                                                                    |
+| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Classical School & Output / State Style**         | Domain logic and pure helpers use output based tests (`ExamDomain.spec.ts`, `apps/admin/test/`); use cases use state based tests with in memory Fakes (`apps/api/test/mocks/`) and zero mocks.                                  |
+| **Strict Single AAA & Factory Helpers**             | Each `it(...)` performs one Arrange, one Act, and focused assertions. Tests build isolated fixtures via explicit factory helpers rather than shared mutable `beforeEach` variables.                                             |
+| **Parameterized Boundary Tests & Fixed Time**       | Boundary validation (`2017` to current year, invalid PDFs, form validation) uses `it.each(...)` with explicit `referenceDate` inputs so tests never flake across year boundaries.                                               |
+| **Real Database & HTTP Integration Tests (PGlite)** | `apps/api/test/integration/` boots isolated in memory `PGlite` databases with real Drizzle migrations to verify SQL joins, Postgres `23505` unique constraints, `ON DELETE RESTRICT`, `pg_advisory_xact_lock`, and Hono routes. |
+| **Critical Failure & Rollback Coverage**            | Storage rollback on database failure (`PublishExamPaperUseCase`, `UpdateExamPaperUseCase`), missing files, and race conditions have dedicated regression tests.                                                                 |
+| **Continuous Build (CI)**                           | `.github/workflows/ci.yml` runs `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and `pnpm build` automatically on every push and pull request.                                                                              |
