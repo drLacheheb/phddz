@@ -190,6 +190,18 @@ async function seedPublicArchive(request: APIRequestContext) {
     track: 'Ing',
     sheets: [{ category: 'td', title: 'TD 01: Processes', fileName: 'os_td01.pdf' }]
   })
+  const mlPack = await createCoursePackWithSheets(request, {
+    universityId: usthb.id,
+    materialId: ml.id,
+    semester: 'S7',
+    academicYear: '2024/2025',
+    language: 'FR',
+    track: 'LMD',
+    sheets: [
+      { category: 'td', title: 'TD 01: Supervised Learning', fileName: 'ml_td01.pdf' },
+      { category: 'tp', title: 'TP 01: Linear Regression', fileName: 'ml_tp01.pdf' }
+    ]
+  })
   const emptyPack = await createCoursePackWithSheets(request, {
     universityId: oran.id,
     materialId: emptyMaterial.id,
@@ -200,7 +212,7 @@ async function seedPublicArchive(request: APIRequestContext) {
     sheets: []
   })
 
-  return { aiCoeff3, aiCoeff1, dsSolo, compilationPack, osPack, emptyPack }
+  return { aiCoeff3, aiCoeff1, dsSolo, compilationPack, osPack, mlPack, emptyPack }
 }
 
 test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
@@ -210,6 +222,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     dsSolo: PublishedExam
     compilationPack: PublishedCoursePack
     osPack: PublishedCoursePack
+    mlPack: PublishedCoursePack
     emptyPack: PublishedCoursePack
   }
 
@@ -329,13 +342,31 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const page = await publicContext.newPage()
 
     await page.goto(`${STUDENT_URL}/exams`)
-    await page
-      .getByRole('navigation', { name: 'Primary navigation' })
-      .getByRole('link', { name: 'Courses', exact: true })
-      .click()
+    await page.evaluate(() => {
+      Object.assign(window, { __softNavMarker: true })
+    })
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+
+    const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' })
+    await expect(primaryNav.getByRole('link', { name: 'PhD Exams', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    await primaryNav.getByRole('link', { name: 'Courses', exact: true }).click()
     await expect(page).toHaveURL(`${STUDENT_URL}/courses`)
     await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
-    await expect(page.getByText('2 packs')).toBeVisible()
+    await expect(primaryNav.getByRole('link', { name: 'Courses', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    const marker = await page.evaluate(
+      () => (window as Window & { __softNavMarker?: boolean }).__softNavMarker
+    )
+    expect(marker).toBe(true)
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await page.getByRole('button', { name: 'Switch to light mode' }).click()
+    await expect(page.getByText('3 packs')).toBeVisible()
 
     // CON-6: empty course pack and its unused material never appear publicly
     await expect(page.getByText('Hidden Empty Material')).toHaveCount(0)
@@ -348,7 +379,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await semesterGroup.getByRole('button', { name: 'S5', exact: true }).click()
     const resourceGroup = page.getByRole('group', { name: 'Filter by resource type' })
     await resourceGroup.getByRole('button', { name: 'Has TP', exact: true }).click()
-    await expect(page.getByText('1 of 2 packs')).toBeVisible()
+    await expect(page.getByText('1 of 3 packs')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Compilation' })).toBeVisible()
     await expect(page.getByText('1 Cours')).toBeVisible()
     await expect(page.getByText('2 TDs')).toBeVisible()
@@ -356,15 +387,15 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page).toHaveURL(/semester=S5/)
     await expect(page).toHaveURL(/has=tp/)
 
-    // Reset restores both packs
+    // Reset restores all three packs
     await page.getByRole('button', { name: 'Reset' }).click()
-    await expect(page.getByText('2 packs')).toBeVisible()
+    await expect(page.getByText('3 packs')).toBeVisible()
 
     // Switch to Arabic (RTL), confirm SSR reload without English flash, and audit WCAG
     await page.getByRole('button', { name: 'Change language' }).click()
     await page.getByRole('menuitem', { name: 'Arabic' }).click()
     await expect(page.getByRole('heading', { name: 'حزم الدروس' })).toBeVisible()
-    await expect(page.getByText('حزمتان')).toBeVisible()
+    await expect(page.getByText('3 حزم')).toBeVisible()
 
     await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/courses`, [
       'lang="ar"',
@@ -428,6 +459,98 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await publicContext.close()
   })
 
+  test('browses /materials directory, opens Material Hubs from exams and courses, enforces CON-6, and passes WCAG', async ({
+    browser
+  }) => {
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    // US-3.4 milestone: clicking a Material tag on a PhD exam opens that Material Hub directly
+    await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
+    await page.getByRole('link', { name: 'Machine Learning', exact: true }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/materials/machine-learning`)
+    await expect(page.getByRole('heading', { name: 'Machine Learning', level: 1 })).toBeVisible()
+    await expect(page.getByText('2 PhD Exams · 1 Course Pack')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'PhD Entrance Exams (2)' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Artificial Intelligence' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Data Science' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'University Course Packs (1)' })).toBeVisible()
+    await expect(page.getByText('USTHB · S7 · 2024/2025 · FR · LMD')).toBeVisible()
+
+    await expectAccessibleInBothThemes(page, 'student /materials/[slug] (Machine Learning hub)')
+
+    // Course-only hub via Course Pack header link omits empty PhD Exams section (CON-6)
+    await page.goto(`${STUDENT_URL}/courses/${seeded.compilationPack.id}`)
+    await page.getByRole('link', { name: 'Study Compilation Hub' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/materials/compilation`)
+    await expect(page.getByRole('heading', { name: 'Compilation', level: 1 })).toBeVisible()
+    await expect(page.getByText('0 PhD Exams · 1 Course Pack')).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^PhD Entrance Exams/ })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'University Course Packs (1)' })).toBeVisible()
+
+    // Exam-only hub clicked directly from /exams row tag omits empty Course Packs section (CON-6)
+    await page.goto(`${STUDENT_URL}/exams`)
+    await page
+      .getByRole('list', { name: 'Exam papers list' })
+      .getByRole('link', { name: 'Algorithms', exact: true })
+      .click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/materials/algorithms`)
+    await expect(page.getByRole('heading', { name: 'PhD Entrance Exams (1)' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^University Course Packs/ })).toHaveCount(0)
+
+    // CON-6: unused material and nonexistent hub both return 404
+    const unusedRes = await page.goto(`${STUDENT_URL}/materials/hidden-empty-material`)
+    expect(unusedRes?.status()).toBe(404)
+    await expect(page.getByText('Material not found')).toBeVisible()
+
+    // Browse /materials directory via primary navigation and verify counts, filters, and CON-6
+    await page
+      .getByRole('navigation', { name: 'Primary navigation' })
+      .getByRole('link', { name: 'Materials', exact: true })
+      .click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/materials`)
+    await expect(page.getByRole('heading', { name: 'Materials', level: 1 })).toBeVisible()
+    await expect(page.getByText('5 materials')).toBeVisible()
+    await expect(page.getByText('Hidden Empty Material')).toHaveCount(0)
+
+    await expectAccessibleInBothThemes(page, 'student /materials (English LTR)')
+
+    // Quick filter toggles & search
+    const scopeGroup = page.getByRole('group', { name: 'Quick filter' })
+    await scopeGroup.getByRole('button', { name: 'With PhD Exams', exact: true }).click()
+    await expect(page.getByText('3 of 5 materials')).toBeVisible()
+    await expect(page).toHaveURL(/only=exams/)
+    await expect(page.getByRole('heading', { name: 'Compilation' })).toHaveCount(0)
+
+    await scopeGroup.getByRole('button', { name: 'With Courses', exact: true }).click()
+    await expect(page.getByText('3 of 5 materials')).toBeVisible()
+    await expect(page).toHaveURL(/only=courses/)
+    await expect(page.getByRole('heading', { name: 'Algorithms' })).toHaveCount(0)
+
+    await page.getByRole('searchbox', { name: 'Filter materials' }).fill('comp')
+    await expect(page.getByText('1 of 5 materials')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Compilation' })).toBeVisible()
+
+    await page.getByRole('searchbox', { name: 'Filter materials' }).fill('')
+    await scopeGroup.getByRole('button', { name: 'All', exact: true }).click()
+    await expect(page.getByText('5 materials')).toBeVisible()
+
+    // Switch to Arabic (RTL), confirm SSR HTML renders Arabic directly, and audit WCAG
+    await page.getByRole('button', { name: 'Change language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(page.getByRole('heading', { name: 'المقاييس', level: 1 })).toBeVisible()
+    await expect(page.getByText('5 مقاييس')).toBeVisible()
+
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/materials`, [
+      'lang="ar"',
+      'dir="rtl"',
+      'المقاييس'
+    ])
+    await expectAccessibleInBothThemes(page, 'student /materials (Arabic RTL)')
+
+    await publicContext.close()
+  })
+
   test('satisfies technical SEO checks across SSR HTML, meta tags, JSON-LD, robots.txt, and sitemap.xml', async ({
     browser
   }) => {
@@ -449,6 +572,25 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       'application/ld+json',
       'CollectionPage'
     ])
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/materials`, [
+      '<h1',
+      'Materials',
+      'Machine Learning',
+      'application/ld+json',
+      'CollectionPage'
+    ])
+    await expectSsrHtmlContains(
+      publicContext.request,
+      `${STUDENT_URL}/materials/machine-learning`,
+      [
+        '<h1',
+        'Machine Learning',
+        'Artificial Intelligence',
+        'USTHB · S7 · 2024/2025 · FR · LMD',
+        'CollectionPage',
+        'BreadcrumbList'
+      ]
+    )
     await expectSsrHtmlContains(
       publicContext.request,
       `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
@@ -511,6 +653,39 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       expectedH1Count: 0
     })
 
+    // 3c. Verify /materials directory and Material Hub SEO metadata
+    await page.goto(`${STUDENT_URL}/materials`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/materials`,
+      ogType: 'website',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    await page.goto(`${STUDENT_URL}/materials?only=exams`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/materials`,
+      ogType: 'website',
+      expectNoIndex: true,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    await page.goto(`${STUDENT_URL}/materials/machine-learning`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/materials/machine-learning`,
+      ogType: 'website',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['CollectionPage', 'BreadcrumbList']
+    })
+
+    await page.goto(`${STUDENT_URL}/materials/hidden-empty-material`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/materials/hidden-empty-material`,
+      ogType: 'website',
+      expectNoIndex: true,
+      expectedH1Count: 0
+    })
+
     // 4. Verify Coeff 3 and Coeff 1 pages pass SEO checks and have distinct <title> tags
     await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
     const coeff3Seo = await expectValidSeoPage(page, {
@@ -554,10 +729,14 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const sitemapXml = await sitemapRes.text()
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff3.id}</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff1.id}</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses/${seeded.compilationPack.id}</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials/machine-learning</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials/compilation</loc>`)
     expect(sitemapXml).not.toContain(seeded.emptyPack.id)
+    expect(sitemapXml).not.toContain('hidden-empty-material')
     expect(sitemapXml).toContain('<lastmod>')
 
     await publicContext.close()
