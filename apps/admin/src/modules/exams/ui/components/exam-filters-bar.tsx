@@ -54,6 +54,7 @@ function UniversityFilterCombobox({
             type="button"
             variant="outline"
             role="combobox"
+            aria-label={value ? `Filter by university: ${activeLabel}` : 'Filter by university'}
             aria-expanded={open}
             className="bg-background font-normal justify-between gap-1.5"
           />
@@ -102,12 +103,14 @@ function UniversityFilterCombobox({
 function FilterDropdown({
   value,
   placeholder,
+  ariaLabel,
   allLabel,
   options,
   onSelect
 }: {
   value: string
   placeholder: string
+  ariaLabel: string
   allLabel: string
   options: FilterDropdownOption[]
   onSelect: (nextValue: string) => void
@@ -121,7 +124,10 @@ function FilterDropdown({
         onSelect(!next || next === 'all' ? '' : next)
       }}
     >
-      <SelectTrigger className="bg-background tabular-nums">
+      <SelectTrigger
+        aria-label={value ? `${ariaLabel}: ${activeLabel}` : ariaLabel}
+        className="bg-background tabular-nums"
+      >
         <SelectValue>{activeLabel}</SelectValue>
       </SelectTrigger>
       <SelectContent align="start">
@@ -193,6 +199,7 @@ export default function ExamFiltersBar({
       <FilterDropdown
         value={filters.year}
         placeholder="Year"
+        ariaLabel="Filter by year"
         allLabel="All Years"
         options={yearOptions}
         onSelect={(year) => {
@@ -203,6 +210,7 @@ export default function ExamFiltersBar({
       <FilterDropdown
         value={filters.coeff}
         placeholder="Coeff"
+        ariaLabel="Filter by coefficient"
         allLabel="All Coeffs"
         options={COEFF_OPTIONS}
         onSelect={(coeff) => {

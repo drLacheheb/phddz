@@ -26,6 +26,7 @@ function ItemSeparator({
 }: ComponentProps<typeof Separator>) {
   return (
     <Separator
+      role="presentation"
       data-slot="item-separator"
       orientation="horizontal"
       className={cn("my-2", className)}
@@ -67,6 +68,7 @@ function Item({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
+        role: "listitem",
         className: cn(itemVariants({ variant, size, className })),
       },
       props
