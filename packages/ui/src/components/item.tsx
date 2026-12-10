@@ -4,8 +4,6 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { type ComponentProps } from "react"
 
-import { Separator } from "./separator"
-
 function ItemGroup({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
@@ -23,13 +21,13 @@ function ItemGroup({ className, ...props }: ComponentProps<"div">) {
 function ItemSeparator({
   className,
   ...props
-}: ComponentProps<typeof Separator>) {
+}: ComponentProps<"div">) {
   return (
-    <Separator
+    <div
       role="presentation"
+      aria-hidden="true"
       data-slot="item-separator"
-      orientation="horizontal"
-      className={cn("my-2", className)}
+      className={cn("my-2 h-px w-full shrink-0 bg-border", className)}
       {...props}
     />
   )
