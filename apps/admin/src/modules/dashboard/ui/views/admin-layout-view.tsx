@@ -55,7 +55,7 @@ export default function AdminLayoutView() {
           <div className="flex items-center gap-2 px-1">
             <Logo className="size-5 shrink-0" />
             <div className="flex items-baseline gap-1.5">
-              <span className="text-sm font-semibold tracking-tight text-foreground">PhDDZ</span>
+              <span className="text-sm font-semibold tracking-tight">PhDDZ</span>
               <span className="text-[11px] font-medium text-muted-foreground">Admin</span>
             </div>
           </div>
@@ -91,7 +91,7 @@ export default function AdminLayoutView() {
               variant="ghost"
               size="sm"
               onClick={handleSignOut}
-              className="justify-start text-muted-foreground hover:text-foreground"
+              className="justify-start"
             >
               <LogOut aria-hidden="true" />
               <span>Sign out</span>
@@ -102,7 +102,7 @@ export default function AdminLayoutView() {
       </Sidebar>
 
       <SidebarInset>
-        <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:hidden">
+        <div className="flex items-center gap-2 border-b px-4 py-2 md:hidden">
           <SidebarTrigger />
           <Separator orientation="vertical" className="h-4" />
           <span className="text-xs font-semibold tracking-tight">PhDDZ Admin</span>

@@ -100,7 +100,7 @@ export default function ExamsView() {
     <div className="px-6 md:px-8 py-6 flex flex-col gap-4">
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">PhD Exams</h1>
+          <h1 className="text-xl font-semibold tracking-tight">PhD Exams</h1>
           <span className="text-xs text-muted-foreground tabular-nums">{papersLabel}</span>
         </div>
 

@@ -66,7 +66,7 @@ function QuickCreateOption({
             event.preventDefault()
           }}
           onClick={onCreate}
-          className="w-full justify-start font-normal text-foreground"
+          className="w-full justify-start font-normal"
         >
           {isPending ? <Spinner className="size-3.5" /> : <Plus aria-hidden="true" />}
           <span className="truncate">Add "{candidate}"</span>

@@ -18,7 +18,7 @@ export default function ThemeToggleButton() {
             size="icon-sm"
             onClick={toggleTheme}
             aria-label={label}
-            className="text-muted-foreground hover:text-foreground shrink-0"
+            className="shrink-0"
           />
         }
       >

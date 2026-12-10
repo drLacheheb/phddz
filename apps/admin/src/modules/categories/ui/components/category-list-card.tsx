@@ -40,7 +40,7 @@ export default function CategoryListCard({
 }: CategoryListCardProps) {
   if (isLoading) {
     return (
-      <div className="rounded-md border border-border bg-background p-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+      <div className="rounded-md border p-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <Spinner />
         <span>Loading categories...</span>
       </div>
@@ -59,7 +59,7 @@ export default function CategoryListCard({
 
   if (items.length === 0) {
     return (
-      <Empty className="border border-border bg-background py-10">
+      <Empty className="border py-10">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FolderTree aria-hidden="true" />
@@ -72,7 +72,7 @@ export default function CategoryListCard({
   }
 
   return (
-    <ItemGroup className="gap-0 rounded-md border border-border bg-background overflow-hidden">
+    <ItemGroup className="gap-0 rounded-md border overflow-hidden">
       {items.map((item, index) => (
         <Fragment key={item.id}>
           {index > 0 && <ItemSeparator className="my-0" />}

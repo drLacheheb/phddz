@@ -50,11 +50,11 @@ export default function LoginView() {
   }
 
   return (
-    <div className="min-h-screen bg-sidebar flex items-center justify-center px-4">
-      <Card className="w-full max-w-[380px] p-2">
-        <CardHeader className="items-center text-center gap-2 pb-2">
+    <div className="min-h-screen bg-muted/40 flex items-center justify-center px-4">
+      <Card className="w-full max-w-[380px]">
+        <CardHeader className="items-center text-center gap-2">
           <Logo className="size-7" />
-          <CardTitle className="text-base font-semibold tracking-tight">PhDDZ</CardTitle>
+          <CardTitle>PhDDZ</CardTitle>
           <CardDescription>Private Admin Workspace</CardDescription>
         </CardHeader>
 

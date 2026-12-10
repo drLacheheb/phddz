@@ -53,7 +53,6 @@ function ExamRowActions({
               size="icon"
               nativeButton={false}
               aria-label={`Preview ${label}`}
-              className="text-muted-foreground hover:text-foreground"
               render={
                 <a href={`/api/admin/exams/${exam.id}/file`} target="_blank" rel="noreferrer" />
               }
@@ -76,7 +75,6 @@ function ExamRowActions({
               onClick={() => {
                 onEdit(exam)
               }}
-              className="text-muted-foreground hover:text-foreground"
             >
               <Pencil aria-hidden="true" />
             </Button>
@@ -90,13 +88,12 @@ function ExamRowActions({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="destructive"
               size="icon"
               aria-label={`Delete ${label}`}
               onClick={() => {
                 onRequestDelete(exam)
               }}
-              className="text-destructive hover:text-destructive"
             >
               <Trash2 aria-hidden="true" />
             </Button>
@@ -118,14 +115,14 @@ function ExamTableRow({
   onRequestDelete: (exam: ExamPaperDto) => void
 }) {
   return (
-    <TableRow className="border-border hover:bg-sidebar">
-      <TableCell className="py-3 px-4 font-medium text-foreground">{exam.specialtyName}</TableCell>
+    <TableRow>
+      <TableCell className="py-3 px-4 font-medium">{exam.specialtyName}</TableCell>
       <TableCell className="py-3 px-3">
         <Badge variant="outline" className="tabular-nums">
           C{String(exam.coeff)}
         </Badge>
       </TableCell>
-      <TableCell className="py-3 px-3 text-foreground">{exam.universityName}</TableCell>
+      <TableCell className="py-3 px-3">{exam.universityName}</TableCell>
       <TableCell className="py-3 px-3 text-muted-foreground tabular-nums">
         {String(exam.year)}
       </TableCell>
@@ -133,7 +130,7 @@ function ExamTableRow({
       <TableCell className="py-3 px-3 whitespace-normal">
         <div className="flex flex-wrap items-center gap-1.5">
           {exam.materials.map((material) => (
-            <Badge key={material.id} variant="secondary" className="rounded-sm">
+            <Badge key={material.id} variant="secondary">
               {material.name}
             </Badge>
           ))}
@@ -156,7 +153,7 @@ export default function ExamsTable({
 }: ExamsTableProps) {
   if (isLoading) {
     return (
-      <div className="rounded-md border border-border bg-background p-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+      <div className="rounded-md border p-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <Spinner />
         <span>Loading PhD exam papers...</span>
       </div>
@@ -175,7 +172,7 @@ export default function ExamsTable({
 
   if (exams.length === 0) {
     return (
-      <Empty className="border border-border bg-background py-12">
+      <Empty className="border py-12">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FileText aria-hidden="true" />
@@ -194,20 +191,20 @@ export default function ExamsTable({
   }
 
   return (
-    <div className="w-full overflow-x-auto border border-border rounded-md bg-background">
+    <div className="w-full overflow-x-auto border rounded-md">
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-border bg-sidebar hover:bg-sidebar">
-            <TableHead className="px-4 text-muted-foreground">Specialty</TableHead>
-            <TableHead className="px-3 text-muted-foreground">Coeff</TableHead>
-            <TableHead className="px-3 text-muted-foreground">University</TableHead>
-            <TableHead className="px-3 text-muted-foreground">Year</TableHead>
-            <TableHead className="px-3 text-muted-foreground">Lang</TableHead>
-            <TableHead className="px-3 text-muted-foreground">Materials</TableHead>
-            <TableHead className="px-4 text-right text-muted-foreground">Actions</TableHead>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="px-4">Specialty</TableHead>
+            <TableHead className="px-3">Coeff</TableHead>
+            <TableHead className="px-3">University</TableHead>
+            <TableHead className="px-3">Year</TableHead>
+            <TableHead className="px-3">Lang</TableHead>
+            <TableHead className="px-3">Materials</TableHead>
+            <TableHead className="px-4 text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-border">
+        <TableBody>
           {exams.map((exam) => (
             <ExamTableRow
               key={exam.id}

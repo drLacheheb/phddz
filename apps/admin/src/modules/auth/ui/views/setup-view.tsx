@@ -167,11 +167,11 @@ export default function SetupView() {
   }
 
   return (
-    <div className="min-h-screen bg-sidebar flex items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-[400px] p-2">
-        <CardHeader className="items-center text-center gap-2 pb-2">
+    <div className="min-h-screen bg-muted/40 flex items-center justify-center px-4 py-8">
+      <Card className="w-full max-w-[400px]">
+        <CardHeader className="items-center text-center gap-2">
           <Logo className="size-7" />
-          <CardTitle className="text-base font-semibold tracking-tight">PhDDZ Setup</CardTitle>
+          <CardTitle>PhDDZ Setup</CardTitle>
           <CardDescription>
             Create the first administrator account. This page locks permanently once setup is
             complete.

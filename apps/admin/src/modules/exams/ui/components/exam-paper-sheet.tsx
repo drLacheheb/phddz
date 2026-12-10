@@ -88,7 +88,7 @@ function ExamPaperFormBody({
         onUpdate={handleUpdateForm}
       />
 
-      <SheetFooter className="border-t border-border px-6 py-4 flex-row justify-end">
+      <SheetFooter className="border-t px-6 py-4 flex-row justify-end">
         {mode === 'create' ? (
           <Button
             type="button"
@@ -137,14 +137,9 @@ export default function ExamPaperSheet({
         }
       }}
     >
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-[480px] bg-background p-0 flex flex-col"
-      >
-        <SheetHeader className="px-6 py-4 border-b border-border">
-          <SheetTitle className="text-base font-semibold tracking-tight">
-            {editingExam ? 'Edit Exam Paper' : 'Publish Exam Paper'}
-          </SheetTitle>
+      <SheetContent side="right" className="w-full sm:max-w-[480px] p-0">
+        <SheetHeader className="px-6 py-4 border-b">
+          <SheetTitle>{editingExam ? 'Edit Exam Paper' : 'Publish Exam Paper'}</SheetTitle>
         </SheetHeader>
 
         {open && (

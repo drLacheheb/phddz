@@ -68,16 +68,10 @@ function ExamCoreMetaRow({
           }}
           className="w-full"
         >
-          <ToggleGroupItem
-            value="1"
-            className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
+          <ToggleGroupItem value="1" className="flex-1">
             Coeff 1
           </ToggleGroupItem>
-          <ToggleGroupItem
-            value="3"
-            className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
+          <ToggleGroupItem value="3" className="flex-1">
             Coeff 3
           </ToggleGroupItem>
         </ToggleGroup>
@@ -97,16 +91,10 @@ function ExamCoreMetaRow({
           }}
           className="w-full"
         >
-          <ToggleGroupItem
-            value="FR"
-            className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
+          <ToggleGroupItem value="FR" className="flex-1">
             FR
           </ToggleGroupItem>
-          <ToggleGroupItem
-            value="EN"
-            className="flex-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
+          <ToggleGroupItem value="EN" className="flex-1">
             EN
           </ToggleGroupItem>
         </ToggleGroup>

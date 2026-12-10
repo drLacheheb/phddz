@@ -111,7 +111,6 @@ function CategoryQuickAddForm({
               onChange(event.target.value)
             }}
             placeholder={placeholder}
-            className="bg-background"
           />
           <Button type="submit" disabled={isPending}>
             <Plus aria-hidden="true" />
@@ -186,7 +185,7 @@ export default function CategoriesView() {
   return (
     <div className="px-6 md:px-8 py-6 max-w-[880px] w-full flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">Categories</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Categories</h1>
         <p className="text-xs text-muted-foreground">
           Algerian universities, CS materials, and PhD specialties.
         </p>

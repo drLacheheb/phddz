@@ -71,7 +71,7 @@ export default function ExamPdfDropZone({
         }}
         onDrop={handleDrop}
         className={cn(
-          'rounded-md border border-dashed border-border bg-sidebar p-3 flex flex-col gap-2.5 transition-colors',
+          'rounded-md border border-dashed bg-muted/30 p-3 flex flex-col gap-2.5 transition-colors',
           dragging && 'border-primary bg-muted/60'
         )}
       >
@@ -90,14 +90,14 @@ export default function ExamPdfDropZone({
           onClick={() => {
             inputRef.current?.click()
           }}
-          className="w-full text-muted-foreground hover:text-foreground"
+          className="w-full"
         >
           <Upload aria-hidden="true" />
           <span>{promptLabel}</span>
         </Button>
 
         {selectedFile && (
-          <Attachment className="w-full bg-background" size="sm">
+          <Attachment className="w-full" size="sm">
             <AttachmentMedia>
               <FileText aria-hidden="true" />
             </AttachmentMedia>
@@ -121,7 +121,7 @@ export default function ExamPdfDropZone({
         )}
 
         {!selectedFile && mode === 'edit' && existingFilename && (
-          <Attachment className="w-full bg-background" size="sm" state="idle">
+          <Attachment className="w-full" size="sm" state="idle">
             <AttachmentMedia>
               <FileText aria-hidden="true" />
             </AttachmentMedia>

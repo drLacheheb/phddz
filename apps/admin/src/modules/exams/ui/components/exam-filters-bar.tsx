@@ -56,7 +56,7 @@ function UniversityFilterCombobox({
             role="combobox"
             aria-label={value ? `Filter by university: ${activeLabel}` : 'Filter by university'}
             aria-expanded={open}
-            className="bg-background font-normal justify-between gap-1.5"
+            className="font-normal justify-between gap-1.5"
           />
         }
       >
@@ -126,7 +126,7 @@ function FilterDropdown({
     >
       <SelectTrigger
         aria-label={value ? `${ariaLabel}: ${activeLabel}` : ariaLabel}
-        className="bg-background tabular-nums"
+        className="tabular-nums"
       >
         <SelectValue>{activeLabel}</SelectValue>
       </SelectTrigger>
@@ -173,7 +173,7 @@ export default function ExamFiltersBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <InputGroup className="flex-1 min-w-[220px] max-w-md bg-background">
+      <InputGroup className="flex-1 min-w-[220px] max-w-md">
         <InputGroupAddon align="inline-start">
           <Search aria-hidden="true" />
         </InputGroupAddon>

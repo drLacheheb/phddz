@@ -68,7 +68,6 @@ export default function CategoryRow({
             }}
             aria-label={`Rename ${item.name}`}
             autoFocus
-            className="bg-background"
           />
           <Button type="submit" size="sm" disabled={isSaving}>
             <Check aria-hidden="true" />
@@ -89,23 +88,17 @@ export default function CategoryRow({
   }
 
   return (
-    <Item size="sm" className="rounded-none hover:bg-sidebar">
+    <Item size="sm" className="rounded-none hover:bg-muted/50">
       <ItemContent>
         <ItemTitle>{item.name}</ItemTitle>
       </ItemContent>
 
       <ItemActions>
-        <Badge variant="outline" className="text-muted-foreground tabular-nums">
+        <Badge variant="outline" className="tabular-nums">
           {linkedLabel}
         </Badge>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground hover:text-foreground"
-          onClick={handleStartEdit}
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={handleStartEdit}>
           <Pencil aria-hidden="true" />
           <span>Rename</span>
         </Button>
@@ -116,14 +109,13 @@ export default function CategoryRow({
               <span className="inline-flex">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="destructive"
                   size="icon-sm"
                   disabled={isLinked}
                   aria-label={`Delete ${item.name}`}
                   onClick={() => {
                     onRequestDelete(item)
                   }}
-                  className="text-destructive hover:text-destructive disabled:text-muted-foreground/50"
                 >
                   <Trash2 aria-hidden="true" />
                 </Button>
