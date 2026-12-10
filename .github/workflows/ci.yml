@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Format, Typecheck, Test, Build
+    name: Format, Typecheck, Test, Build, E2E
     runs-on: ubuntu-latest
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
@@ -35,9 +35,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared contracts
-        run: pnpm --filter contracts build
-
       - name: Check formatting
         run: pnpm format:check
 
@@ -49,3 +46,17 @@ jobs:
 
       - name: Build all apps and packages
         run: pnpm build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run browser E2E and WCAG accessibility tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
