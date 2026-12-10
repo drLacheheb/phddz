@@ -11,7 +11,7 @@ const LOGIN_RATE_LIMIT_MAX = 5
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
-    provider: 'sqlite',
+    provider: 'pg',
     schema: {
       user: users,
       session: sessions,

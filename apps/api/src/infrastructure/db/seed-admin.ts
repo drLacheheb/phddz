@@ -4,7 +4,7 @@ import process from 'node:process'
 import { hashPassword } from 'better-auth/crypto'
 import { eq } from 'drizzle-orm'
 
-import { accounts, db, users } from './index'
+import { accounts, closeDatabase, db, users } from './index'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -60,7 +60,15 @@ async function seedAdmin(): Promise<void> {
   console.info(`Provisioned admin account for ${email}`)
 }
 
-seedAdmin().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : 'Failed to provision admin account')
-  process.exitCode = 1
-})
+async function main(): Promise<void> {
+  try {
+    await seedAdmin()
+  } catch (error: unknown) {
+    console.error(error instanceof Error ? error.message : 'Failed to provision admin account')
+    process.exitCode = 1
+  } finally {
+    await closeDatabase()
+  }
+}
+
+void main()

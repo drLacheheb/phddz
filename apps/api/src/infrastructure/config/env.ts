@@ -10,7 +10,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:5174',
   'http://localhost:4321'
 ]
-const DEFAULT_DATABASE_URL = 'file:../../data/phddz.db'
+const DEFAULT_DATABASE_URL = '../../data/pglite'
 const DEFAULT_AUTH_SECRET = 'development_secret_only_change_in_production_key_1234'
 const DEFAULT_AUTH_URL = 'http://localhost:5173'
 

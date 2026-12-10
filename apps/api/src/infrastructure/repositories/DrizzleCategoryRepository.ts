@@ -9,9 +9,24 @@ import type {
 import { DomainError } from '../../domain/errors/DomainError'
 import { db, examPaperMaterials, examPapers, materials, specialties, universities } from '../db'
 
+function extractErrorCode(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null || !('code' in value)) {
+    return undefined
+  }
+  return typeof value.code === 'string' ? value.code : undefined
+}
+
 function isUniqueConstraintError(error: unknown): boolean {
+  const directCode = extractErrorCode(error)
+  const causeCode =
+    typeof error === 'object' && error !== null && 'cause' in error
+      ? extractErrorCode(error.cause)
+      : undefined
+  if (directCode === '23505' || causeCode === '23505') {
+    return true
+  }
   const message = error instanceof Error ? error.message : String(error)
-  return message.includes('UNIQUE constraint failed') || message.includes('SQLITE_CONSTRAINT')
+  return message.includes('duplicate key value violates unique constraint')
 }
 
 interface RawCategoryRow {

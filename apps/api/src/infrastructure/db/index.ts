@@ -1,32 +1,52 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
-import { createClient } from '@libsql/client'
-import { drizzle } from 'drizzle-orm/libsql'
+import { PGlite } from '@electric-sql/pglite'
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
+import { drizzle as drizzlePglite } from 'drizzle-orm/pglite'
+import { drizzle as drizzlePostgres } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
 
 import { env } from '../config/env'
 import { schema } from './schema'
 
-function ensureLocalSqliteDir(databaseUrl: string): void {
-  if (!databaseUrl.startsWith('file:')) {
-    return
-  }
-  const filePath = databaseUrl.slice('file:'.length)
-  if (filePath === ':memory:' || filePath.length === 0) {
-    return
-  }
-  mkdirSync(path.dirname(path.resolve(filePath)), { recursive: true })
+export type AppDatabase = PgDatabase<PgQueryResultHKT, typeof schema>
+
+function isPostgresUrl(databaseUrl: string): boolean {
+  return databaseUrl.startsWith('postgres://') || databaseUrl.startsWith('postgresql://')
 }
 
-ensureLocalSqliteDir(env.databaseUrl)
+function resolvePgliteDataDir(databaseUrl: string): string {
+  const raw = databaseUrl.startsWith('file:') ? databaseUrl.slice('file:'.length) : databaseUrl
+  if (raw === ':memory:' || raw === 'memory://' || raw.length === 0) {
+    return 'memory://'
+  }
+  const resolved = path.resolve(raw)
+  mkdirSync(path.dirname(resolved), { recursive: true })
+  return resolved
+}
 
-const client = createClient({
-  url: env.databaseUrl
-})
+function createDatabaseConnection(databaseUrl: string): {
+  db: AppDatabase
+  close: () => Promise<void>
+} {
+  if (isPostgresUrl(databaseUrl)) {
+    const sqlClient = postgres(databaseUrl)
+    return {
+      db: drizzlePostgres(sqlClient, { schema }),
+      close: () => sqlClient.end()
+    }
+  }
 
-client.execute('PRAGMA foreign_keys = ON').catch((error: unknown) => {
-  console.error('Failed to enable SQLite foreign keys:', error)
-})
+  const pgliteClient = new PGlite(resolvePgliteDataDir(databaseUrl))
+  return {
+    db: drizzlePglite(pgliteClient, { schema }),
+    close: () => pgliteClient.close()
+  }
+}
 
-export const db = drizzle(client, { schema })
+const connection = createDatabaseConnection(env.databaseUrl)
+
+export const db: AppDatabase = connection.db
+export const closeDatabase = connection.close
 export * from './schema'

@@ -1,4 +1,25 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: phddz-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-phddz}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-phddz}
+      - POSTGRES_DB=${POSTGRES_DB:-phddz}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-phddz} -d ${POSTGRES_DB:-phddz}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
   api:
     build:
       context: .
@@ -9,7 +30,7 @@ services:
       - '4000:4000'
     environment:
       - PORT=${PORT:-4000}
-      - DATABASE_URL=file:/app/data/phddz.db
+      - DATABASE_URL=${DATABASE_URL:-postgres://phddz:phddz@postgres:5432/phddz}
       - STORAGE_ROOT=/app/storage
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
       - BETTER_AUTH_URL=${BETTER_AUTH_URL}
@@ -17,6 +38,9 @@ services:
     volumes:
       - ./data:/app/data
       - ./storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
     logging:
       driver: 'json-file'
       options:
@@ -60,3 +84,6 @@ services:
       options:
         max-size: '10m'
         max-file: '3'
+
+volumes:
+  postgres_data:

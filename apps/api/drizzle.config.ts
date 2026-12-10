@@ -14,20 +14,23 @@ for (const candidate of [
   }
 }
 
-const databaseUrl = process.env.DATABASE_URL ?? 'file:../../data/phddz.db'
+const databaseUrl = process.env.DATABASE_URL ?? '../../data/pglite'
+const isPostgresUrl =
+  databaseUrl.startsWith('postgres://') || databaseUrl.startsWith('postgresql://')
 
-if (databaseUrl.startsWith('file:')) {
-  const filePath = databaseUrl.slice('file:'.length)
-  if (filePath.length > 0 && filePath !== ':memory:') {
-    mkdirSync(path.dirname(path.resolve(filePath)), { recursive: true })
-  }
+let resolvedUrl = databaseUrl
+if (!isPostgresUrl) {
+  const rawPath = databaseUrl.startsWith('file:') ? databaseUrl.slice('file:'.length) : databaseUrl
+  resolvedUrl = path.resolve(rawPath)
+  mkdirSync(path.dirname(resolvedUrl), { recursive: true })
 }
 
 export default defineConfig({
   schema: './src/infrastructure/db/schema.ts',
   out: './src/infrastructure/db/migrations',
-  dialect: 'sqlite',
+  dialect: 'postgresql',
+  ...(isPostgresUrl ? {} : { driver: 'pglite' as const }),
   dbCredentials: {
-    url: databaseUrl
+    url: resolvedUrl
   }
 })
