@@ -1,6 +1,7 @@
 import type { CategoryItemDto, CategoryKind } from 'contracts'
 import { Plus } from 'lucide-react'
 import { type KeyboardEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Button,
   Combobox,
@@ -53,6 +54,8 @@ function QuickCreateOption({
   showEnterHint: boolean
   onCreate: () => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <ComboboxSeparator className="my-0" />
@@ -69,8 +72,8 @@ function QuickCreateOption({
           className="w-full justify-start font-normal"
         >
           {isPending ? <Spinner className="size-3.5" /> : <Plus aria-hidden="true" />}
-          <span className="truncate">Add "{candidate}"</span>
-          {showEnterHint && <Kbd className="ml-auto">Enter</Kbd>}
+          <span className="truncate">{t('exams.form.addCandidate', { name: candidate })}</span>
+          {showEnterHint && <Kbd className="ms-auto">{t('common.enterKey')}</Kbd>}
         </Button>
       </div>
     </>
@@ -94,6 +97,7 @@ export function CategorySingleCombobox({
   valueId: string
   onSelect: (nextId: string) => void
 }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [typedText, setTypedText] = useState('')
   const [hasHighlighted, setHasHighlighted] = useState(false)
@@ -110,11 +114,11 @@ export function CategorySingleCombobox({
       onSelect(created.id)
       setTypedText(created.name)
       setOpen(false)
-      toast.add({ type: 'success', title: `Added "${created.name}"` })
+      toast.add({ type: 'success', title: t('categories.addedToast', { name: created.name }) })
     } catch (error: unknown) {
       toast.add({
         type: 'error',
-        title: error instanceof Error ? error.message : 'Unable to add item.'
+        title: error instanceof Error ? error.message : t('categories.unableToAdd')
       })
     }
   }
@@ -158,7 +162,7 @@ export function CategorySingleCombobox({
           className="w-full"
         />
         <ComboboxContent>
-          {!canCreate && <ComboboxEmpty>No matches yet. Type a name to add one.</ComboboxEmpty>}
+          {!canCreate && <ComboboxEmpty>{t('exams.form.noMatchesAdd')}</ComboboxEmpty>}
           <ComboboxList>
             {(item: ComboboxOption) => (
               <ComboboxItem key={item.value} value={item}>
@@ -191,6 +195,7 @@ export function MaterialsMultiCombobox({
   selectedIds: string[]
   onChange: (nextIds: string[]) => void
 }) {
+  const { t } = useTranslation()
   const anchorRef = useComboboxAnchor()
   const [query, setQuery] = useState('')
   const [hasHighlighted, setHasHighlighted] = useState(false)
@@ -207,11 +212,11 @@ export function MaterialsMultiCombobox({
       const created = await createMutation.mutateAsync({ kind: 'materials', name: candidate })
       onChange([...selectedIds, created.id])
       setQuery('')
-      toast.add({ type: 'success', title: `Added "${created.name}"` })
+      toast.add({ type: 'success', title: t('categories.addedToast', { name: created.name }) })
     } catch (error: unknown) {
       toast.add({
         type: 'error',
-        title: error instanceof Error ? error.message : 'Unable to add material.'
+        title: error instanceof Error ? error.message : t('exams.form.unableToAddMaterial')
       })
     }
   }
@@ -226,7 +231,7 @@ export function MaterialsMultiCombobox({
 
   return (
     <Field>
-      <FieldLabel htmlFor="exam-materials">Materials</FieldLabel>
+      <FieldLabel htmlFor="exam-materials">{t('exams.form.materials')}</FieldLabel>
       <Combobox
         multiple
         items={options}
@@ -254,14 +259,12 @@ export function MaterialsMultiCombobox({
           </ComboboxValue>
           <ComboboxChipsInput
             id="exam-materials"
-            placeholder="Type to search or add..."
+            placeholder={t('exams.form.materialsPlaceholder')}
             onKeyDown={handleKeyDown}
           />
         </ComboboxChips>
         <ComboboxContent anchor={anchorRef}>
-          {!canCreate && (
-            <ComboboxEmpty>No matching materials. Type a name to add one.</ComboboxEmpty>
-          )}
+          {!canCreate && <ComboboxEmpty>{t('exams.form.noMaterialsAdd')}</ComboboxEmpty>}
           <ComboboxList>
             {(item: ComboboxOption) => (
               <ComboboxItem key={item.value} value={item}>

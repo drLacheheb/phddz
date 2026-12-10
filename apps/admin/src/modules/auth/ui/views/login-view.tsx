@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { type SubmitEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Button,
   Card,
@@ -20,6 +21,7 @@ import { authClient } from '@/lib/auth-client'
 const HTTP_TOO_MANY_REQUESTS = 429
 
 export default function LoginView() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -35,15 +37,15 @@ export default function LoginView() {
       const result = await authClient.signIn.email({ email, password })
       if (result.error) {
         if (result.error.status === HTTP_TOO_MANY_REQUESTS) {
-          setError('Too many login attempts. Please wait a minute and try again.')
+          setError(t('auth.tooManyAttempts'))
           return
         }
-        setError('Invalid credentials.')
+        setError(t('auth.invalidCredentials'))
         return
       }
       await navigate({ to: '/exams', replace: true })
     } catch {
-      setError('Unable to sign in right now.')
+      setError(t('auth.unableToSignIn'))
     } finally {
       setSubmitting(false)
     }
@@ -54,21 +56,22 @@ export default function LoginView() {
       <Card className="w-full max-w-[380px]">
         <CardHeader className="items-center text-center gap-2">
           <Logo className="size-7" />
-          <CardTitle>PhDDZ</CardTitle>
-          <CardDescription>Private Admin Workspace</CardDescription>
+          <CardTitle>{t('common.brand')}</CardTitle>
+          <CardDescription>{t('auth.workspaceSubtitle')}</CardDescription>
         </CardHeader>
 
         <CardContent>
           <form onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <FieldLabel htmlFor="email">{t('auth.email')}</FieldLabel>
                 <Input
                   id="email"
                   type="email"
+                  dir="ltr"
                   required
                   autoComplete="email"
-                  placeholder="admin@phddz.org"
+                  placeholder={t('auth.emailPlaceholder')}
                   value={email}
                   onChange={(event) => {
                     setEmail(event.target.value)
@@ -77,10 +80,11 @@ export default function LoginView() {
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <FieldLabel htmlFor="password">{t('auth.password')}</FieldLabel>
                 <Input
                   id="password"
                   type="password"
+                  dir="ltr"
                   required
                   autoComplete="current-password"
                   value={password}
@@ -93,7 +97,7 @@ export default function LoginView() {
               {error && <FieldError>{error}</FieldError>}
 
               <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                {submitting ? 'Signing in...' : 'Sign In'}
+                {submitting ? t('auth.signingIn') : t('auth.signIn')}
               </Button>
             </FieldGroup>
           </form>

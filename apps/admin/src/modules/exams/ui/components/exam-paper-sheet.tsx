@@ -1,6 +1,9 @@
 import type { CategoryCatalogDto, ExamPaperDto } from 'contracts'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, toast } from 'ui'
+
+import { useLocale } from '@/lib/i18n/use-locale'
 
 import { usePublishExamPaper, useUpdateExamPaper } from '../../hooks/use-exams'
 import {
@@ -26,6 +29,7 @@ function ExamPaperFormBody({
   catalog: CategoryCatalogDto | undefined
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const mode = editingExam ? 'edit' : 'create'
   const [form, setForm] = useState<ExamFormState>(() => buildInitialExamForm(editingExam))
   const [error, setError] = useState<string | null>(null)
@@ -53,13 +57,19 @@ function ExamPaperFormBody({
           id: editingExam.id,
           payload: validated.payload
         })
-        toast.add({ type: 'success', title: `Updated ${updated.downloadFilename}` })
+        toast.add({
+          type: 'success',
+          title: t('exams.sheet.updatedToast', { filename: updated.downloadFilename })
+        })
         onClose()
         return
       }
 
       const created = await publishMutation.mutateAsync(validated.payload)
-      toast.add({ type: 'success', title: `Published ${created.downloadFilename}` })
+      toast.add({
+        type: 'success',
+        title: t('exams.sheet.publishedToast', { filename: created.downloadFilename })
+      })
       if (addAnother) {
         setForm((current) => ({
           ...current,
@@ -72,7 +82,7 @@ function ExamPaperFormBody({
       onClose()
     } catch (submissionError: unknown) {
       setError(
-        submissionError instanceof Error ? submissionError.message : 'Unable to save exam paper.'
+        submissionError instanceof Error ? submissionError.message : t('exams.sheet.unableToSave')
       )
     }
   }
@@ -98,11 +108,11 @@ function ExamPaperFormBody({
               void submitExam(true)
             }}
           >
-            Publish &amp; Add Another
+            {t('exams.sheet.publishAndAddAnother')}
           </Button>
         ) : (
           <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
         )}
 
@@ -113,7 +123,7 @@ function ExamPaperFormBody({
             void submitExam(false)
           }}
         >
-          {mode === 'create' ? 'Publish Exam' : 'Save Changes'}
+          {mode === 'create' ? t('exams.publishExam') : t('exams.sheet.saveChanges')}
         </Button>
       </SheetFooter>
     </>
@@ -126,6 +136,8 @@ export default function ExamPaperSheet({
   catalog,
   onClose
 }: ExamPaperSheetProps) {
+  const { t } = useTranslation()
+  const { isRtl } = useLocale()
   const formKey = editingExam ? `edit-${editingExam.id}` : `create-${String(open)}`
 
   return (
@@ -137,9 +149,11 @@ export default function ExamPaperSheet({
         }
       }}
     >
-      <SheetContent side="right" className="w-full sm:max-w-[480px] p-0">
+      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-[480px] p-0">
         <SheetHeader className="px-6 py-4 border-b">
-          <SheetTitle>{editingExam ? 'Edit Exam Paper' : 'Publish Exam Paper'}</SheetTitle>
+          <SheetTitle>
+            {editingExam ? t('exams.sheet.editTitle') : t('exams.sheet.publishTitle')}
+          </SheetTitle>
         </SheetHeader>
 
         {open && (

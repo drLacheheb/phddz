@@ -1,6 +1,7 @@
 import type { CategoryItemDto } from 'contracts'
 import { Check, Pencil, Trash2, X } from 'lucide-react'
 import { type SubmitEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Badge,
   Button,
@@ -27,6 +28,7 @@ export default function CategoryRow({
   onRename,
   onRequestDelete
 }: CategoryRowProps) {
+  const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [draftName, setDraftName] = useState(item.name)
 
@@ -52,10 +54,7 @@ export default function CategoryRow({
   }
 
   const isLinked = item.linkedPapersCount > 0
-  const linkedLabel =
-    item.linkedPapersCount === 1
-      ? '1 linked paper'
-      : `${String(item.linkedPapersCount)} linked papers`
+  const linkedLabel = t('categories.linkedPaper', { count: item.linkedPapersCount })
 
   if (editing) {
     return (
@@ -66,19 +65,19 @@ export default function CategoryRow({
             onChange={(event) => {
               setDraftName(event.target.value)
             }}
-            aria-label={`Rename ${item.name}`}
+            aria-label={t('categories.renameAria', { name: item.name })}
             autoFocus
           />
           <Button type="submit" size="sm" disabled={isSaving}>
             <Check aria-hidden="true" />
-            <span>Save</span>
+            <span>{t('common.save')}</span>
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             onClick={handleCancel}
-            aria-label="Cancel rename"
+            aria-label={t('categories.cancelRename')}
           >
             <X aria-hidden="true" />
           </Button>
@@ -100,7 +99,7 @@ export default function CategoryRow({
 
         <Button type="button" variant="ghost" size="sm" onClick={handleStartEdit}>
           <Pencil aria-hidden="true" />
-          <span>Rename</span>
+          <span>{t('categories.rename')}</span>
         </Button>
 
         <Tooltip>
@@ -112,7 +111,7 @@ export default function CategoryRow({
                   variant="destructive"
                   size="icon-sm"
                   disabled={isLinked}
-                  aria-label={`Delete ${item.name}`}
+                  aria-label={t('categories.deleteAria', { name: item.name })}
                   onClick={() => {
                     onRequestDelete(item)
                   }}
@@ -123,7 +122,9 @@ export default function CategoryRow({
             }
           />
           <TooltipContent>
-            {isLinked ? 'Cannot delete while linked to published papers' : `Delete ${item.name}`}
+            {isLinked
+              ? t('categories.cannotDeleteLinked')
+              : t('categories.deleteAria', { name: item.name })}
           </TooltipContent>
         </Tooltip>
       </ItemActions>

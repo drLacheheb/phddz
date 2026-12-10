@@ -1,6 +1,7 @@
 import type { CategoryItemDto } from 'contracts'
 import { ChevronDown, RotateCcw, Search } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Button,
   Command,
@@ -43,8 +44,16 @@ function UniversityFilterCombobox({
   universities: CategoryItemDto[]
   onSelect: (nextValue: string) => void
 }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const activeLabel = universities.find((item) => item.id === value)?.name ?? 'University'
+  const activeLabel =
+    universities.find((item) => item.id === value)?.name ?? t('exams.filterUniversity')
+  const triggerAriaLabel = value
+    ? t('exams.filterSelectedAria', {
+        label: t('exams.filterUniversityAria'),
+        value: activeLabel
+      })
+    : t('exams.filterUniversityAria')
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -54,7 +63,7 @@ function UniversityFilterCombobox({
             type="button"
             variant="outline"
             role="combobox"
-            aria-label={value ? `Filter by university: ${activeLabel}` : 'Filter by university'}
+            aria-label={triggerAriaLabel}
             aria-expanded={open}
             className="font-normal justify-between gap-1.5"
           />
@@ -65,19 +74,19 @@ function UniversityFilterCombobox({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-60 p-0">
         <Command>
-          <CommandInput placeholder="Search university..." />
+          <CommandInput placeholder={t('exams.searchUniversityPlaceholder')} />
           <CommandList>
-            <CommandEmpty>No university found.</CommandEmpty>
+            <CommandEmpty>{t('exams.noUniversityFound')}</CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value="All Universities"
+                value={t('exams.allUniversities')}
                 data-checked={value === ''}
                 onSelect={() => {
                   onSelect('')
                   setOpen(false)
                 }}
               >
-                All Universities
+                {t('exams.allUniversities')}
               </CommandItem>
               {universities.map((university) => (
                 <CommandItem
@@ -115,6 +124,7 @@ function FilterDropdown({
   options: FilterDropdownOption[]
   onSelect: (nextValue: string) => void
 }) {
+  const { t } = useTranslation()
   const activeLabel = options.find((option) => option.value === value)?.label ?? placeholder
 
   return (
@@ -125,7 +135,11 @@ function FilterDropdown({
       }}
     >
       <SelectTrigger
-        aria-label={value ? `${ariaLabel}: ${activeLabel}` : ariaLabel}
+        aria-label={
+          value
+            ? t('exams.filterSelectedAria', { label: ariaLabel, value: activeLabel })
+            : ariaLabel
+        }
         className="tabular-nums"
       >
         <SelectValue>{activeLabel}</SelectValue>
@@ -150,11 +164,6 @@ interface ExamFiltersBarProps {
   onReset: () => void
 }
 
-const COEFF_OPTIONS: FilterDropdownOption[] = [
-  { value: '1', label: 'Coeff 1' },
-  { value: '3', label: 'Coeff 3' }
-]
-
 export default function ExamFiltersBar({
   filters,
   universities,
@@ -162,6 +171,7 @@ export default function ExamFiltersBar({
   onChange,
   onReset
 }: ExamFiltersBarProps) {
+  const { t } = useTranslation()
   const hasActiveFilter = [
     filters.query.trim(),
     filters.universityId,
@@ -170,6 +180,10 @@ export default function ExamFiltersBar({
   ].some((value) => value.length > 0)
 
   const yearOptions = years.map((year) => ({ value: String(year), label: String(year) }))
+  const coeffOptions: FilterDropdownOption[] = [
+    { value: '1', label: t('exams.coeff1') },
+    { value: '3', label: t('exams.coeff3') }
+  ]
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -179,12 +193,12 @@ export default function ExamFiltersBar({
         </InputGroupAddon>
         <InputGroupInput
           type="search"
-          aria-label="Filter exams"
+          aria-label={t('exams.filterAria')}
           value={filters.query}
           onChange={(event) => {
             onChange({ ...filters, query: event.target.value })
           }}
-          placeholder="Filter by specialty, university, or material..."
+          placeholder={t('exams.filterPlaceholder')}
         />
       </InputGroup>
 
@@ -198,9 +212,9 @@ export default function ExamFiltersBar({
 
       <FilterDropdown
         value={filters.year}
-        placeholder="Year"
-        ariaLabel="Filter by year"
-        allLabel="All Years"
+        placeholder={t('exams.filterYear')}
+        ariaLabel={t('exams.filterYearAria')}
+        allLabel={t('exams.allYears')}
         options={yearOptions}
         onSelect={(year) => {
           onChange({ ...filters, year })
@@ -209,10 +223,10 @@ export default function ExamFiltersBar({
 
       <FilterDropdown
         value={filters.coeff}
-        placeholder="Coeff"
-        ariaLabel="Filter by coefficient"
-        allLabel="All Coeffs"
-        options={COEFF_OPTIONS}
+        placeholder={t('exams.filterCoeff')}
+        ariaLabel={t('exams.filterCoeffAria')}
+        allLabel={t('exams.allCoeffs')}
+        options={coeffOptions}
         onSelect={(coeff) => {
           onChange({ ...filters, coeff })
         }}
@@ -221,7 +235,7 @@ export default function ExamFiltersBar({
       {hasActiveFilter && (
         <Button type="button" variant="ghost" onClick={onReset}>
           <RotateCcw aria-hidden="true" />
-          <span>Reset</span>
+          <span>{t('common.reset')}</span>
         </Button>
       )}
     </div>

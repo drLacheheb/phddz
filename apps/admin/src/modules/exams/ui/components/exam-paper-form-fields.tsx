@@ -6,6 +6,7 @@ import {
   getExamYearMax,
   isValidExamYear
 } from 'contracts'
+import { useTranslation } from 'react-i18next'
 import { Field, FieldError, FieldGroup, FieldLabel, Input, ToggleGroup, ToggleGroupItem } from 'ui'
 
 import {
@@ -25,16 +26,18 @@ function ExamCoreMetaRow({
   form: ExamFormState
   onUpdate: (patch: Partial<ExamFormState>) => void
 }) {
+  const { t } = useTranslation()
   const maxYear = getExamYearMax()
   const yearInvalid = form.year.length === 4 && !isValidExamYear(Number(form.year))
 
   return (
     <div className="grid grid-cols-[104px_1fr_104px] gap-3">
       <Field>
-        <FieldLabel htmlFor="exam-year">Year</FieldLabel>
+        <FieldLabel htmlFor="exam-year">{t('exams.form.year')}</FieldLabel>
         <Input
           id="exam-year"
           type="number"
+          dir="ltr"
           inputMode="numeric"
           min={EXAM_YEAR_MIN}
           max={maxYear}
@@ -55,7 +58,7 @@ function ExamCoreMetaRow({
       </Field>
 
       <Field>
-        <FieldLabel>Coeff</FieldLabel>
+        <FieldLabel>{t('exams.form.coeff')}</FieldLabel>
         <ToggleGroup
           variant="outline"
           spacing={0}
@@ -69,16 +72,16 @@ function ExamCoreMetaRow({
           className="w-full"
         >
           <ToggleGroupItem value="1" className="flex-1">
-            Coeff 1
+            {t('exams.coeff1')}
           </ToggleGroupItem>
           <ToggleGroupItem value="3" className="flex-1">
-            Coeff 3
+            {t('exams.coeff3')}
           </ToggleGroupItem>
         </ToggleGroup>
       </Field>
 
       <Field>
-        <FieldLabel>Lang</FieldLabel>
+        <FieldLabel>{t('exams.form.lang')}</FieldLabel>
         <ToggleGroup
           variant="outline"
           spacing={0}
@@ -138,6 +141,7 @@ export default function ExamPaperFormFields({
   error,
   onUpdate
 }: ExamPaperFormFieldsProps) {
+  const { t } = useTranslation()
   const universities = catalog?.universities ?? []
   const specialties = catalog?.specialties ?? []
   const materials = catalog?.materials ?? []
@@ -160,8 +164,8 @@ export default function ExamPaperFormFields({
         <CategorySingleCombobox
           id="exam-university"
           kind="universities"
-          label="University"
-          placeholder="Search or add university..."
+          label={t('exams.form.university')}
+          placeholder={t('exams.form.universityPlaceholder')}
           items={universities}
           valueId={form.universityId}
           onSelect={(universityId) => {
@@ -174,8 +178,8 @@ export default function ExamPaperFormFields({
         <CategorySingleCombobox
           id="exam-specialty"
           kind="specialties"
-          label="Specialty"
-          placeholder="Search or add specialty..."
+          label={t('exams.form.specialty')}
+          placeholder={t('exams.form.specialtyPlaceholder')}
           items={specialties}
           valueId={form.specialtyId}
           onSelect={(specialtyId) => {

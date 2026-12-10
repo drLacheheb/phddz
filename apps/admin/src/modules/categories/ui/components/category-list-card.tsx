@@ -1,6 +1,7 @@
 import type { CategoryItemDto } from 'contracts'
 import { AlertCircle, FolderTree } from 'lucide-react'
 import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Alert,
   AlertDescription,
@@ -38,11 +39,13 @@ export default function CategoryListCard({
   onRename,
   onRequestDelete
 }: CategoryListCardProps) {
+  const { t } = useTranslation()
+
   if (isLoading) {
     return (
       <div className="rounded-md border p-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <Spinner />
-        <span>Loading categories...</span>
+        <span>{t('categories.loading')}</span>
       </div>
     )
   }
@@ -51,8 +54,8 @@ export default function CategoryListCard({
     return (
       <Alert variant="destructive">
         <AlertCircle aria-hidden="true" />
-        <AlertTitle>Unable to load categories</AlertTitle>
-        <AlertDescription>Refresh the page to retry loading categories.</AlertDescription>
+        <AlertTitle>{t('categories.loadErrorTitle')}</AlertTitle>
+        <AlertDescription>{t('categories.loadErrorDescription')}</AlertDescription>
       </Alert>
     )
   }

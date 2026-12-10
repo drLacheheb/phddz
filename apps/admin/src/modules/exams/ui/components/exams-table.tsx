@@ -1,5 +1,6 @@
 import type { ExamPaperDto } from 'contracts'
 import { AlertCircle, Eye, FileText, Pencil, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   Alert,
   AlertDescription,
@@ -41,6 +42,7 @@ function ExamRowActions({
   onEdit: (exam: ExamPaperDto) => void
   onRequestDelete: (exam: ExamPaperDto) => void
 }) {
+  const { t } = useTranslation()
   const label = `${exam.specialtyName} C${String(exam.coeff)} ${exam.universityName} ${String(exam.year)}`
 
   return (
@@ -52,7 +54,7 @@ function ExamRowActions({
               variant="ghost"
               size="icon"
               nativeButton={false}
-              aria-label={`Preview ${label}`}
+              aria-label={t('exams.actions.previewAria', { label })}
               render={
                 <a href={`/api/admin/exams/${exam.id}/file`} target="_blank" rel="noreferrer" />
               }
@@ -61,7 +63,7 @@ function ExamRowActions({
             </Button>
           }
         />
-        <TooltipContent>Preview PDF</TooltipContent>
+        <TooltipContent>{t('exams.actions.previewPdf')}</TooltipContent>
       </Tooltip>
 
       <Tooltip>
@@ -71,7 +73,7 @@ function ExamRowActions({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Edit ${label}`}
+              aria-label={t('exams.actions.editAria', { label })}
               onClick={() => {
                 onEdit(exam)
               }}
@@ -80,7 +82,7 @@ function ExamRowActions({
             </Button>
           }
         />
-        <TooltipContent>Edit paper</TooltipContent>
+        <TooltipContent>{t('exams.actions.editPaper')}</TooltipContent>
       </Tooltip>
 
       <Tooltip>
@@ -90,7 +92,7 @@ function ExamRowActions({
               type="button"
               variant="destructive"
               size="icon"
-              aria-label={`Delete ${label}`}
+              aria-label={t('exams.actions.deleteAria', { label })}
               onClick={() => {
                 onRequestDelete(exam)
               }}
@@ -99,7 +101,7 @@ function ExamRowActions({
             </Button>
           }
         />
-        <TooltipContent>Delete paper</TooltipContent>
+        <TooltipContent>{t('exams.actions.deletePaper')}</TooltipContent>
       </Tooltip>
     </div>
   )
@@ -118,7 +120,7 @@ function ExamTableRow({
     <TableRow>
       <TableCell className="py-3 px-4 font-medium">{exam.specialtyName}</TableCell>
       <TableCell className="py-3 px-3">
-        <Badge variant="outline" className="tabular-nums">
+        <Badge variant="outline" className="tabular-nums" dir="ltr">
           C{String(exam.coeff)}
         </Badge>
       </TableCell>
@@ -136,7 +138,7 @@ function ExamTableRow({
           ))}
         </div>
       </TableCell>
-      <TableCell className="py-3 px-4 text-right">
+      <TableCell className="py-3 px-4 text-end">
         <ExamRowActions exam={exam} onEdit={onEdit} onRequestDelete={onRequestDelete} />
       </TableCell>
     </TableRow>
@@ -151,11 +153,13 @@ export default function ExamsTable({
   onEdit,
   onRequestDelete
 }: ExamsTableProps) {
+  const { t } = useTranslation()
+
   if (isLoading) {
     return (
       <div className="rounded-md border p-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <Spinner />
-        <span>Loading PhD exam papers...</span>
+        <span>{t('exams.loading')}</span>
       </div>
     )
   }
@@ -164,8 +168,8 @@ export default function ExamsTable({
     return (
       <Alert variant="destructive">
         <AlertCircle aria-hidden="true" />
-        <AlertTitle>Unable to load exam papers</AlertTitle>
-        <AlertDescription>Refresh the page to retry fetching the archive.</AlertDescription>
+        <AlertTitle>{t('exams.loadErrorTitle')}</AlertTitle>
+        <AlertDescription>{t('exams.loadErrorDescription')}</AlertDescription>
       </Alert>
     )
   }
@@ -178,12 +182,10 @@ export default function ExamsTable({
             <FileText aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>
-            {hasActiveFilters ? 'No matching exam papers' : 'No published PhD exams yet'}
+            {hasActiveFilters ? t('exams.emptyFilteredTitle') : t('exams.emptyTitle')}
           </EmptyTitle>
           <EmptyDescription>
-            {hasActiveFilters
-              ? 'Try clearing or adjusting your active filters.'
-              : 'Click "Publish Exam" to upload your first curated PhD exam PDF.'}
+            {hasActiveFilters ? t('exams.emptyFilteredDescription') : t('exams.emptyDescription')}
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -195,13 +197,13 @@ export default function ExamsTable({
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="px-4">Specialty</TableHead>
-            <TableHead className="px-3">Coeff</TableHead>
-            <TableHead className="px-3">University</TableHead>
-            <TableHead className="px-3">Year</TableHead>
-            <TableHead className="px-3">Lang</TableHead>
-            <TableHead className="px-3">Materials</TableHead>
-            <TableHead className="px-4 text-right">Actions</TableHead>
+            <TableHead className="px-4">{t('exams.columns.specialty')}</TableHead>
+            <TableHead className="px-3">{t('exams.columns.coeff')}</TableHead>
+            <TableHead className="px-3">{t('exams.columns.university')}</TableHead>
+            <TableHead className="px-3">{t('exams.columns.year')}</TableHead>
+            <TableHead className="px-3">{t('exams.columns.lang')}</TableHead>
+            <TableHead className="px-3">{t('exams.columns.materials')}</TableHead>
+            <TableHead className="px-4 text-end">{t('exams.columns.actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

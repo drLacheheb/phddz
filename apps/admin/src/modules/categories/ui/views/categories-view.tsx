@@ -1,6 +1,7 @@
 import type { CategoryItemDto, CategoryKind } from 'contracts'
 import { Plus } from 'lucide-react'
 import { type SubmitEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,23 +29,7 @@ import {
 } from '../../hooks/use-categories'
 import CategoryListCard from '../components/category-list-card'
 
-const TAB_CONFIG: Record<CategoryKind, { label: string; placeholder: string; singular: string }> = {
-  universities: {
-    label: 'Universities',
-    placeholder: 'Add university (e.g. USTHB)...',
-    singular: 'university'
-  },
-  materials: {
-    label: 'Materials',
-    placeholder: 'Add CS material (e.g. Algorithms & Complexity)...',
-    singular: 'material'
-  },
-  specialties: {
-    label: 'Specialties',
-    placeholder: 'Add PhD specialty (e.g. Artificial Intelligence)...',
-    singular: 'specialty'
-  }
-}
+const CATEGORY_KINDS: readonly CategoryKind[] = ['universities', 'materials', 'specialties']
 
 function DeleteCategoryDialog({
   item,
@@ -59,6 +44,8 @@ function DeleteCategoryDialog({
   onClose: () => void
   onConfirm: () => Promise<void>
 }) {
+  const { t } = useTranslation()
+
   return (
     <AlertDialog
       open={item !== null}
@@ -70,15 +57,17 @@ function DeleteCategoryDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {singularLabel}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t('categories.deleteDialogTitle', { singular: singularLabel })}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently removes "{item?.name}" from categories.
+            {t('categories.deleteDialogDescription', { name: item?.name ?? '' })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={isDeleting}>
-            Delete
+            {t('common.delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -101,6 +90,8 @@ function CategoryQuickAddForm({
   onChange: (nextValue: string) => void
   onSubmit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
 }) {
+  const { t } = useTranslation()
+
   return (
     <form onSubmit={onSubmit}>
       <Field>
@@ -114,7 +105,7 @@ function CategoryQuickAddForm({
           />
           <Button type="submit" disabled={isPending}>
             <Plus aria-hidden="true" />
-            <span>Add</span>
+            <span>{t('common.add')}</span>
           </Button>
         </div>
         {error && <FieldError>{error}</FieldError>}
@@ -124,6 +115,7 @@ function CategoryQuickAddForm({
 }
 
 export default function CategoriesView() {
+  const { t } = useTranslation()
   const [activeKind, setActiveKind] = useState<CategoryKind>('universities')
   const [newName, setNewName] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -135,33 +127,32 @@ export default function CategoriesView() {
   const deleteMutation = useDeleteCategoryItem()
 
   const activeItems = catalog ? catalog[activeKind] : []
-  const tabMeta = TAB_CONFIG[activeKind]
 
   async function handleAdd(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(null)
     const trimmed = newName.trim()
     if (trimmed.length === 0) {
-      setFormError('Enter a name first.')
+      setFormError(t('categories.enterNameFirst'))
       return
     }
     try {
       const created = await createMutation.mutateAsync({ kind: activeKind, name: trimmed })
       setNewName('')
-      toast.add({ type: 'success', title: `Added "${created.name}"` })
+      toast.add({ type: 'success', title: t('categories.addedToast', { name: created.name }) })
     } catch (error: unknown) {
-      setFormError(error instanceof Error ? error.message : 'Unable to add item.')
+      setFormError(error instanceof Error ? error.message : t('categories.unableToAdd'))
     }
   }
 
   async function handleRename(id: string, nextName: string) {
     try {
       const updated = await renameMutation.mutateAsync({ kind: activeKind, id, name: nextName })
-      toast.add({ type: 'success', title: `Renamed to "${updated.name}"` })
+      toast.add({ type: 'success', title: t('categories.renamedToast', { name: updated.name }) })
     } catch (error: unknown) {
       toast.add({
         type: 'error',
-        title: error instanceof Error ? error.message : 'Unable to rename item.'
+        title: error instanceof Error ? error.message : t('categories.unableToRename')
       })
     }
   }
@@ -172,12 +163,15 @@ export default function CategoriesView() {
     }
     try {
       await deleteMutation.mutateAsync({ kind: activeKind, id: pendingDelete.id })
-      toast.add({ type: 'success', title: `Deleted "${pendingDelete.name}"` })
+      toast.add({
+        type: 'success',
+        title: t('categories.deletedToast', { name: pendingDelete.name })
+      })
       setPendingDelete(null)
     } catch (error: unknown) {
       toast.add({
         type: 'error',
-        title: error instanceof Error ? error.message : 'Unable to delete item.'
+        title: error instanceof Error ? error.message : t('categories.unableToDelete')
       })
     }
   }
@@ -185,10 +179,8 @@ export default function CategoriesView() {
   return (
     <div className="px-6 md:px-8 py-6 max-w-[880px] w-full flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Categories</h1>
-        <p className="text-xs text-muted-foreground">
-          Algerian universities, CS materials, and PhD specialties.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight">{t('categories.title')}</h1>
+        <p className="text-xs text-muted-foreground">{t('categories.subtitle')}</p>
       </header>
 
       <Tabs
@@ -200,9 +192,9 @@ export default function CategoriesView() {
         }}
       >
         <TabsList>
-          {(['universities', 'materials', 'specialties'] as const).map((kind) => (
+          {CATEGORY_KINDS.map((kind) => (
             <TabsTrigger key={kind} value={kind} className="px-3">
-              <span>{TAB_CONFIG[kind].label}</span>
+              <span>{t(`categories.kinds.${kind}.label`)}</span>
               <span className="text-muted-foreground tabular-nums">
                 ({catalog ? catalog[kind].length : 0})
               </span>
@@ -213,7 +205,7 @@ export default function CategoriesView() {
 
       <CategoryQuickAddForm
         value={newName}
-        placeholder={tabMeta.placeholder}
+        placeholder={t(`categories.kinds.${activeKind}.placeholder`)}
         error={formError}
         isPending={createMutation.isPending}
         onChange={(nextValue) => {
@@ -228,15 +220,15 @@ export default function CategoriesView() {
         isLoading={isLoading}
         isError={isError}
         isSaving={renameMutation.isPending}
-        emptyTitle={`No ${tabMeta.label.toLowerCase()} yet`}
-        emptyDescription={`Add your first ${tabMeta.singular} above.`}
+        emptyTitle={t(`categories.kinds.${activeKind}.emptyTitle`)}
+        emptyDescription={t(`categories.kinds.${activeKind}.emptyDescription`)}
         onRename={handleRename}
         onRequestDelete={setPendingDelete}
       />
 
       <DeleteCategoryDialog
         item={pendingDelete}
-        singularLabel={tabMeta.singular}
+        singularLabel={t(`categories.kinds.${activeKind}.singular`)}
         isDeleting={deleteMutation.isPending}
         onClose={() => {
           setPendingDelete(null)

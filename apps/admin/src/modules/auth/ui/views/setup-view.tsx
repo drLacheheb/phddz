@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { SETUP_PASSWORD_MIN_LENGTH } from 'contracts'
 import { type SubmitEvent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Button,
   Card,
@@ -44,16 +45,18 @@ function SetupFormFields({
   submitting: boolean
   onUpdateField: (patch: Partial<SetupFormValues>) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <FieldGroup>
       <Field>
-        <FieldLabel htmlFor="setup-name">Name</FieldLabel>
+        <FieldLabel htmlFor="setup-name">{t('auth.name')}</FieldLabel>
         <Input
           id="setup-name"
           type="text"
           required
           autoComplete="name"
-          placeholder="PhDDZ Admin"
+          placeholder={t('auth.namePlaceholder')}
           value={values.name}
           onChange={(event) => {
             onUpdateField({ name: event.target.value })
@@ -62,13 +65,14 @@ function SetupFormFields({
       </Field>
 
       <Field>
-        <FieldLabel htmlFor="setup-email">Email</FieldLabel>
+        <FieldLabel htmlFor="setup-email">{t('auth.email')}</FieldLabel>
         <Input
           id="setup-email"
           type="email"
+          dir="ltr"
           required
           autoComplete="email"
-          placeholder="admin@phddz.org"
+          placeholder={t('auth.emailPlaceholder')}
           value={values.email}
           onChange={(event) => {
             onUpdateField({ email: event.target.value })
@@ -77,10 +81,11 @@ function SetupFormFields({
       </Field>
 
       <Field>
-        <FieldLabel htmlFor="setup-password">Password</FieldLabel>
+        <FieldLabel htmlFor="setup-password">{t('auth.password')}</FieldLabel>
         <Input
           id="setup-password"
           type="password"
+          dir="ltr"
           required
           minLength={SETUP_PASSWORD_MIN_LENGTH}
           autoComplete="new-password"
@@ -90,15 +95,16 @@ function SetupFormFields({
           }}
         />
         <FieldDescription>
-          At least {String(SETUP_PASSWORD_MIN_LENGTH)} characters.
+          {t('auth.passwordHint', { count: SETUP_PASSWORD_MIN_LENGTH })}
         </FieldDescription>
       </Field>
 
       <Field>
-        <FieldLabel htmlFor="setup-confirm-password">Confirm Password</FieldLabel>
+        <FieldLabel htmlFor="setup-confirm-password">{t('auth.confirmPassword')}</FieldLabel>
         <Input
           id="setup-confirm-password"
           type="password"
+          dir="ltr"
           required
           minLength={SETUP_PASSWORD_MIN_LENGTH}
           autoComplete="new-password"
@@ -112,13 +118,14 @@ function SetupFormFields({
       {error && <FieldError>{error}</FieldError>}
 
       <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-        {submitting ? 'Creating account...' : 'Create Admin Account'}
+        {submitting ? t('auth.creatingAccount') : t('auth.createAdminAccount')}
       </Button>
     </FieldGroup>
   )
 }
 
 export default function SetupView() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [values, setValues] = useState<SetupFormValues>(INITIAL_VALUES)
   const [error, setError] = useState<string | null>(null)
@@ -148,19 +155,15 @@ export default function SetupView() {
       })
 
       if (signIn.error) {
-        toast.add({ type: 'info', title: 'Admin account created. Sign in to continue.' })
+        toast.add({ type: 'info', title: t('auth.setupCreatedSignIn') })
         await navigate({ to: '/login', replace: true })
         return
       }
 
-      toast.add({ type: 'success', title: 'Admin account created' })
+      toast.add({ type: 'success', title: t('auth.setupCreated') })
       await navigate({ to: '/exams', replace: true })
     } catch (submissionError: unknown) {
-      setError(
-        submissionError instanceof Error
-          ? submissionError.message
-          : 'Unable to complete initial setup.'
-      )
+      setError(submissionError instanceof Error ? submissionError.message : t('auth.setupFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -171,11 +174,8 @@ export default function SetupView() {
       <Card className="w-full max-w-[400px]">
         <CardHeader className="items-center text-center gap-2">
           <Logo className="size-7" />
-          <CardTitle>PhDDZ Setup</CardTitle>
-          <CardDescription>
-            Create the first administrator account. This page locks permanently once setup is
-            complete.
-          </CardDescription>
+          <CardTitle>{t('auth.setupTitle')}</CardTitle>
+          <CardDescription>{t('auth.setupDescription')}</CardDescription>
         </CardHeader>
 
         <CardContent>

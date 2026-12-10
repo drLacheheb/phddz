@@ -1,5 +1,6 @@
 import { FileText, Upload, X } from 'lucide-react'
 import { type ChangeEvent, type DragEvent, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Attachment,
   AttachmentAction,
@@ -34,6 +35,7 @@ export default function ExamPdfDropZone({
   derivedFilenamePreview,
   onSelectFile
 }: ExamPdfDropZoneProps) {
+  const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
 
@@ -52,14 +54,11 @@ export default function ExamPdfDropZone({
     }
   }
 
-  const promptLabel =
-    mode === 'edit'
-      ? 'Drop replacement PDF here or click to browse'
-      : 'Drop PDF here or click to upload'
+  const promptLabel = mode === 'edit' ? t('exams.form.dropToReplace') : t('exams.form.dropToUpload')
 
   return (
     <Field>
-      <FieldLabel>Exam PDF</FieldLabel>
+      <FieldLabel>{t('exams.form.examPdf')}</FieldLabel>
 
       <div
         onDragOver={(event) => {
@@ -102,14 +101,14 @@ export default function ExamPdfDropZone({
               <FileText aria-hidden="true" />
             </AttachmentMedia>
             <AttachmentContent>
-              <AttachmentTitle>{selectedFile.name}</AttachmentTitle>
+              <AttachmentTitle dir="ltr">{selectedFile.name}</AttachmentTitle>
               <AttachmentDescription className="tabular-nums">
                 {formatFileSize(selectedFile.size)}
               </AttachmentDescription>
             </AttachmentContent>
             <AttachmentActions>
               <AttachmentAction
-                aria-label="Remove attached PDF"
+                aria-label={t('exams.form.removeAttachedPdf')}
                 onClick={() => {
                   onSelectFile(null)
                 }}
@@ -126,10 +125,10 @@ export default function ExamPdfDropZone({
               <FileText aria-hidden="true" />
             </AttachmentMedia>
             <AttachmentContent>
-              <AttachmentTitle>{existingFilename}</AttachmentTitle>
+              <AttachmentTitle dir="ltr">{existingFilename}</AttachmentTitle>
               {existingFileSizeBytes !== undefined && (
                 <AttachmentDescription className="tabular-nums">
-                  Current file · {formatFileSize(existingFileSizeBytes)}
+                  {t('exams.form.currentFile', { size: formatFileSize(existingFileSizeBytes) })}
                 </AttachmentDescription>
               )}
             </AttachmentContent>
@@ -139,8 +138,10 @@ export default function ExamPdfDropZone({
 
       {derivedFilenamePreview && (
         <FieldDescription className="truncate">
-          Public download:{' '}
-          <span className="font-medium text-foreground">{derivedFilenamePreview}</span>
+          {t('exams.form.publicDownload')}{' '}
+          <span className="font-medium text-foreground" dir="ltr">
+            {derivedFilenamePreview}
+          </span>
         </FieldDescription>
       )}
     </Field>

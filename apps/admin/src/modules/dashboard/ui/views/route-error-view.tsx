@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { AlertCircle } from 'lucide-react'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from 'ui'
 
 interface RouteErrorViewProps {
@@ -9,6 +10,8 @@ interface RouteErrorViewProps {
 }
 
 export default function RouteErrorView({ error, reset }: RouteErrorViewProps) {
+  const { t } = useTranslation()
+
   useEffect(() => {
     console.error('Admin route error:', error)
   }, [error])
@@ -18,20 +21,18 @@ export default function RouteErrorView({ error, reset }: RouteErrorViewProps) {
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center gap-2">
           <AlertCircle className="size-6 text-destructive" aria-hidden="true" />
-          <CardTitle>Something went wrong</CardTitle>
+          <CardTitle>{t('errors.somethingWrong')}</CardTitle>
           <CardDescription>
-            {error instanceof Error
-              ? error.message
-              : 'An unexpected error occurred while loading this page.'}
+            {error instanceof Error ? error.message : t('errors.unexpectedError')}
           </CardDescription>
         </CardHeader>
         <CardContent />
         <CardFooter className="justify-center gap-2">
           <Button type="button" onClick={reset}>
-            Try Again
+            {t('errors.tryAgain')}
           </Button>
           <Button variant="outline" render={<Link to="/exams" />} nativeButton={false}>
-            Go to PhD Exams
+            {t('errors.goToExams')}
           </Button>
         </CardFooter>
       </Card>

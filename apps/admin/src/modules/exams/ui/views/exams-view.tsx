@@ -1,6 +1,7 @@
 import type { ExamPaperDto } from 'contracts'
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +34,8 @@ function DeleteExamDialog({
   onClose: () => void
   onConfirm: () => Promise<void>
 }) {
+  const { t } = useTranslation()
+
   return (
     <AlertDialog
       open={exam !== null}
@@ -44,16 +47,15 @@ function DeleteExamDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete exam paper?</AlertDialogTitle>
+          <AlertDialogTitle>{t('exams.deleteDialogTitle')}</AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently removes "{exam?.downloadFilename}" and deletes its stored PDF from
-            server storage.
+            {t('exams.deleteDialogDescription', { filename: exam?.downloadFilename ?? '' })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={isDeleting}>
-            Delete
+            {t('common.delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -62,6 +64,7 @@ function DeleteExamDialog({
 }
 
 export default function ExamsView() {
+  const { t } = useTranslation()
   const { displayFilters, apiFilters, hasActiveFilters, updateFilters, resetFilters } =
     useExamFilters()
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -78,7 +81,7 @@ export default function ExamsView() {
     return uniqueYears.sort((left, right) => right - left)
   }, [allExams])
 
-  const papersLabel = exams.length === 1 ? '1 paper' : `${String(exams.length)} papers`
+  const papersLabel = t('exams.paperCount', { count: exams.length })
 
   async function handleConfirmDelete() {
     if (!pendingDelete) {
@@ -86,12 +89,15 @@ export default function ExamsView() {
     }
     try {
       await deleteMutation.mutateAsync(pendingDelete.id)
-      toast.add({ type: 'success', title: `Deleted ${pendingDelete.downloadFilename}` })
+      toast.add({
+        type: 'success',
+        title: t('exams.deletedToast', { filename: pendingDelete.downloadFilename })
+      })
       setPendingDelete(null)
     } catch (error: unknown) {
       toast.add({
         type: 'error',
-        title: error instanceof Error ? error.message : 'Unable to delete exam paper.'
+        title: error instanceof Error ? error.message : t('exams.unableToDelete')
       })
     }
   }
@@ -100,7 +106,7 @@ export default function ExamsView() {
     <div className="px-6 md:px-8 py-6 flex flex-col gap-4">
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">PhD Exams</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t('exams.title')}</h1>
           <span className="text-xs text-muted-foreground tabular-nums">{papersLabel}</span>
         </div>
 
@@ -113,7 +119,7 @@ export default function ExamsView() {
           }}
         >
           <Plus aria-hidden="true" />
-          <span>Publish Exam</span>
+          <span>{t('exams.publishExam')}</span>
         </Button>
       </header>
 
