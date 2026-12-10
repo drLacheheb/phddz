@@ -102,18 +102,37 @@ function buildSqlConditions(filters: ExamPaperFilterInput): SQL[] {
   if (filters.coeff !== undefined) {
     conditions.push(eq(examPapers.coeff, filters.coeff))
   }
+  if (filters.language) {
+    conditions.push(eq(examPapers.language, filters.language))
+  }
   return conditions
+}
+
+function collectRequiredMaterialIds(filters: ExamPaperFilterInput): string[] {
+  const required = new Set<string>()
+  if (filters.materialId) {
+    required.add(filters.materialId)
+  }
+  for (const materialId of filters.materialIds ?? []) {
+    required.add(materialId)
+  }
+  return Array.from(required)
+}
+
+function matchesMaterials(record: StoredExamPaperRecord, requiredMaterialIds: string[]): boolean {
+  if (requiredMaterialIds.length === 0) {
+    return true
+  }
+  const recordMaterialIds = new Set(record.materials.map((material) => material.id))
+  return requiredMaterialIds.every((materialId) => recordMaterialIds.has(materialId))
 }
 
 function matchesSearchAndMaterial(
   record: StoredExamPaperRecord,
   filters: ExamPaperFilterInput
 ): boolean {
-  if (filters.materialId) {
-    const hasMaterial = record.materials.some((material) => material.id === filters.materialId)
-    if (!hasMaterial) {
-      return false
-    }
+  if (!matchesMaterials(record, collectRequiredMaterialIds(filters))) {
+    return false
   }
 
   const query = filters.query?.trim().toLowerCase()

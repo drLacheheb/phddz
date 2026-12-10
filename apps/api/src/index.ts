@@ -8,9 +8,11 @@ import {
   deleteCategoryItemUseCase,
   deleteExamPaperUseCase,
   getExamPaperFileUseCase,
+  getPublicExamPaperUseCase,
   getSetupStatusUseCase,
   listCategoriesUseCase,
   listExamPapersUseCase,
+  listPublicExamPapersUseCase,
   publishExamPaperUseCase,
   renameCategoryItemUseCase,
   updateExamPaperUseCase
@@ -21,6 +23,7 @@ import { createRequireAdminMiddleware } from './presentation/http/middlewares/re
 import { createAdminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
 import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
 import { healthRoutes } from './presentation/http/routes/health.routes'
+import { createPublicExamsRoutes } from './presentation/http/routes/public/exams.routes'
 import { createSetupRoutes } from './presentation/http/routes/setup.routes'
 
 const app = new Hono()
@@ -43,10 +46,17 @@ const adminExamsRoutes = createAdminExamsRoutes({
   getExamPaperFileUseCase
 })
 
+const publicExamsRoutes = createPublicExamsRoutes({
+  listPublicExamPapersUseCase,
+  getPublicExamPaperUseCase,
+  getExamPaperFileUseCase
+})
+
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))
 app.route('/api/health', healthRoutes)
 app.route('/api/setup', setupRoutes)
+app.route('/api/exams', publicExamsRoutes)
 
 app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)

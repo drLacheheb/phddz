@@ -13,7 +13,9 @@ export {
 } from './categories/RenameCategoryItemUseCase'
 export { DeleteExamPaperUseCase } from './exams/DeleteExamPaperUseCase'
 export { type ExamPaperFileResult, GetExamPaperFileUseCase } from './exams/GetExamPaperFileUseCase'
+export { GetPublicExamPaperUseCase } from './exams/GetPublicExamPaperUseCase'
 export { ListExamPapersUseCase } from './exams/ListExamPapersUseCase'
+export { ListPublicExamPapersUseCase } from './exams/ListPublicExamPapersUseCase'
 export {
   type PublishExamPaperCommand,
   PublishExamPaperUseCase

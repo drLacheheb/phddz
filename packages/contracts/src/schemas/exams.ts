@@ -75,11 +75,61 @@ export const examPaperFilterSchema = z.object({
   universityId: z.string().trim().optional(),
   specialtyId: z.string().trim().optional(),
   materialId: z.string().trim().optional(),
+  materialIds: z.array(z.string().trim().min(1)).optional(),
   year: examYearSchema.optional(),
-  coeff: z.coerce.number().pipe(examCoefficientSchema).optional()
+  coeff: z.coerce.number().pipe(examCoefficientSchema).optional(),
+  language: documentLanguageSchema.optional()
+})
+
+export const publicCategoryFacetSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  count: z.number().int().positive()
+})
+
+export const publicYearFacetSchema = z.object({
+  year: z.number().int(),
+  count: z.number().int().positive()
+})
+
+export const publicCoeffFacetSchema = z.object({
+  coeff: examCoefficientSchema,
+  count: z.number().int().positive()
+})
+
+export const publicLanguageFacetSchema = z.object({
+  language: documentLanguageSchema,
+  count: z.number().int().positive()
+})
+
+export const publicExamFacetsSchema = z.object({
+  totalPapers: z.number().int().nonnegative(),
+  universities: z.array(publicCategoryFacetSchema),
+  specialties: z.array(publicCategoryFacetSchema),
+  materials: z.array(publicCategoryFacetSchema),
+  years: z.array(publicYearFacetSchema),
+  coeffs: z.array(publicCoeffFacetSchema),
+  languages: z.array(publicLanguageFacetSchema)
+})
+
+export const publicExamListResponseSchema = z.object({
+  items: z.array(examPaperSchema),
+  facets: publicExamFacetsSchema
+})
+
+export const publicExamDetailResponseSchema = z.object({
+  exam: examPaperSchema,
+  companion: examPaperSchema.nullable()
 })
 
 export type ExamPaperMaterialDto = z.infer<typeof examPaperMaterialSchema>
 export type ExamPaperDto = z.infer<typeof examPaperSchema>
 export type ExamPaperMetadataInput = z.infer<typeof examPaperMetadataSchema>
 export type ExamPaperFilterInput = z.infer<typeof examPaperFilterSchema>
+export type PublicCategoryFacetDto = z.infer<typeof publicCategoryFacetSchema>
+export type PublicYearFacetDto = z.infer<typeof publicYearFacetSchema>
+export type PublicCoeffFacetDto = z.infer<typeof publicCoeffFacetSchema>
+export type PublicLanguageFacetDto = z.infer<typeof publicLanguageFacetSchema>
+export type PublicExamFacetsDto = z.infer<typeof publicExamFacetsSchema>
+export type PublicExamListResponseDto = z.infer<typeof publicExamListResponseSchema>
+export type PublicExamDetailResponseDto = z.infer<typeof publicExamDetailResponseSchema>

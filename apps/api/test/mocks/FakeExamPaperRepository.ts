@@ -92,21 +92,31 @@ export class FakeExamPaperRepository implements IExamPaperRepository {
     if (filters.year !== undefined && record.year !== filters.year) {
       return false
     }
-    return filters.coeff === undefined || record.coeff === filters.coeff
+    if (filters.coeff !== undefined && record.coeff !== filters.coeff) {
+      return false
+    }
+    return !filters.language || record.language === filters.language
+  }
+
+  private matchesMaterials(record: StoredExamPaperRecord, filters: ExamPaperFilterInput): boolean {
+    const required = new Set<string>(filters.materialIds ?? [])
+    if (filters.materialId) {
+      required.add(filters.materialId)
+    }
+    if (required.size === 0) {
+      return true
+    }
+    const owned = new Set(record.materials.map((material) => material.id))
+    return Array.from(required).every((materialId) => owned.has(materialId))
   }
 
   private matchesFilters(record: StoredExamPaperRecord, filters: ExamPaperFilterInput): boolean {
     if (!this.matchesExactFields(record, filters)) {
       return false
     }
-
-    if (
-      filters.materialId &&
-      !record.materials.some((material) => material.id === filters.materialId)
-    ) {
+    if (!this.matchesMaterials(record, filters)) {
       return false
     }
-
     return this.matchesSearchQuery(record, filters.query)
   }
 

@@ -4,9 +4,11 @@ import {
   DeleteCategoryItemUseCase,
   DeleteExamPaperUseCase,
   GetExamPaperFileUseCase,
+  GetPublicExamPaperUseCase,
   GetSetupStatusUseCase,
   ListCategoriesUseCase,
   ListExamPapersUseCase,
+  ListPublicExamPapersUseCase,
   PublishExamPaperUseCase,
   RenameCategoryItemUseCase,
   UpdateExamPaperUseCase
@@ -39,6 +41,8 @@ export const renameCategoryItemUseCase = new RenameCategoryItemUseCase(categoryR
 export const deleteCategoryItemUseCase = new DeleteCategoryItemUseCase(categoryRepository)
 
 export const listExamPapersUseCase = new ListExamPapersUseCase(examPaperRepository)
+export const listPublicExamPapersUseCase = new ListPublicExamPapersUseCase(examPaperRepository)
+export const getPublicExamPaperUseCase = new GetPublicExamPaperUseCase(examPaperRepository)
 export const publishExamPaperUseCase = new PublishExamPaperUseCase(
   examPaperRepository,
   categoryRepository,
