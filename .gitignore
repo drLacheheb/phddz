@@ -8,6 +8,8 @@ dist-ssr/
 .astro/
 coverage/
 playwright-report/
+lighthouse-report/
+.lighthouseci/
 test-results/
 blob-report/
 *.local

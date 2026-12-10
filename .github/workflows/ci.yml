@@ -50,8 +50,11 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Run browser E2E and WCAG accessibility tests
+      - name: Run browser E2E, WCAG, and SEO tests
         run: pnpm test:e2e
+
+      - name: Run Google Lighthouse SEO and accessibility audits
+        run: pnpm test:lighthouse
 
       - name: Upload Playwright report on failure
         if: failure()

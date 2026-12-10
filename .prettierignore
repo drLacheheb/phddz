@@ -5,6 +5,8 @@ node_modules/
 pnpm-lock.yaml
 coverage/
 playwright-report/
+lighthouse-report/
+.lighthouseci/
 test-results/
 blob-report/
 data/
