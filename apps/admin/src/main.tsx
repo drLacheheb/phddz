@@ -4,8 +4,10 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Toaster, TooltipProvider } from 'ui'
 
 import { queryClient } from './lib/query-client'
+import AdminDevtools from './modules/dashboard/ui/components/admin-devtools'
 import { routeTree } from './routeTree.gen'
 
 const router = createRouter({
@@ -32,7 +34,12 @@ if (!container) {
 createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <TooltipProvider>
+        <Toaster>
+          <RouterProvider router={router} />
+        </Toaster>
+      </TooltipProvider>
+      <AdminDevtools router={router} />
     </QueryClientProvider>
   </StrictMode>
 )
