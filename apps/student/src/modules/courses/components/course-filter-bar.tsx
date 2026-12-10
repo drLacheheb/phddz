@@ -1,0 +1,310 @@
+import {
+  COURSE_SHEET_CATEGORIES,
+  type CourseSheetCategory,
+  type DocumentLanguage,
+  type PublicAcademicYearFacetDto,
+  type PublicCoursePackFacetsDto,
+  SEMESTER_CODES,
+  type SemesterCode
+} from 'contracts'
+import { RotateCcw, Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import {
+  Badge,
+  Button,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  ToggleGroup,
+  ToggleGroupItem
+} from 'ui'
+
+import { hasActiveCourseFilters, type PublicCourseFilters } from '@/lib/courses'
+import CategoryFacetCombobox from '@/modules/exams/components/category-facet-combobox'
+
+function AcademicYearFacetSelect({
+  value,
+  years,
+  onChange
+}: {
+  value: string
+  years: PublicAcademicYearFacetDto[]
+  onChange: (next: string) => void
+}) {
+  const { t } = useTranslation()
+  const activeLabel = value || t('courses.year')
+
+  return (
+    <Select
+      value={value || 'all'}
+      onValueChange={(next) => {
+        onChange(!next || next === 'all' ? '' : next)
+      }}
+    >
+      <SelectTrigger
+        aria-label={value ? `${t('courses.yearAria')}: ${value}` : t('courses.yearAria')}
+        className="tabular-nums"
+      >
+        <SelectValue>{activeLabel}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="start">
+        <SelectItem value="all">{t('courses.allYears')}</SelectItem>
+        {years.map((item) => (
+          <SelectItem key={item.academicYear} value={item.academicYear}>
+            {item.academicYear} ({String(item.count)})
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+function LanguageToggle({
+  value,
+  onChange
+}: {
+  value: '' | DocumentLanguage
+  onChange: (next: '' | DocumentLanguage) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <ToggleGroup
+      variant="outline"
+      spacing={0}
+      aria-label={t('archive.languageAria')}
+      value={[value || 'all']}
+      onValueChange={(values) => {
+        const next = values[0]
+        if (next === 'FR' || next === 'EN') {
+          onChange(next)
+          return
+        }
+        if (next === 'all') {
+          onChange('')
+        }
+      }}
+    >
+      <ToggleGroupItem value="all">{t('common.all')}</ToggleGroupItem>
+      <ToggleGroupItem value="FR">FR</ToggleGroupItem>
+      <ToggleGroupItem value="EN">EN</ToggleGroupItem>
+    </ToggleGroup>
+  )
+}
+
+function SemesterPillBar({
+  value,
+  onChange
+}: {
+  value: '' | SemesterCode
+  onChange: (next: '' | SemesterCode) => void
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        role="group"
+        aria-label={t('courses.semesterAria')}
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        <Badge
+          variant={value === '' ? 'default' : 'outline'}
+          className="rounded-full px-2.5 tabular-nums"
+          render={
+            <button
+              type="button"
+              aria-pressed={value === ''}
+              onClick={() => {
+                onChange('')
+              }}
+            />
+          }
+        >
+          {t('common.all')}
+        </Badge>
+        {SEMESTER_CODES.map((code) => {
+          const isSelected = value === code
+          return (
+            <Badge
+              key={code}
+              variant={isSelected ? 'default' : 'outline'}
+              className="rounded-full px-2.5 tabular-nums"
+              dir="ltr"
+              render={
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    onChange(isSelected ? '' : code)
+                  }}
+                />
+              }
+            >
+              {code}
+            </Badge>
+          )
+        })}
+      </div>
+
+      <span className="text-xs text-muted-foreground tabular-nums">
+        {t('courses.semesterHint')}
+      </span>
+    </div>
+  )
+}
+
+function ResourceCategoryChips({
+  selectedCategories,
+  hasActive,
+  onToggle,
+  onReset
+}: {
+  selectedCategories: CourseSheetCategory[]
+  hasActive: boolean
+  onToggle: (category: CourseSheetCategory) => void
+  onReset: () => void
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <div
+      role="group"
+      aria-label={t('courses.resourceTypesAria')}
+      className="flex flex-wrap items-center gap-1.5"
+    >
+      {COURSE_SHEET_CATEGORIES.map((category) => {
+        const isSelected = selectedCategories.includes(category)
+        return (
+          <Badge
+            key={category}
+            variant={isSelected ? 'default' : 'secondary'}
+            render={
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  onToggle(category)
+                }}
+              />
+            }
+          >
+            {t(`courses.hasCategory.${category}`)}
+          </Badge>
+        )
+      })}
+
+      {hasActive && (
+        <Button type="button" size="sm" variant="ghost" onClick={onReset}>
+          <RotateCcw aria-hidden="true" />
+          <span>{t('common.reset')}</span>
+        </Button>
+      )}
+    </div>
+  )
+}
+
+interface CourseFilterBarProps {
+  filters: PublicCourseFilters
+  facets: PublicCoursePackFacetsDto
+  onChange: (next: PublicCourseFilters) => void
+  onToggleCategory: (category: CourseSheetCategory) => void
+  onReset: () => void
+}
+
+export default function CourseFilterBar({
+  filters,
+  facets,
+  onChange,
+  onToggleCategory,
+  onReset
+}: CourseFilterBarProps) {
+  const { t } = useTranslation()
+  const hasActive = hasActiveCourseFilters(filters)
+
+  return (
+    <section aria-label={t('courses.searchLabel')} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <InputGroup className="flex-1 min-w-[15rem]">
+          <InputGroupAddon align="inline-start">
+            <Search aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            aria-label={t('courses.searchLabel')}
+            value={filters.query}
+            onChange={(event) => {
+              onChange({ ...filters, query: event.target.value })
+            }}
+            placeholder={t('courses.searchPlaceholder')}
+          />
+        </InputGroup>
+
+        {facets.universities.length > 0 && (
+          <CategoryFacetCombobox
+            value={filters.universityId}
+            label={t('courses.university')}
+            ariaLabel={t('courses.universityAria')}
+            allLabel={t('archive.allUniversities')}
+            searchPlaceholder={t('archive.searchUniversityPlaceholder')}
+            emptyLabel={t('archive.noUniversityFound')}
+            options={facets.universities}
+            onSelect={(universityId) => {
+              onChange({ ...filters, universityId })
+            }}
+          />
+        )}
+
+        {facets.materials.length > 0 && (
+          <CategoryFacetCombobox
+            value={filters.materialId}
+            label={t('courses.material')}
+            ariaLabel={t('courses.materialAria')}
+            allLabel={t('courses.allMaterials')}
+            searchPlaceholder={t('courses.searchMaterialPlaceholder')}
+            emptyLabel={t('courses.noMaterialFound')}
+            options={facets.materials}
+            onSelect={(materialId) => {
+              onChange({ ...filters, materialId })
+            }}
+          />
+        )}
+
+        {facets.academicYears.length > 0 && (
+          <AcademicYearFacetSelect
+            value={filters.academicYear}
+            years={facets.academicYears}
+            onChange={(academicYear) => {
+              onChange({ ...filters, academicYear })
+            }}
+          />
+        )}
+
+        <LanguageToggle
+          value={filters.language}
+          onChange={(language) => {
+            onChange({ ...filters, language })
+          }}
+        />
+      </div>
+
+      <SemesterPillBar
+        value={filters.semester}
+        onChange={(semester) => {
+          onChange({ ...filters, semester })
+        }}
+      />
+
+      <ResourceCategoryChips
+        selectedCategories={filters.requiredCategories}
+        hasActive={hasActive}
+        onToggle={onToggleCategory}
+        onReset={onReset}
+      />
+    </section>
+  )
+}

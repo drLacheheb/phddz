@@ -11,7 +11,8 @@ export const en = {
   languages: sharedLanguagesEn,
   nav: {
     primaryAria: 'Primary navigation',
-    phdExams: 'PhD Exams'
+    phdExams: 'PhD Exams',
+    courses: 'Courses'
   },
   archive: {
     title: 'PhD Exams',
@@ -63,5 +64,47 @@ export const en = {
     mobilePreviewHint: 'Having trouble scrolling on mobile? Open the PDF directly in a new tab.',
     notFoundTitle: 'Exam paper not found',
     notFoundDescription: 'This exam paper may have been removed or the link is no longer valid.'
+  },
+  courses: {
+    title: 'Course Packs',
+    subtitle: 'Curated Algerian CS university Cours, TDs, and TPs organized from S1 to S10.',
+    packCount_one: '{{count}} pack',
+    packCount_other: '{{count}} packs',
+    packCountFiltered_one: '{{shown}} of {{count}} pack',
+    packCountFiltered_other: '{{shown}} of {{count}} packs',
+    searchLabel: 'Search course packs',
+    searchPlaceholder: 'Search by material, university, or semester...',
+    university: 'University',
+    universityAria: 'Filter by university',
+    material: 'Material',
+    materialAria: 'Filter by material',
+    searchMaterialPlaceholder: 'Search materials...',
+    noMaterialFound: 'No material found.',
+    allMaterials: 'All materials',
+    year: 'Year',
+    yearAria: 'Filter by academic year',
+    allYears: 'All years',
+    semesterAria: 'Filter by semester',
+    semesterHint: 'S1-S6: L1-L3 / Ing 1-3 · S7-S10: M1-M2 / Ing 4-5',
+    resourceTypesAria: 'Filter by resource type',
+    hasCategory: {
+      cours: 'Has Cours',
+      td: 'Has TD',
+      tp: 'Has TP'
+    },
+    coursCount_one: '1 Cours',
+    coursCount_other: '{{count}} Cours',
+    tdCount_one: '1 TD',
+    tdCount_other: '{{count}} TDs',
+    tpCount_one: '1 TP',
+    tpCount_other: '{{count}} TPs',
+    openPack: 'Open Pack',
+    listAria: 'Course packs list',
+    loading: 'Loading course packs...',
+    loadErrorTitle: 'Unable to load course packs',
+    emptyTitle: 'No course packs published yet',
+    emptyDescription: 'Published university course packs will appear here once sheets are added.',
+    emptyFilteredTitle: 'No matching course packs',
+    emptyFilteredDescription: 'Try removing one of your active filters or resetting the search.'
   }
 } as const

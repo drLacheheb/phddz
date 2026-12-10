@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 
-import { fetchPublicExamsServer, getSiteBaseUrl } from '../lib/api'
+import { fetchPublicCoursesServer, fetchPublicExamsServer, getSiteBaseUrl } from '../lib/api'
+import { EMPTY_COURSE_FILTERS } from '../lib/courses'
 import { EMPTY_ARCHIVE_FILTERS } from '../lib/exams'
 
 interface SitemapEntry {
@@ -27,16 +28,25 @@ function renderUrlEntry(entry: SitemapEntry): string {
 
 export const GET: APIRoute = async ({ url }) => {
   const siteUrl = getSiteBaseUrl(url)
-  const archive = await fetchPublicExamsServer(EMPTY_ARCHIVE_FILTERS)
+  const [archive, courses] = await Promise.all([
+    fetchPublicExamsServer(EMPTY_ARCHIVE_FILTERS),
+    fetchPublicCoursesServer(EMPTY_COURSE_FILTERS)
+  ])
   const exams = archive?.items ?? []
+  const coursePacks = courses?.items ?? []
 
   const latestModified = exams
     .map((exam) => exam.updatedAt)
     .sort()
     .at(-1)
+  const latestCourseModified = coursePacks
+    .map((pack) => pack.updatedAt)
+    .sort()
+    .at(-1)
 
   const entries: SitemapEntry[] = [
     { loc: `${siteUrl}/exams`, lastmod: latestModified },
+    { loc: `${siteUrl}/courses`, lastmod: latestCourseModified },
     ...exams.map((exam) => ({
       loc: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`,
       lastmod: exam.updatedAt

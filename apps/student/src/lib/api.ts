@@ -1,12 +1,15 @@
 import {
   type HealthResponse,
   healthResponseSchema,
+  type PublicCoursePackListResponseDto,
+  publicCoursePackListResponseSchema,
   type PublicExamDetailResponseDto,
   publicExamDetailResponseSchema,
   type PublicExamListResponseDto,
   publicExamListResponseSchema
 } from 'contracts'
 
+import { buildCourseSearchParams, type PublicCourseFilters } from './courses'
 import { buildArchiveSearchParams, type PublicArchiveFilters } from './exams'
 
 export function getApiBaseUrl(): string {
@@ -86,4 +89,36 @@ export async function fetchPublicExamsClient(
   }
   const raw: unknown = await response.json()
   return publicExamListResponseSchema.parse(raw)
+}
+
+export async function fetchPublicCoursesServer(
+  filters: PublicCourseFilters
+): Promise<PublicCoursePackListResponseDto | null> {
+  const params = buildCourseSearchParams(filters)
+  const suffix = params.size > 0 ? `?${params.toString()}` : ''
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/courses${suffix}`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = publicCoursePackListResponseSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicCoursesClient(
+  filters: PublicCourseFilters,
+  signal?: AbortSignal
+): Promise<PublicCoursePackListResponseDto> {
+  const params = buildCourseSearchParams(filters)
+  const suffix = params.size > 0 ? `?${params.toString()}` : ''
+  const response = await fetch(`/api/courses${suffix}`, { signal })
+  if (!response.ok) {
+    throw new Error(`Failed to fetch courses (${String(response.status)})`)
+  }
+  const raw: unknown = await response.json()
+  return publicCoursePackListResponseSchema.parse(raw)
 }

@@ -1,0 +1,61 @@
+---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
+import Layout from '../../layouts/Layout.astro'
+import { fetchPublicCoursesServer, getSiteBaseUrl } from '../../lib/api'
+import { parseCourseFiltersFromSearchParams } from '../../lib/courses'
+import CoursesArchiveView from '../../modules/courses/views/courses-archive-view'
+
+const initialFilters = parseCourseFiltersFromSearchParams(Astro.url.searchParams)
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const isFilteredView = Astro.url.searchParams.size > 0
+const initialData = await fetchPublicCoursesServer(initialFilters)
+const siteUrl = getSiteBaseUrl(Astro.url)
+const coursesUrl = `${siteUrl}/courses`
+const publishedPacks = initialData?.items ?? []
+
+const coursesSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'PhDDZ',
+      url: siteUrl,
+      description:
+        'Open, curated archive of Algerian Computer Science PhD entrance exam papers and university course packs.'
+    },
+    {
+      '@type': 'CollectionPage',
+      name: 'University CS Course Packs (S1 to S10) | PhDDZ',
+      url: coursesUrl,
+      description:
+        'Browse and filter curated Algerian CS university Cours, TD, and TP packs from S1 to S10 across LMD and Engineering tracks.',
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: publishedPacks.length,
+        itemListElement: publishedPacks.slice(0, 50).map((pack, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: `${pack.materialName} (${pack.universityName} ${pack.semester} ${pack.academicYear})`,
+          url: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`
+        }))
+      }
+    }
+  ]
+}
+---
+
+<Layout
+  title="University CS Course Packs (S1 to S10) | PhDDZ"
+  description="Browse and filter curated Algerian CS university Cours, TD, and TP packs from S1 to S10 across LMD and Engineering tracks."
+  canonicalPath="/courses"
+  noIndex={isFilteredView}
+  jsonLd={coursesSchema}
+>
+  <CoursesArchiveView
+    client:load
+    initialData={initialData}
+    initialFilters={initialFilters}
+    initialLanguage={initialLanguage}
+  />
+</Layout>

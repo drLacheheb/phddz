@@ -102,17 +102,18 @@ interface StudentHeaderProps {
 function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
   const { t } = useTranslation()
   const isExamsActive = currentPath === '/' || currentPath.startsWith('/exams')
+  const isCoursesActive = currentPath.startsWith('/courses')
 
   return (
     <header className="sticky top-0 z-20 h-14 border-b border-border bg-background">
       <div className="max-w-[1120px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6">
-          <a href="/exams" className="flex items-center gap-2 text-foreground">
+          <a href="/exams" className="flex items-center gap-2 text-foreground shrink-0">
             <Logo className="size-5 shrink-0" />
             <span className="text-sm font-semibold tracking-tight">{t('common.brand')}</span>
           </a>
 
-          <nav aria-label={t('nav.primaryAria')} className="flex items-center">
+          <nav aria-label={t('nav.primaryAria')} className="flex items-center gap-1">
             <a
               href="/exams"
               aria-current={isExamsActive ? 'page' : undefined}
@@ -124,6 +125,18 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
               )}
             >
               {t('nav.phdExams')}
+            </a>
+            <a
+              href="/courses"
+              aria-current={isCoursesActive ? 'page' : undefined}
+              className={cn(
+                buttonVariants({
+                  variant: isCoursesActive ? 'secondary' : 'ghost',
+                  size: 'default'
+                })
+              )}
+            >
+              {t('nav.courses')}
             </a>
           </nav>
         </div>
