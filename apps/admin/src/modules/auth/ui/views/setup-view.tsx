@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { SETUP_PASSWORD_MIN_LENGTH } from 'contracts'
 import { type SubmitEvent, useState } from 'react'
@@ -21,6 +22,7 @@ import {
 
 import { authClient } from '@/lib/auth-client'
 
+import { adminSessionQueryKey } from '../../lib/admin-session'
 import {
   completeInitialSetup,
   type SetupFormValues,
@@ -126,6 +128,7 @@ function SetupFormFields({
 
 export default function SetupView() {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [values, setValues] = useState<SetupFormValues>(INITIAL_VALUES)
   const [error, setError] = useState<string | null>(null)
@@ -160,6 +163,7 @@ export default function SetupView() {
         return
       }
 
+      queryClient.removeQueries({ queryKey: adminSessionQueryKey })
       toast.add({ type: 'success', title: t('auth.setupCreated') })
       await navigate({ to: '/exams', replace: true })
     } catch (submissionError: unknown) {

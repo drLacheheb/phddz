@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type SubmitEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,10 +19,13 @@ import {
 
 import { authClient } from '@/lib/auth-client'
 
+import { adminSessionQueryKey } from '../../lib/admin-session'
+
 const HTTP_TOO_MANY_REQUESTS = 429
 
 export default function LoginView() {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -43,6 +47,7 @@ export default function LoginView() {
         setError(t('auth.invalidCredentials'))
         return
       }
+      queryClient.removeQueries({ queryKey: adminSessionQueryKey })
       await navigate({ to: '/exams', replace: true })
     } catch {
       setError(t('auth.unableToSignIn'))

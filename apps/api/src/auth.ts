@@ -28,6 +28,7 @@ export const auth = betterAuth({
     window: RATE_LIMIT_WINDOW_SECONDS,
     max: DEFAULT_RATE_LIMIT_MAX,
     customRules: {
+      '/get-session': false,
       '/sign-in/email': {
         window: RATE_LIMIT_WINDOW_SECONDS,
         max: LOGIN_RATE_LIMIT_MAX
