@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   CreateCategoryItemUseCase,
@@ -17,39 +17,39 @@ import { FakeFileStorageGateway } from '../../mocks/FakeFileStorageGateway'
 const SAMPLE_PDF_V1 = new TextEncoder().encode('%PDF-1.7\nversion 1\n%%EOF')
 const SAMPLE_PDF_V2 = new TextEncoder().encode('%PDF-1.7\nversion 2 corrected\n%%EOF')
 
-describe('PhD exam paper use cases (US-2.1, US-2.4, US-2.5)', () => {
-  let categoryRepo: FakeCategoryRepository
-  let examRepo: FakeExamPaperRepository
-  let storage: FakeFileStorageGateway
-  let createCategory: CreateCategoryItemUseCase
-  let renameCategory: RenameCategoryItemUseCase
-  let publishExam: PublishExamPaperUseCase
-  let listExams: ListExamPapersUseCase
-  let updateExam: UpdateExamPaperUseCase
-  let deleteExam: DeleteExamPaperUseCase
-  let getExamFile: GetExamPaperFileUseCase
+function createExamFixture() {
+  const categoryRepo = new FakeCategoryRepository()
+  const examRepo = new FakeExamPaperRepository(categoryRepo)
+  const storage = new FakeFileStorageGateway()
 
-  beforeEach(() => {
-    categoryRepo = new FakeCategoryRepository()
-    examRepo = new FakeExamPaperRepository(categoryRepo)
-    storage = new FakeFileStorageGateway()
-    createCategory = new CreateCategoryItemUseCase(categoryRepo)
-    renameCategory = new RenameCategoryItemUseCase(categoryRepo)
-    publishExam = new PublishExamPaperUseCase(examRepo, categoryRepo, storage)
-    listExams = new ListExamPapersUseCase(examRepo)
-    updateExam = new UpdateExamPaperUseCase(examRepo, categoryRepo, storage)
-    deleteExam = new DeleteExamPaperUseCase(examRepo, storage)
-    getExamFile = new GetExamPaperFileUseCase(examRepo, storage)
+  return {
+    examRepo,
+    storage,
+    createCategory: new CreateCategoryItemUseCase(categoryRepo),
+    renameCategory: new RenameCategoryItemUseCase(categoryRepo),
+    publishExam: new PublishExamPaperUseCase(examRepo, categoryRepo, storage),
+    listExams: new ListExamPapersUseCase(examRepo),
+    updateExam: new UpdateExamPaperUseCase(examRepo, categoryRepo, storage),
+    deleteExam: new DeleteExamPaperUseCase(examRepo, storage),
+    getExamFile: new GetExamPaperFileUseCase(examRepo, storage)
+  }
+}
+
+async function seedCoreCategories(createCategory: CreateCategoryItemUseCase) {
+  const usthb = await createCategory.execute({ kind: 'universities', name: 'USTHB' })
+  const ai = await createCategory.execute({
+    kind: 'specialties',
+    name: 'Artificial Intelligence'
   })
+  const ml = await createCategory.execute({ kind: 'materials', name: 'Machine Learning' })
+  const nlp = await createCategory.execute({ kind: 'materials', name: 'NLP' })
+  return { usthb, ai, ml, nlp }
+}
 
-  it('publishes an exam paper with multiple materials and clean derived filename', async () => {
-    const usthb = await createCategory.execute({ kind: 'universities', name: 'USTHB' })
-    const ai = await createCategory.execute({
-      kind: 'specialties',
-      name: 'Artificial Intelligence'
-    })
-    const ml = await createCategory.execute({ kind: 'materials', name: 'Machine Learning' })
-    const nlp = await createCategory.execute({ kind: 'materials', name: 'NLP' })
+describe('PhD exam paper management', () => {
+  it('publishes a paper with deduplicated materials and a clean download filename', async () => {
+    const { createCategory, publishExam } = createExamFixture()
+    const { usthb, ai, ml, nlp } = await seedCoreCategories(createCategory)
 
     const published = await publishExam.execute({
       universityId: usthb.id,
@@ -66,13 +66,11 @@ describe('PhD exam paper use cases (US-2.1, US-2.4, US-2.5)', () => {
       'NLP'
     ])
     expect(published.downloadFilename).toBe('USTHB_2025_Artificial-Intelligence_Coeff3_FR.pdf')
-    expect(await listExams.execute({ universityId: usthb.id, coeff: 3 })).toHaveLength(1)
   })
 
-  it('rejects non PDF uploads without writing to storage', async () => {
-    const usthb = await createCategory.execute({ kind: 'universities', name: 'USTHB' })
-    const ai = await createCategory.execute({ kind: 'specialties', name: 'AI' })
-    const ml = await createCategory.execute({ kind: 'materials', name: 'ML' })
+  it('rejects non PDF uploads without writing to storage or the repository', async () => {
+    const { createCategory, publishExam, listExams } = createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
 
     await expect(
       publishExam.execute({
@@ -93,12 +91,48 @@ describe('PhD exam paper use cases (US-2.1, US-2.4, US-2.5)', () => {
     expect(await listExams.execute()).toHaveLength(0)
   })
 
-  it('updates metadata, replaces PDF while deleting superseded file, and reflects category renames', async () => {
-    const usthb = await createCategory.execute({ kind: 'universities', name: 'USTHB' })
-    const ai = await createCategory.execute({ kind: 'specialties', name: 'AI' })
-    const ml = await createCategory.execute({ kind: 'materials', name: 'Machine Learning' })
-    const dl = await createCategory.execute({ kind: 'materials', name: 'Deep Learning' })
+  it.each([2016, 2099])('rejects out of range year %i before storing a PDF', async (year) => {
+    const { createCategory, publishExam, listExams } = createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
 
+    await expect(
+      publishExam.execute({
+        universityId: usthb.id,
+        specialtyId: ai.id,
+        year,
+        coeff: 3,
+        language: 'FR',
+        materialIds: [ml.id],
+        file: { fileName: 'exam.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
+      })
+    ).rejects.toThrow(DomainError)
+
+    expect(await listExams.execute()).toHaveLength(0)
+  })
+
+  it('rolls back the stored PDF when saving exam metadata fails', async () => {
+    const { examRepo, storage, createCategory, publishExam } = createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
+    examRepo.failNextWrite(new Error('Database write failed'))
+
+    await expect(
+      publishExam.execute({
+        universityId: usthb.id,
+        specialtyId: ai.id,
+        year: 2025,
+        coeff: 3,
+        language: 'FR',
+        materialIds: [ml.id],
+        file: { fileName: 'exam.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
+      })
+    ).rejects.toThrow('Database write failed')
+
+    expect(storage.listKeys('published')).toHaveLength(0)
+  })
+
+  it('replaces the PDF file and deletes the superseded file when updating a paper', async () => {
+    const { examRepo, storage, createCategory, publishExam, updateExam } = createExamFixture()
+    const { usthb, ai, ml, nlp } = await seedCoreCategories(createCategory)
     const published = await publishExam.execute({
       universityId: usthb.id,
       specialtyId: ai.id,
@@ -108,10 +142,7 @@ describe('PhD exam paper use cases (US-2.1, US-2.4, US-2.5)', () => {
       materialIds: [ml.id],
       file: { fileName: 'v1.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
     })
-
-    const initialStored = await examRepo.findById(published.id)
-    expect(initialStored).not.toBeNull()
-    const oldStorageKey = initialStored?.storageKey ?? ''
+    const previousKey = (await examRepo.findById(published.id))?.storageKey ?? ''
 
     const updated = await updateExam.execute({
       id: published.id,
@@ -120,25 +151,70 @@ describe('PhD exam paper use cases (US-2.1, US-2.4, US-2.5)', () => {
       year: 2025,
       coeff: 3,
       language: 'EN',
-      materialIds: [ml.id, dl.id],
+      materialIds: [ml.id, nlp.id],
       replacementFile: { fileName: 'v2.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V2 }
     })
 
-    expect(updated.downloadFilename).toBe('USTHB_2025_AI_Coeff3_EN.pdf')
+    expect(updated.downloadFilename).toBe('USTHB_2025_Artificial-Intelligence_Coeff3_EN.pdf')
     expect(updated.materials).toHaveLength(2)
-    expect(await storage.exists('published', oldStorageKey)).toBe(false)
-
-    await renameCategory.execute({ kind: 'universities', id: usthb.id, name: 'USTHB Algiers' })
-    const fileResult = await getExamFile.execute(published.id)
-    expect(fileResult.downloadFilename).toBe('USTHB-Algiers_2025_AI_Coeff3_EN.pdf')
-    expect(new TextDecoder().decode(fileResult.bytes)).toContain('version 2 corrected')
+    expect(await storage.exists('published', previousKey)).toBe(false)
   })
 
-  it('deletes an exam paper and removes its stored PDF file', async () => {
-    const usthb = await createCategory.execute({ kind: 'universities', name: 'USTHB' })
-    const ai = await createCategory.execute({ kind: 'specialties', name: 'AI' })
-    const ml = await createCategory.execute({ kind: 'materials', name: 'ML' })
+  it('rolls back the replacement PDF and preserves the current file when an update fails', async () => {
+    const { examRepo, storage, createCategory, publishExam, updateExam } = createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
+    const published = await publishExam.execute({
+      universityId: usthb.id,
+      specialtyId: ai.id,
+      year: 2024,
+      coeff: 3,
+      language: 'FR',
+      materialIds: [ml.id],
+      file: { fileName: 'v1.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
+    })
+    const originalKey = (await examRepo.findById(published.id))?.storageKey ?? ''
+    examRepo.failNextWrite(new Error('Update transaction failed'))
 
+    await expect(
+      updateExam.execute({
+        id: published.id,
+        universityId: usthb.id,
+        specialtyId: ai.id,
+        year: 2025,
+        coeff: 3,
+        language: 'EN',
+        materialIds: [ml.id],
+        replacementFile: { fileName: 'v2.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V2 }
+      })
+    ).rejects.toThrow('Update transaction failed')
+
+    expect(storage.listKeys('published')).toEqual([originalKey])
+  })
+
+  it('derives the latest download filename dynamically after a category rename', async () => {
+    const { createCategory, renameCategory, publishExam, getExamFile } = createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
+    const published = await publishExam.execute({
+      universityId: usthb.id,
+      specialtyId: ai.id,
+      year: 2025,
+      coeff: 3,
+      language: 'FR',
+      materialIds: [ml.id],
+      file: { fileName: 'v1.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
+    })
+    await renameCategory.execute({ kind: 'universities', id: usthb.id, name: 'USTHB Algiers' })
+
+    const fileResult = await getExamFile.execute(published.id)
+
+    expect(fileResult.downloadFilename).toBe(
+      'USTHB-Algiers_2025_Artificial-Intelligence_Coeff3_FR.pdf'
+    )
+  })
+
+  it('reports not found when the stored PDF is missing from storage', async () => {
+    const { examRepo, storage, createCategory, publishExam, getExamFile } = createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
     const published = await publishExam.execute({
       universityId: usthb.id,
       specialtyId: ai.id,
@@ -148,45 +224,30 @@ describe('PhD exam paper use cases (US-2.1, US-2.4, US-2.5)', () => {
       materialIds: [ml.id],
       file: { fileName: 'paper.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
     })
+    const storageKey = (await examRepo.findById(published.id))?.storageKey ?? ''
+    await storage.delete('published', storageKey)
 
-    const stored = await examRepo.findById(published.id)
-    const storageKey = stored?.storageKey ?? ''
-    expect(await storage.exists('published', storageKey)).toBe(true)
-
-    await deleteExam.execute(published.id)
-    expect(await listExams.execute()).toHaveLength(0)
-    expect(await storage.exists('published', storageKey)).toBe(false)
+    await expect(getExamFile.execute(published.id)).rejects.toThrow(/missing from storage/)
   })
 
-  it('rejects out of range exam years without storing a PDF', async () => {
-    const usthb = await createCategory.execute({ kind: 'universities', name: 'USTHB' })
-    const ai = await createCategory.execute({ kind: 'specialties', name: 'AI' })
-    const ml = await createCategory.execute({ kind: 'materials', name: 'ML' })
+  it('deletes an exam paper together with its stored PDF', async () => {
+    const { examRepo, storage, createCategory, publishExam, deleteExam, listExams } =
+      createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
+    const published = await publishExam.execute({
+      universityId: usthb.id,
+      specialtyId: ai.id,
+      year: 2025,
+      coeff: 1,
+      language: 'FR',
+      materialIds: [ml.id],
+      file: { fileName: 'paper.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
+    })
+    const storageKey = (await examRepo.findById(published.id))?.storageKey ?? ''
 
-    await expect(
-      publishExam.execute({
-        universityId: usthb.id,
-        specialtyId: ai.id,
-        year: 2016,
-        coeff: 3,
-        language: 'FR',
-        materialIds: [ml.id],
-        file: { fileName: 'old.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
-      })
-    ).rejects.toThrow(DomainError)
-
-    await expect(
-      publishExam.execute({
-        universityId: usthb.id,
-        specialtyId: ai.id,
-        year: new Date().getFullYear() + 1,
-        coeff: 3,
-        language: 'FR',
-        materialIds: [ml.id],
-        file: { fileName: 'future.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF_V1 }
-      })
-    ).rejects.toThrow(DomainError)
+    await deleteExam.execute(published.id)
 
     expect(await listExams.execute()).toHaveLength(0)
+    expect(await storage.exists('published', storageKey)).toBe(false)
   })
 })

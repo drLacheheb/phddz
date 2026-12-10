@@ -14,9 +14,17 @@ import {
 } from '../../../src/domain'
 
 const VALID_PDF_BYTES = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+const FIXED_REFERENCE_DATE = new Date('2026-06-15T12:00:00Z')
+const BASE_METADATA = {
+  universityId: 'u1',
+  specialtyId: 's1',
+  coeff: 3,
+  language: 'FR',
+  materialIds: ['m1']
+} as const
 
-describe('Exam domain rules', () => {
-  it('builds clean OS safe ASCII filenames with diacritics normalized', () => {
+describe('Exam download filenames', () => {
+  it('builds clean ASCII filenames with diacritics normalized', () => {
     const filename = buildExamDownloadFilename({
       universityName: 'ESI Sidi Bel Abbès',
       year: 2025,
@@ -27,8 +35,10 @@ describe('Exam domain rules', () => {
 
     expect(filename).toBe('ESI-Sidi-Bel-Abbes_2025_Artificial-Intelligence-NLP_Coeff3_FR.pdf')
   })
+})
 
-  it('accepts valid PDF uploads and rejects spoofed or non PDF files', () => {
+describe('PDF upload validation', () => {
+  it('accepts genuine PDF documents with a valid magic header', () => {
     expect(() => {
       assertValidPdfUpload({
         fileName: 'exam.pdf',
@@ -36,60 +46,69 @@ describe('Exam domain rules', () => {
         bytes: VALID_PDF_BYTES
       })
     }).not.toThrow()
-
-    expect(() => {
-      assertValidPdfUpload({
-        fileName: 'photo.jpg',
-        mimeType: 'image/jpeg',
-        bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00])
-      })
-    }).toThrow(DomainError)
-
-    expect(() => {
-      assertValidPdfUpload({
-        fileName: 'renamed-image.pdf',
-        mimeType: 'application/pdf',
-        bytes: new TextEncoder().encode('not actually a pdf')
-      })
-    }).toThrow(/not a valid PDF document/)
   })
 
-  it('enforces exam years from 2017 up to the current year', () => {
-    const currentYear = getExamYearMax()
-
-    expect(() => {
-      assertValidExamYear(EXAM_YEAR_MIN)
-      assertValidExamYear(currentYear)
-    }).not.toThrow()
-
-    expect(() => {
-      assertValidExamYear(EXAM_YEAR_MIN - 1)
-    }).toThrow(DomainError)
-
-    expect(() => {
-      assertValidExamYear(currentYear + 1)
-    }).toThrow(DomainError)
-
-    expect(() => {
-      assertValidExamYear(2024.5)
-    }).toThrow(DomainError)
-
-    const baseMeta = {
-      universityId: 'u1',
-      specialtyId: 's1',
-      coeff: 3,
-      language: 'FR',
-      materialIds: ['m1']
+  it.each([
+    {
+      label: 'non PDF image upload',
+      fileName: 'photo.jpg',
+      mimeType: 'image/jpeg',
+      bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00])
+    },
+    {
+      label: 'renamed file lacking the PDF header',
+      fileName: 'renamed-image.pdf',
+      mimeType: 'application/pdf',
+      bytes: new TextEncoder().encode('not actually a pdf')
+    },
+    {
+      label: 'empty file upload',
+      fileName: 'empty.pdf',
+      mimeType: 'application/pdf',
+      bytes: new Uint8Array()
     }
+  ])('rejects $label', ({ fileName, mimeType, bytes }) => {
+    expect(() => {
+      assertValidPdfUpload({ fileName, mimeType, bytes })
+    }).toThrow(DomainError)
+  })
+})
 
-    expect(examPaperMetadataSchema.safeParse({ ...baseMeta, year: '2017' }).success).toBe(true)
-    expect(examPaperMetadataSchema.safeParse({ ...baseMeta, year: currentYear }).success).toBe(true)
-    expect(examPaperMetadataSchema.safeParse({ ...baseMeta, year: '2016' }).success).toBe(false)
-    expect(examPaperMetadataSchema.safeParse({ ...baseMeta, year: currentYear + 1 }).success).toBe(
-      false
-    )
-    expect(examPaperMetadataSchema.safeParse({ ...baseMeta, year: 'abc' }).success).toBe(false)
-    expect(examPaperMetadataSchema.safeParse({ ...baseMeta, year: '' }).success).toBe(false)
-    expect(examPaperFilterSchema.safeParse({ year: undefined }).success).toBe(true)
+describe('Exam year boundaries', () => {
+  it.each([EXAM_YEAR_MIN, 2022, 2026])(
+    'accepts valid year %i for a fixed clock in 2026',
+    (year) => {
+      expect(() => {
+        assertValidExamYear(year, FIXED_REFERENCE_DATE)
+      }).not.toThrow()
+    }
+  )
+
+  it.each([EXAM_YEAR_MIN - 1, 2027, 2024.5, Number.NaN])(
+    'rejects invalid year %s for a fixed clock in 2026',
+    (year) => {
+      expect(() => {
+        assertValidExamYear(year, FIXED_REFERENCE_DATE)
+      }).toThrow(DomainError)
+    }
+  )
+
+  it.each([
+    { input: '2017', expected: true },
+    { input: getExamYearMax(), expected: true },
+    { input: '2016', expected: false },
+    { input: getExamYearMax() + 1, expected: false },
+    { input: 'abc', expected: false },
+    { input: '', expected: false }
+  ])('metadata schema validates year input $input as $expected', ({ input, expected }) => {
+    const result = examPaperMetadataSchema.safeParse({ ...BASE_METADATA, year: input })
+
+    expect(result.success).toBe(expected)
+  })
+
+  it('filter schema allows omitting the year filter', () => {
+    const result = examPaperFilterSchema.safeParse({ year: undefined })
+
+    expect(result.success).toBe(true)
   })
 })

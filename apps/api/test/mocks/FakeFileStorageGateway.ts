@@ -33,4 +33,11 @@ export class FakeFileStorageGateway implements IFileStorageGateway {
   exists(bucket: StorageBucket, storageKey: string): Promise<boolean> {
     return Promise.resolve(this.files.has(this.key(bucket, storageKey)))
   }
+
+  listKeys(bucket: StorageBucket): string[] {
+    const prefix = `${bucket}:`
+    return Array.from(this.files.keys())
+      .filter((entry) => entry.startsWith(prefix))
+      .map((entry) => entry.slice(prefix.length))
+  }
 }

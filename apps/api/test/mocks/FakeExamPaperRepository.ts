@@ -11,9 +11,23 @@ import type { FakeCategoryRepository } from './FakeCategoryRepository'
 export class FakeExamPaperRepository implements IExamPaperRepository {
   private readonly items = new Map<string, StoredExamPaperRecord>()
   private readonly categoryRepository: FakeCategoryRepository
+  private nextWriteError: Error | null = null
 
   constructor(categoryRepository: FakeCategoryRepository) {
     this.categoryRepository = categoryRepository
+  }
+
+  failNextWrite(error: Error): void {
+    this.nextWriteError = error
+  }
+
+  private consumeWriteError(): void {
+    if (!this.nextWriteError) {
+      return
+    }
+    const error = this.nextWriteError
+    this.nextWriteError = null
+    throw error
   }
 
   private async resolveRecord(
@@ -145,12 +159,14 @@ export class FakeExamPaperRepository implements IExamPaperRepository {
   }
 
   async create(input: CreateExamPaperRecordInput): Promise<StoredExamPaperRecord> {
+    this.consumeWriteError()
     const record = await this.resolveRecord(input, input.now)
     this.items.set(record.id, record)
     return record
   }
 
   async update(input: UpdateExamPaperRecordInput): Promise<StoredExamPaperRecord | null> {
+    this.consumeWriteError()
     const existing = this.items.get(input.id)
     if (!existing) {
       return null
