@@ -261,7 +261,7 @@ export default function ManageSheetsSheet({ pack, onClose }: ManageSheetsSheetPr
         }
       }}
     >
-      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-[32.5rem] p-0">
+      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-sheet-wide p-0">
         {pack && (
           <>
             <SheetHeader className="px-6 py-4 border-b">

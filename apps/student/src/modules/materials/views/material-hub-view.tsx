@@ -33,7 +33,7 @@ interface MaterialHubViewProps {
 function MissingMaterialView() {
   const { t } = useTranslation()
   return (
-    <div className="max-w-[70rem] mx-auto px-4 sm:px-6 py-10">
+    <div className="max-w-site mx-auto px-4 sm:px-6 py-10">
       <Empty className="border border-border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -61,7 +61,7 @@ function MaterialHubContent({ hub }: { hub: PublicMaterialHubResponseDto }) {
   const { material, exams, coursePacks } = hub
 
   return (
-    <div className="max-w-[70rem] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+    <div className="max-w-site mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <Breadcrumb aria-label={t('preview.breadcrumbAria')}>
           <BreadcrumbList>
@@ -87,7 +87,7 @@ function MaterialHubContent({ hub }: { hub: PublicMaterialHubResponseDto }) {
               <MaterialCountsLabel material={material} />
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground text-pretty">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-prose text-pretty">
             {t('materials.hub.subtitle', { material: material.name })}
           </p>
         </section>

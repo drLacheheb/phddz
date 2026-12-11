@@ -37,7 +37,7 @@ const NAV_ITEMS = [
 ] as const
 
 const SIDEBAR_STYLE = {
-  '--sidebar-width': '13.75rem'
+  '--sidebar-width': 'var(--spacing-sidebar-rail)'
 } as CSSProperties
 
 export default function AdminLayoutView() {
@@ -62,9 +62,7 @@ export default function AdminLayoutView() {
             <Logo className="size-5 shrink-0" />
             <div className="flex items-baseline gap-1.5">
               <span className="text-sm font-semibold tracking-tight">{t('common.brand')}</span>
-              <span className="text-[0.6875rem] font-medium text-muted-foreground">
-                {t('common.admin')}
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">{t('common.admin')}</span>
             </div>
           </div>
         </SidebarHeader>

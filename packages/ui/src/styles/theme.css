@@ -11,6 +11,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --header-height: 3.5rem;
+  --container-site: 70rem;
+  --container-search: 54rem;
+  --container-hero: 46rem;
+  --container-admin: 55rem;
+  --container-sheet: 30rem;
+  --container-sheet-wide: 32.5rem;
+  --spacing-sidebar-rail: 13.75rem;
+}
+
+@utility text-fluid-display {
+  font-size: clamp(1.875rem, 1.25rem + 2vw, 3rem);
+  line-height: 1.1;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Inter Variable', 'IBM Plex Sans Arabic', sans-serif;

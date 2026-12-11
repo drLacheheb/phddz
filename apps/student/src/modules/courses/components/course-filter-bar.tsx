@@ -223,7 +223,7 @@ export default function CourseFilterBar({
   return (
     <section aria-label={t('courses.searchLabel')} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <InputGroup className="flex-1 min-w-[15rem]">
+        <InputGroup className="flex-1 min-w-60">
           <InputGroupAddon align="inline-start">
             <Search aria-hidden="true" />
           </InputGroupAddon>

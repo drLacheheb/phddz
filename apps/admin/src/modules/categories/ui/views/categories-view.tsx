@@ -177,7 +177,7 @@ export default function CategoriesView() {
   }
 
   return (
-    <div className="px-6 md:px-8 py-6 max-w-[55rem] w-full flex flex-col gap-5">
+    <div className="px-6 md:px-8 py-6 max-w-admin w-full flex flex-col gap-5">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{t('categories.title')}</h1>
         <p className="text-xs text-muted-foreground">{t('categories.subtitle')}</p>

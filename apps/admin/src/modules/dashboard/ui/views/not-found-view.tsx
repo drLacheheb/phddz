@@ -6,7 +6,7 @@ export default function NotFoundView() {
   const { t } = useTranslation()
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
+    <main className="min-h-svh flex items-center justify-center p-6">
       <Empty className="max-w-sm border">
         <EmptyHeader>
           <EmptyTitle>{t('errors.notFoundTitle')}</EmptyTitle>

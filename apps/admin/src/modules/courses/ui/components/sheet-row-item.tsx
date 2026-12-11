@@ -166,7 +166,7 @@ export default function SheetRowItem({
         ) : (
           <div className="flex flex-col min-w-0">
             <span className="text-xs font-medium text-foreground truncate">{sheet.title}</span>
-            <span className="text-[0.6875rem] text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {formatFileSize(sheet.fileSizeBytes)}
             </span>
           </div>

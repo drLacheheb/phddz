@@ -93,7 +93,7 @@ function MaterialsDirectoryContent({
       : t('materials.materialCountFiltered', { shown, count: total })
 
   return (
-    <div className="max-w-[70rem] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+    <div className="max-w-site mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <section aria-labelledby="materials-title" className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 id="materials-title" className="text-xl font-semibold tracking-tight">
@@ -101,7 +101,7 @@ function MaterialsDirectoryContent({
           </h1>
           <span className="text-xs text-muted-foreground tabular-nums">{countLabel}</span>
         </div>
-        <p className="text-xs sm:text-sm text-muted-foreground text-pretty">
+        <p className="text-xs sm:text-sm text-muted-foreground max-w-prose text-pretty">
           {t('materials.subtitle')}
         </p>
       </section>

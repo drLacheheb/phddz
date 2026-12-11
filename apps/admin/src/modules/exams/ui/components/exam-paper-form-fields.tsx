@@ -31,7 +31,7 @@ function ExamCoreMetaRow({
   const yearInvalid = form.year.length === 4 && !isValidExamYear(Number(form.year))
 
   return (
-    <div className="grid grid-cols-[6.5rem_1fr_6.5rem] gap-3">
+    <div className="grid grid-cols-1 @sm:grid-cols-[minmax(6rem,1fr)_minmax(7rem,1.4fr)_minmax(6rem,1fr)] gap-3">
       <Field>
         <FieldLabel htmlFor="exam-year">{t('exams.form.year')}</FieldLabel>
         <Input
@@ -148,7 +148,7 @@ export default function ExamPaperFormFields({
   const filenamePreview = deriveFilenamePreview(form, catalog)
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-5">
+    <div className="flex-1 @container overflow-y-auto px-6 py-5">
       <FieldGroup>
         <ExamPdfDropZone
           mode={mode}

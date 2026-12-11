@@ -8,7 +8,7 @@ function StudentFooterContent() {
 
   return (
     <footer className="border-t border-border py-6">
-      <div className="max-w-[70rem] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+      <div className="max-w-site mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
         <div>
           &copy; {new Date().getFullYear()} {t('common.brand')}. {t('common.footerTagline')}
         </div>

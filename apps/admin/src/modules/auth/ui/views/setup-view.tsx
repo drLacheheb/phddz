@@ -174,8 +174,8 @@ export default function SetupView() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/40 flex items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-[25rem]">
+    <div className="min-h-svh bg-muted/40 flex items-center justify-center px-4 py-8">
+      <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center gap-2">
           <Logo className="size-7" />
           <CardTitle>{t('auth.setupTitle')}</CardTitle>

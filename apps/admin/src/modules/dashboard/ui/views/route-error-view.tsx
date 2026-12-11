@@ -27,7 +27,7 @@ export default function RouteErrorView({ error, reset }: RouteErrorViewProps) {
   }, [error])
 
   return (
-    <main className="min-h-screen bg-muted/40 flex items-center justify-center p-6">
+    <main className="min-h-svh bg-muted/40 flex items-center justify-center p-6">
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center gap-2">
           <AlertCircle className="size-6 text-destructive" aria-hidden="true" />

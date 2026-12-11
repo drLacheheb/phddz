@@ -7,10 +7,10 @@ export function AdminLayoutSkeleton() {
   const { t } = useTranslation()
 
   return (
-    <div role="status" aria-busy="true" className="min-h-screen flex bg-background">
+    <div role="status" aria-busy="true" className="min-h-svh flex bg-background">
       <span className="sr-only">{t('common.verifyingSession')}</span>
 
-      <aside className="hidden md:flex w-[13.75rem] shrink-0 flex-col border-e bg-sidebar p-3 gap-4">
+      <aside className="hidden md:flex w-sidebar-rail shrink-0 flex-col border-e bg-sidebar p-3 gap-4">
         <div className="flex items-center gap-2 px-1 py-1">
           <Skeleton className="size-5 rounded-sm" />
           <Skeleton className="h-4 w-24" />
@@ -43,7 +43,7 @@ export function AdminLayoutSkeleton() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-7 flex-1 min-w-[13.75rem] max-w-md" />
+          <Skeleton className="h-7 flex-1 min-w-sidebar-rail max-w-md" />
           <Skeleton className="h-7 w-28" />
           <Skeleton className="h-7 w-20" />
           <Skeleton className="h-7 w-20" />

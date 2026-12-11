@@ -58,7 +58,7 @@ function CoursePackMetaFields({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @xs:grid-cols-2 gap-3">
         <Field>
           <FieldLabel htmlFor="course-semester">{t('courses.form.semester')}</FieldLabel>
           <Select
@@ -98,7 +98,7 @@ function CoursePackMetaFields({
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @xs:grid-cols-2 gap-3">
         <Field>
           <FieldLabel>{t('courses.form.lang')}</FieldLabel>
           <ToggleGroup
@@ -220,7 +220,7 @@ function CoursePackFormBody({
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-6 py-5">
+      <div className="flex-1 @container overflow-y-auto px-6 py-5">
         <FieldGroup>
           <CategorySingleCombobox
             id="course-university"
@@ -292,7 +292,7 @@ export default function CoursePackSheet({
         }
       }}
     >
-      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-[30rem] p-0">
+      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-sheet p-0">
         <SheetHeader className="px-6 py-4 border-b">
           <SheetTitle>
             {editingPack ? t('courses.packSheet.editTitle') : t('courses.packSheet.createTitle')}
