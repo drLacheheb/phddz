@@ -205,6 +205,7 @@ async function main(): Promise<void> {
       [
         'autorun',
         '--config=lighthouserc.json',
+        `--collect.url=${STUDENT_URL}/`,
         `--collect.url=${STUDENT_URL}/exams`,
         `--collect.url=${STUDENT_URL}/exams/${encodeURIComponent(examId)}`,
         `--collect.url=${STUDENT_URL}/courses`,

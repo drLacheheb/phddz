@@ -236,8 +236,9 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const publicContext = await browser.newContext()
     const page = await publicContext.newPage()
 
-    // Home redirects straight to /exams without login
+    // Home renders Smart Landing Hub and navigates to /exams without login
     await page.goto(STUDENT_URL)
+    await page.getByRole('link', { name: 'Browse PhD Exams' }).click()
     await expect(page).toHaveURL(`${STUDENT_URL}/exams`)
     await expect(page.getByRole('heading', { name: 'PhD Exams' })).toBeVisible()
     await expect(page.getByText('3 papers')).toBeVisible()
@@ -551,6 +552,133 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await publicContext.close()
   })
 
+  test('renders smart landing hub on / with live discovery, instant search, CON-6 exclusions, and WCAG', async ({
+    browser
+  }) => {
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    await page.goto(`${STUDENT_URL}/`)
+    await expect(
+      page.getByRole('heading', {
+        name: 'Clean Algerian CS PhD Exams & Course Packs.',
+        level: 1
+      })
+    ).toBeVisible()
+    await expect(page.getByText('3 PhD Exams · 3 Course Packs · 2 Universities')).toBeVisible()
+
+    // CON-6: inactive university (Oran 1) and empty material never appear on arrival
+    await expect(page.getByRole('link', { name: /Oran 1/i })).toHaveCount(0)
+    await expect(page.getByText('Hidden Empty Material')).toHaveCount(0)
+
+    // Each top-level landing band should fill at least the viewport below the sticky header
+    const viewport = page.viewportSize()
+    const headerBox = await page.locator('header').boundingBox()
+    expect(viewport).not.toBeNull()
+    expect(headerBox).not.toBeNull()
+    if (viewport && headerBox) {
+      const minSectionHeight = viewport.height - headerBox.height - 2
+      for (const sectionId of [
+        'hero-title',
+        'workflows-title',
+        'hubs-title',
+        'activity-title',
+        'community-title'
+      ]) {
+        const sectionBox = await page
+          .locator(`section[aria-labelledby="${sectionId}"]`)
+          .boundingBox()
+        expect(sectionBox).not.toBeNull()
+        if (sectionBox) {
+          expect(sectionBox.height).toBeGreaterThanOrEqual(minSectionHeight)
+        }
+      }
+    }
+
+    // Audit / Smart Landing Hub in Light and Dark modes (English LTR)
+    await expectAccessibleInBothThemes(page, 'student / (Smart Landing Hub, English LTR)')
+
+    // Scroll snap stays gentle (proximity) on / with scroll-padding-top matching sticky navbar height
+    const snapMetrics = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement)
+      return {
+        scrollPaddingTop: style.scrollPaddingTop,
+        scrollSnapType: style.scrollSnapType
+      }
+    })
+    expect(snapMetrics.scrollPaddingTop).toBe('56px')
+    expect(snapMetrics.scrollSnapType).toBe('y')
+
+    // Wayfinding rail shows active sections and scrolls cleanly below sticky navbar
+    const wayfindingNav = page.getByRole('navigation', { name: 'Landing page sections' })
+    await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
+    await wayfindingNav.getByRole('link', { name: 'Study Libraries' }).click()
+    await expect
+      .poll(async () =>
+        Math.round(
+          await page
+            .locator('section[aria-labelledby="workflows-title"]')
+            .evaluate((el) => el.getBoundingClientRect().top)
+        )
+      )
+      .toBe(56)
+    await expect(wayfindingNav.getByRole('link', { name: 'Study Libraries' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
+    const stickyHeaderTop = await page
+      .locator('header')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    expect(stickyHeaderTop).toBe(0)
+
+    // Role workflow quick-jump: clicking S5 semester pill opens /courses?semester=S5 directly
+    await page.getByRole('link', { name: 'Browse S5 course packs' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/courses?semester=S5`)
+    await expect(page.getByRole('heading', { name: 'Compilation' })).toBeVisible()
+
+    // Return to / via logo link and verify instant multi-term search via Try chip
+    await page.getByRole('link', { name: 'PhDDZ' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/`)
+    await page.getByRole('button', { name: 'Compilation S5', exact: true }).click()
+    await expect(page).toHaveURL(/\/\?q=Compilation/)
+    await expect(page.getByRole('heading', { name: 'University Course Packs (1)' })).toBeVisible()
+    const searchingSnapType = await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollSnapType
+    )
+    expect(searchingSnapType).toBe('y')
+
+    // Keyboard shortcut '/' focuses search input; zero matches show clear fallback links
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/`)
+    await page.keyboard.press('/')
+    const searchInput = page.getByRole('searchbox', { name: 'Search archive' })
+    await expect(searchInput).toBeFocused()
+    await searchInput.fill('quantum photonics 2099')
+    await expect(page.getByText('No matching exams or course packs')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await page.getByRole('button', { name: 'Change language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(
+      page.getByRole('heading', {
+        name: 'امتحانات الدكتوراه وحزم دروس الإعلام الآلي بالجزائر، مؤرشفة بنظافة.',
+        level: 1
+      })
+    ).toBeVisible()
+
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/`, [
+      'lang="ar"',
+      'dir="rtl"',
+      'امتحانات الدكتوراه وحزم دروس الإعلام الآلي بالجزائر، مؤرشفة بنظافة.'
+    ])
+    await expectAccessibleInBothThemes(page, 'student / (Smart Landing Hub, Arabic RTL)')
+
+    await publicContext.close()
+  })
+
   test('satisfies technical SEO checks across SSR HTML, meta tags, JSON-LD, robots.txt, and sitemap.xml', async ({
     browser
   }) => {
@@ -558,6 +686,12 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const page = await publicContext.newPage()
 
     // 1. Verify raw SSR HTML (no JavaScript) includes headings, real exam metadata, and JSON-LD
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/`, [
+      '<h1',
+      'Clean Algerian CS PhD Exams &amp; Course Packs.',
+      'SearchAction',
+      'CollectionPage'
+    ])
     await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/exams`, [
       '<h1',
       'PhD Exams',
@@ -602,7 +736,23 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       ['<h1', 'Compilation', 'TD 02: LL(1) Parsing', 'LearningResource', 'BreadcrumbList']
     )
 
-    // 2. Verify /exams canonical metadata & JSON-LD
+    // 2. Verify / and /exams canonical metadata & JSON-LD
+    await page.goto(`${STUDENT_URL}/`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/`,
+      ogType: 'website',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
+    await page.goto(`${STUDENT_URL}/?q=Compilation`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/`,
+      ogType: 'website',
+      expectNoIndex: true,
+      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+    })
+
     await page.goto(`${STUDENT_URL}/exams`)
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/exams`,
@@ -727,6 +877,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     expect(sitemapRes.status()).toBe(200)
     expect(sitemapRes.headers()['content-type']).toContain('application/xml')
     const sitemapXml = await sitemapRes.text()
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials</loc>`)
