@@ -122,15 +122,15 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
     getClientPathname,
     () => currentPath
   )
-  const isExamsActive = activePath === '/' || activePath.startsWith('/exams')
+  const isExamsActive = activePath.startsWith('/exams')
   const isCoursesActive = activePath.startsWith('/courses')
   const isMaterialsActive = activePath.startsWith('/materials')
 
   return (
-    <header className="sticky top-0 z-20 h-14 border-b border-border bg-background">
-      <div className="max-w-[70rem] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-20 h-(--header-height) border-b border-border bg-background">
+      <div className="max-w-site mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6">
-          <a href="/exams" className="flex items-center gap-2 text-foreground shrink-0">
+          <a href="/" className="flex items-center gap-2 text-foreground shrink-0">
             <Logo className="size-5 shrink-0" />
             <span className="text-sm font-semibold tracking-tight">{t('common.brand')}</span>
           </a>

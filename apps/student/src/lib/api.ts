@@ -5,6 +5,8 @@ import {
   healthResponseSchema,
   type PublicCoursePackListResponseDto,
   publicCoursePackListResponseSchema,
+  type PublicDiscoveryResponseDto,
+  publicDiscoveryResponseSchema,
   type PublicExamDetailResponseDto,
   publicExamDetailResponseSchema,
   type PublicExamListResponseDto,
@@ -12,7 +14,9 @@ import {
   type PublicMaterialHubResponseDto,
   publicMaterialHubResponseSchema,
   type PublicMaterialListResponseDto,
-  publicMaterialListResponseSchema
+  publicMaterialListResponseSchema,
+  type PublicSearchResponseDto,
+  publicSearchResponseSchema
 } from 'contracts'
 
 import { buildCourseSearchParams, type PublicCourseFilters } from './courses'
@@ -184,4 +188,50 @@ export async function fetchPublicMaterialHubServer(
   } catch {
     return null
   }
+}
+
+export async function fetchPublicDiscoveryServer(): Promise<PublicDiscoveryResponseDto | null> {
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/discovery`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = publicDiscoveryResponseSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicSearchServer(
+  query: string
+): Promise<PublicSearchResponseDto | null> {
+  const trimmed = query.trim()
+  if (!trimmed) {
+    return null
+  }
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/search?q=${encodeURIComponent(trimmed)}`)
+    if (!response.ok) {
+      return null
+    }
+    const raw: unknown = await response.json()
+    const parsed = publicSearchResponseSchema.safeParse(raw)
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchPublicSearchClient(
+  query: string,
+  signal?: AbortSignal
+): Promise<PublicSearchResponseDto> {
+  const response = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}`, { signal })
+  if (!response.ok) {
+    throw new Error(`Failed to search archive (${String(response.status)})`)
+  }
+  const raw: unknown = await response.json()
+  return publicSearchResponseSchema.parse(raw)
 }

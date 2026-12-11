@@ -1,5 +1,7 @@
 import { sharedCommonEn, sharedLanguagesEn } from 'i18n'
 
+import { homeEn } from './home-en'
+
 export const en = {
   common: {
     ...sharedCommonEn,
@@ -166,5 +168,6 @@ export const en = {
       notFoundDescription:
         'This material may have been renamed or has no published exams or course packs yet.'
     }
-  }
+  },
+  home: homeEn
 } as const

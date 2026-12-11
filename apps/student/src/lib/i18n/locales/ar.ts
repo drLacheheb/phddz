@@ -1,5 +1,7 @@
 import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
 
+import { homeAr } from './home-ar'
+
 export const ar = {
   common: {
     ...sharedCommonAr,
@@ -212,7 +214,8 @@ export const ar = {
       coursesListAria: 'حزم الدروس الجامعية لمقياس {{material}}',
       notFoundTitle: 'المقياس غير موجود',
       notFoundDescription:
-        'قد يكون هذا المقياس قد أُعيدت تسميته أو لا يحتوي بعد على امتحانات أو حزم دروس منشورة.'
+        'قد يكون هذا المقياس قد أُعيدت تسميته أو لا تحتوي صفحته بعد على امتحانات أو حزم دروس منشورة.'
     }
-  }
+  },
+  home: homeAr
 } as const

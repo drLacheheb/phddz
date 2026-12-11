@@ -48,7 +48,9 @@ function buildSitemapEntries(
   }
 ): SitemapEntry[] {
   const { exams, coursePacks, materials } = collections
+  const homeLastMod = latestTimestamp([...exams, ...coursePacks])
   return [
+    { loc: `${siteUrl}/`, lastmod: homeLastMod },
     { loc: `${siteUrl}/exams`, lastmod: latestTimestamp(exams) },
     { loc: `${siteUrl}/courses`, lastmod: latestTimestamp(coursePacks) },
     { loc: `${siteUrl}/materials`, lastmod: latestTimestamp(materials) },

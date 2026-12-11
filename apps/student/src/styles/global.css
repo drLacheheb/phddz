@@ -1,5 +1,38 @@
 @import 'ui/theme.css';
 
+@layer base {
+  html {
+    scroll-padding-top: var(--header-height);
+  }
+}
+
+html:has([data-landing-hub]) {
+  scroll-snap-type: y proximity;
+}
+
+html:has([data-landing-hub]) footer {
+  scroll-snap-align: end;
+}
+
+@keyframes landing-band-enter {
+  from {
+    transform: translateY(1.25rem) scale(0.985);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .landing-band-reveal {
+      animation: landing-band-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
