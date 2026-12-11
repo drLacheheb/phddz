@@ -6,14 +6,6 @@
   }
 }
 
-html:has([data-landing-hub]) {
-  scroll-snap-type: y proximity;
-}
-
-html:has([data-landing-hub]) footer {
-  scroll-snap-align: end;
-}
-
 @keyframes landing-band-enter {
   from {
     transform: translateY(1.25rem) scale(0.985);

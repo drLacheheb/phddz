@@ -14,6 +14,7 @@ import SectionWayfindingNav, {
   type LandingWayfindingItem
 } from '../components/section-wayfinding-nav'
 import WorkflowsSection from '../components/workflows-section'
+import { useSectionStepScroll } from '../hooks/use-section-step-scroll'
 
 const EMPTY_DISCOVERY: PublicDiscoveryResponseDto = {
   totals: { exams: 0, coursePacks: 0, universities: 0, materials: 0 },
@@ -28,10 +29,12 @@ function emptySearch(query = ''): PublicSearchResponseDto {
 
 function LandingWayfinding({
   discovery,
-  visible
+  visible,
+  onNavigateSection
 }: {
   discovery: PublicDiscoveryResponseDto
   visible: boolean
+  onNavigateSection: (sectionId: string) => void
 }) {
   const { t } = useTranslation()
   const hasHubs = discovery.activeMaterials.length > 0
@@ -54,7 +57,7 @@ function LandingWayfinding({
   if (!visible) {
     return null
   }
-  return <SectionWayfindingNav sections={sections} />
+  return <SectionWayfindingNav sections={sections} onNavigateSection={onNavigateSection} />
 }
 
 interface LandingHubViewProps {
@@ -151,10 +154,15 @@ function LandingHubContent({
 
   const highlightExam = discovery.recentItems.find((entry) => entry.kind === 'exam')?.exam
   const isSearchingView = query.trim().length > 0
+  const { scrollToSection } = useSectionStepScroll(!isSearchingView)
 
   return (
     <div data-landing-hub={isSearchingView ? 'searching' : 'browse'} className="flex flex-col">
-      <LandingWayfinding discovery={discovery} visible={!isSearchingView} />
+      <LandingWayfinding
+        discovery={discovery}
+        visible={!isSearchingView}
+        onNavigateSection={scrollToSection}
+      />
       <HeroSearchSection
         totals={discovery.totals}
         query={query}
@@ -165,6 +173,7 @@ function LandingHubContent({
         onRetrySearch={() => {
           setRetryNonce((current) => current + 1)
         }}
+        onExploreSection={scrollToSection}
       />
       <WorkflowsSection totals={discovery.totals} highlightExam={highlightExam} />
       <MaterialsSpotlightSection

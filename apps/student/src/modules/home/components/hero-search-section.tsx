@@ -27,6 +27,7 @@ interface HeroSearchSectionProps {
   hasSearchError: boolean
   onQueryChange: (next: string) => void
   onRetrySearch: () => void
+  onExploreSection?: (sectionId: string) => void
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -122,7 +123,8 @@ export default function HeroSearchSection({
   isSearching,
   hasSearchError,
   onQueryChange,
-  onRetrySearch
+  onRetrySearch,
+  onExploreSection
 }: HeroSearchSectionProps) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -149,8 +151,8 @@ export default function HeroSearchSection({
   })
 
   return (
-    <LandingSection id="hero" labelledBy="hero-title" layout="hero">
-      <div className="h-2" aria-hidden="true" />
+    <LandingSection id="hero" labelledBy="hero-title" layout={hasQuery ? 'search' : 'hero'}>
+      {!hasQuery && <div className="h-2" aria-hidden="true" />}
 
       <div className="w-full max-w-hero mx-auto flex flex-col items-center text-center gap-5">
         <Badge variant="secondary" className="px-3 py-1 tabular-nums">
@@ -190,6 +192,12 @@ export default function HeroSearchSection({
 
       <a
         href="#workflows"
+        onClick={(event) => {
+          if (onExploreSection && !hasQuery) {
+            event.preventDefault()
+            onExploreSection('workflows')
+          }
+        }}
         className="text-xs text-muted-foreground hover:text-foreground transition-colors"
       >
         {t('home.hero.scrollCue')}

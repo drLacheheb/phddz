@@ -10,9 +10,13 @@ export interface LandingWayfindingItem {
 
 interface SectionWayfindingNavProps {
   sections: readonly LandingWayfindingItem[]
+  onNavigateSection?: (sectionId: string) => void
 }
 
-export default function SectionWayfindingNav({ sections }: SectionWayfindingNavProps) {
+export default function SectionWayfindingNav({
+  sections,
+  onNavigateSection
+}: SectionWayfindingNavProps) {
   const { t } = useTranslation()
   const { isRtl } = useLocale()
   const [activeId, setActiveId] = useState(sections[0]?.id ?? 'hero')
@@ -55,6 +59,11 @@ export default function SectionWayfindingNav({ sections }: SectionWayfindingNavP
 
   function handleJump(event: MouseEvent<HTMLAnchorElement>, sectionId: string) {
     event.preventDefault()
+    if (onNavigateSection) {
+      onNavigateSection(sectionId)
+      setActiveId(sectionId)
+      return
+    }
     const target = document.getElementById(sectionId)
     if (!target) {
       return
