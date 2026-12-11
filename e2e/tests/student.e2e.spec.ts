@@ -598,23 +598,41 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     // Audit / Smart Landing Hub in Light and Dark modes (English LTR)
     await expectAccessibleInBothThemes(page, 'student / (Smart Landing Hub, English LTR)')
 
-    // Scroll snap stays gentle (proximity) on / with scroll-padding-top matching sticky navbar height
-    const snapMetrics = await page.evaluate(() => {
-      const style = getComputedStyle(document.documentElement)
-      return {
-        scrollPaddingTop: style.scrollPaddingTop,
-        scrollSnapType: style.scrollSnapType
-      }
-    })
-    expect(snapMetrics.scrollPaddingTop).toBe('56px')
-    expect(snapMetrics.scrollSnapType).toBe('y')
+    // A slight wheel nudge steps immediately to the next section without waiting for CSS snap settle
+    const scrollPaddingTop = await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollPaddingTop
+    )
+    expect(scrollPaddingTop).toBe('56px')
 
-    // Wayfinding rail shows active sections and scrolls cleanly below sticky navbar
     const wayfindingNav = page.getByRole('navigation', { name: 'Landing page sections' })
     await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
       'aria-current',
       'location'
     )
+
+    await page.mouse.wheel(0, 60)
+    await expect
+      .poll(async () =>
+        Math.round(
+          await page
+            .locator('section[aria-labelledby="workflows-title"]')
+            .evaluate((el) => el.getBoundingClientRect().top)
+        )
+      )
+      .toBe(56)
+    await expect(wayfindingNav.getByRole('link', { name: 'Study Libraries' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
+
+    await page.mouse.wheel(0, -60)
+    await expect.poll(async () => page.evaluate(() => Math.round(window.scrollY))).toBe(0)
+    await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
+
+    // Wayfinding rail dot click uses the same fast aligned scroll
     await wayfindingNav.getByRole('link', { name: 'Study Libraries' }).click()
     await expect
       .poll(async () =>
@@ -639,16 +657,19 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page).toHaveURL(`${STUDENT_URL}/courses?semester=S5`)
     await expect(page.getByRole('heading', { name: 'Compilation' })).toBeVisible()
 
-    // Return to / via logo link and verify instant multi-term search via Try chip
+    // Return to / via logo link and verify instant multi-term search + normal scroll behavior
     await page.getByRole('link', { name: 'PhDDZ' }).click()
     await expect(page).toHaveURL(`${STUDENT_URL}/`)
     await page.getByRole('button', { name: 'Compilation S5', exact: true }).click()
     await expect(page).toHaveURL(/\/\?q=Compilation/)
     await expect(page.getByRole('heading', { name: 'University Course Packs (1)' })).toBeVisible()
-    const searchingSnapType = await page.evaluate(
-      () => getComputedStyle(document.documentElement).scrollSnapType
-    )
-    expect(searchingSnapType).toBe('y')
+    const searchScrollBefore = await page.evaluate(() => Math.round(window.scrollY))
+    await page.mouse.wheel(0, 60)
+    await expect
+      .poll(
+        async () => (await page.evaluate(() => Math.round(window.scrollY))) - searchScrollBefore
+      )
+      .toBeLessThan(120)
 
     // Keyboard shortcut '/' focuses search input; zero matches show clear fallback links
     await page.getByRole('button', { name: 'Clear search' }).click()
