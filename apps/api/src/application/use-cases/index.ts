@@ -46,6 +46,8 @@ export {
   type UpdateCourseSheetCommand,
   UpdateCourseSheetUseCase
 } from './courses/UpdateCourseSheetUseCase'
+export { GetPublicDiscoveryUseCase } from './discovery/GetPublicDiscoveryUseCase'
+export { SearchPublicArchiveUseCase } from './discovery/SearchPublicArchiveUseCase'
 export { DeleteExamPaperUseCase } from './exams/DeleteExamPaperUseCase'
 export { type ExamPaperFileResult, GetExamPaperFileUseCase } from './exams/GetExamPaperFileUseCase'
 export { GetPublicExamPaperUseCase } from './exams/GetPublicExamPaperUseCase'

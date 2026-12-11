@@ -19,3 +19,9 @@ export {
   MAX_PDF_SIZE_BYTES,
   type PdfUploadPayload
 } from './exams/pdfValidation'
+export {
+  normalizeSearchText,
+  rankSearchMatches,
+  type SearchMatchCandidate,
+  tokenizeSearchQuery
+} from './search/searchMatching'

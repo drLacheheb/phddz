@@ -1,6 +1,7 @@
 export * from './schemas/categories'
 export * from './schemas/common'
 export * from './schemas/courses'
+export * from './schemas/discovery'
 export * from './schemas/exams'
 export * from './schemas/materials'
 export * from './schemas/setup'

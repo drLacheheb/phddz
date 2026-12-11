@@ -11,6 +11,7 @@ import {
   GetCourseSheetFileUseCase,
   GetExamPaperFileUseCase,
   GetPublicCoursePackUseCase,
+  GetPublicDiscoveryUseCase,
   GetPublicExamPaperUseCase,
   GetPublicMaterialHubUseCase,
   GetSetupStatusUseCase,
@@ -23,6 +24,7 @@ import {
   PublishExamPaperUseCase,
   RenameCategoryItemUseCase,
   ReorderCourseSheetsUseCase,
+  SearchPublicArchiveUseCase,
   UpdateCoursePackUseCase,
   UpdateCourseSheetUseCase,
   UpdateExamPaperUseCase
@@ -118,6 +120,16 @@ export const listPublicMaterialsUseCase = new ListPublicMaterialsUseCase(
   coursePackRepository
 )
 export const getPublicMaterialHubUseCase = new GetPublicMaterialHubUseCase(
+  categoryRepository,
+  examPaperRepository,
+  coursePackRepository
+)
+export const getPublicDiscoveryUseCase = new GetPublicDiscoveryUseCase(
+  categoryRepository,
+  examPaperRepository,
+  coursePackRepository
+)
+export const searchPublicArchiveUseCase = new SearchPublicArchiveUseCase(
   categoryRepository,
   examPaperRepository,
   coursePackRepository

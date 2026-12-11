@@ -15,6 +15,7 @@ import {
   getCourseSheetFileUseCase,
   getExamPaperFileUseCase,
   getPublicCoursePackUseCase,
+  getPublicDiscoveryUseCase,
   getPublicExamPaperUseCase,
   getPublicMaterialHubUseCase,
   getSetupStatusUseCase,
@@ -27,6 +28,7 @@ import {
   publishExamPaperUseCase,
   renameCategoryItemUseCase,
   reorderCourseSheetsUseCase,
+  searchPublicArchiveUseCase,
   updateCoursePackUseCase,
   updateCourseSheetUseCase,
   updateExamPaperUseCase
@@ -39,8 +41,10 @@ import { createAdminCoursesRoutes } from './presentation/http/routes/admin/cours
 import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
 import { healthRoutes } from './presentation/http/routes/health.routes'
 import { createPublicCoursesRoutes } from './presentation/http/routes/public/courses.routes'
+import { createPublicDiscoveryRoutes } from './presentation/http/routes/public/discovery.routes'
 import { createPublicExamsRoutes } from './presentation/http/routes/public/exams.routes'
 import { createPublicMaterialsRoutes } from './presentation/http/routes/public/materials.routes'
+import { createPublicSearchRoutes } from './presentation/http/routes/public/search.routes'
 import { createSetupRoutes } from './presentation/http/routes/setup.routes'
 
 const app = new Hono()
@@ -88,6 +92,8 @@ const publicMaterialsRoutes = createPublicMaterialsRoutes({
   listPublicMaterialsUseCase,
   getPublicMaterialHubUseCase
 })
+const publicDiscoveryRoutes = createPublicDiscoveryRoutes({ getPublicDiscoveryUseCase })
+const publicSearchRoutes = createPublicSearchRoutes({ searchPublicArchiveUseCase })
 
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))
@@ -96,6 +102,8 @@ app.route('/api/setup', setupRoutes)
 app.route('/api/exams', publicExamsRoutes)
 app.route('/api/courses', publicCoursesRoutes)
 app.route('/api/materials', publicMaterialsRoutes)
+app.route('/api/discovery', publicDiscoveryRoutes)
+app.route('/api/search', publicSearchRoutes)
 
 app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)
