@@ -953,7 +953,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     })
     expect(coeff3Seo.title).not.toBe(coeff1Seo.title)
 
-    // 5. Verify 404 page emits noindex
+    // 5. Verify entity and global 404 pages return 404, emit noindex, and pass UX/UI + WCAG audits
     await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/exams/does-not-exist`,
@@ -961,6 +961,31 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       expectNoIndex: true,
       expectedH1Count: 1
     })
+
+    const globalNotFoundRes = await page.goto(`${STUDENT_URL}/this-page-does-not-exist`)
+    expect(globalNotFoundRes?.status()).toBe(404)
+    await expect(page.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible()
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      /noindex.*nofollow/i
+    )
+    await expectAccessibleInBothThemes(page, 'student 404 page (English LTR)')
+    await expectUxUiCompliance(page, 'student 404 page (English LTR)', {
+      requireSkipLink: true
+    })
+
+    await page.getByRole('button', { name: 'Change language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(page.getByRole('heading', { name: 'الصفحة غير موجودة', level: 1 })).toBeVisible()
+    await expectAccessibleInBothThemes(page, 'student 404 page (Arabic RTL)')
+    await expectUxUiCompliance(page, 'student 404 page (Arabic RTL)', {
+      requireSkipLink: true
+    })
+
+    await page.getByRole('button', { name: 'تغيير اللغة' }).click()
+    await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
+    await page.getByRole('link', { name: 'Back to Home' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/`)
 
     // 6. Verify robots.txt blocks /api/ and links sitemap.xml
     const robotsRes = await publicContext.request.get(`${STUDENT_URL}/robots.txt`)

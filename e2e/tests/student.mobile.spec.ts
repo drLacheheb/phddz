@@ -352,6 +352,13 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
     await expect(page.getByRole('heading', { name: 'Contribution received' })).toBeVisible()
     await expectStrictMobileLayout(page, 'student /contribute [narrow-360, success receipt]')
 
+    // Global 404 Page Not Found audit across mobile viewports (EN LTR + AR RTL)
+    await auditRouteAcrossViewports(
+      page,
+      `${STUDENT_URL}/this-page-does-not-exist`,
+      'student 404 page'
+    )
+
     await context.close()
   })
 })
