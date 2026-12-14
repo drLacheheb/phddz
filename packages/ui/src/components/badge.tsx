@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const badgeVariants = cva(
-  "group/badge inline-flex min-h-5 h-auto sm:h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-md border border-transparent px-2 py-0.5 text-xs sm:text-[0.6875rem] font-medium whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [button]:cursor-pointer [button]:select-none [&:is(a,button)]:min-h-11 [&:is(a,button)]:min-w-11 [&:is(a,button)]:px-3 sm:[&:is(a,button)]:min-h-0 sm:[&:is(a,button)]:min-w-0 sm:[&:is(a,button)]:px-2 [&>svg]:pointer-events-none [&>svg]:size-2.5!",
+  "group/badge inline-flex min-h-5 h-auto sm:h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-md border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [button]:cursor-pointer [button]:select-none [&:is(a,button)]:min-h-11 [&:is(a,button)]:min-w-11 [&:is(a,button)]:px-3 sm:[&:is(a,button)]:min-h-0 sm:[&:is(a,button)]:min-w-0 sm:[&:is(a,button)]:px-2 [&>svg]:pointer-events-none [&>svg]:size-2.5!",
   {
     variants: {
       variant: {
