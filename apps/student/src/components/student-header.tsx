@@ -1,6 +1,6 @@
 import { type LanguageCode, SUPPORTED_LANGUAGES, useLocale } from 'i18n'
-import { Check, Languages, Moon, Sun } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { Check, Languages, Menu, Moon, Sun } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -11,6 +11,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Logo,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
   Tooltip,
   TooltipContent,
   TooltipTrigger
@@ -115,6 +120,62 @@ function getClientPathname(): string {
   return window.location.pathname
 }
 
+interface NavItem {
+  href: string
+  label: string
+  active: boolean
+}
+
+function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
+  const { t } = useTranslation()
+  const { isRtl } = useLocale()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t('nav.openMenu')}
+            className="sm:hidden shrink-0"
+          />
+        }
+      >
+        <Menu aria-hidden="true" />
+      </SheetTrigger>
+      <SheetContent side={isRtl ? 'left' : 'right'} className="w-72 p-0">
+        <SheetHeader className="border-b border-border px-4 py-4">
+          <SheetTitle className="text-base">{t('nav.menuTitle')}</SheetTitle>
+        </SheetHeader>
+        <nav aria-label={t('nav.primaryAria')} className="flex flex-col gap-1 p-3">
+          {items.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              onClick={() => {
+                setOpen(false)
+              }}
+              className={cn(
+                buttonVariants({
+                  variant: item.active ? 'secondary' : 'ghost',
+                  size: 'default'
+                }),
+                'w-full justify-start'
+              )}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
 function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
   const { t } = useTranslation()
   const activePath = useSyncExternalStore(
@@ -122,62 +183,47 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
     getClientPathname,
     () => currentPath
   )
-  const isExamsActive = activePath.startsWith('/exams')
-  const isCoursesActive = activePath.startsWith('/courses')
-  const isMaterialsActive = activePath.startsWith('/materials')
+  const navItems: NavItem[] = [
+    { href: '/exams', label: t('nav.phdExams'), active: activePath.startsWith('/exams') },
+    { href: '/courses', label: t('nav.courses'), active: activePath.startsWith('/courses') },
+    { href: '/materials', label: t('nav.materials'), active: activePath.startsWith('/materials') }
+  ]
 
   return (
     <header className="sticky top-0 z-20 h-(--header-height) border-b border-border bg-background">
-      <div className="max-w-site mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-6">
-          <a href="/" className="flex items-center gap-2 text-foreground shrink-0">
+      <div className="max-w-site mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-6 min-w-0">
+          <a
+            href="/"
+            className="min-h-11 sm:min-h-0 flex items-center gap-2 text-foreground shrink-0"
+          >
             <Logo className="size-5 shrink-0" />
             <span className="text-sm font-semibold tracking-tight">{t('common.brand')}</span>
           </a>
 
-          <nav aria-label={t('nav.primaryAria')} className="flex items-center gap-1">
-            <a
-              href="/exams"
-              aria-current={isExamsActive ? 'page' : undefined}
-              className={cn(
-                buttonVariants({
-                  variant: isExamsActive ? 'secondary' : 'ghost',
-                  size: 'default'
-                })
-              )}
-            >
-              {t('nav.phdExams')}
-            </a>
-            <a
-              href="/courses"
-              aria-current={isCoursesActive ? 'page' : undefined}
-              className={cn(
-                buttonVariants({
-                  variant: isCoursesActive ? 'secondary' : 'ghost',
-                  size: 'default'
-                })
-              )}
-            >
-              {t('nav.courses')}
-            </a>
-            <a
-              href="/materials"
-              aria-current={isMaterialsActive ? 'page' : undefined}
-              className={cn(
-                buttonVariants({
-                  variant: isMaterialsActive ? 'secondary' : 'ghost',
-                  size: 'default'
-                })
-              )}
-            >
-              {t('nav.materials')}
-            </a>
+          <nav aria-label={t('nav.primaryAria')} className="hidden sm:flex items-center gap-1">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                className={cn(
+                  buttonVariants({
+                    variant: item.active ? 'secondary' : 'ghost',
+                    size: 'default'
+                  })
+                )}
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           <LanguageMenuButton />
           <ThemeButton />
+          <MobileNavSheet items={navItems} />
         </div>
       </div>
     </header>

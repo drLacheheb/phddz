@@ -13,6 +13,8 @@ export const en = {
   languages: sharedLanguagesEn,
   nav: {
     primaryAria: 'Primary navigation',
+    openMenu: 'Open navigation menu',
+    menuTitle: 'Navigation',
     phdExams: 'PhD Exams',
     courses: 'Courses',
     materials: 'Materials'

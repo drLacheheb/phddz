@@ -13,6 +13,8 @@ export const ar = {
   languages: sharedLanguagesAr,
   nav: {
     primaryAria: 'التنقل الرئيسي',
+    openMenu: 'فتح قائمة التنقل',
+    menuTitle: 'القائمة',
     phdExams: 'امتحانات الدكتوراه',
     courses: 'الدروس',
     materials: 'المقاييس'
