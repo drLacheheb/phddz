@@ -1,6 +1,7 @@
 import { type Cookie, expect, type Page, test } from '@playwright/test'
 
 import { expectAccessible, expectAccessibleInBothThemes } from '../helpers/a11y'
+import { expectUxUiCompliance, expectVisibleKeyboardFocus } from '../helpers/ux-ui-audit'
 
 const ADMIN_NAME = 'PhDDZ Curator'
 const ADMIN_EMAIL = 'curator@phddz.org'
@@ -38,6 +39,8 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(page.getByText('PhDDZ Setup')).toBeVisible()
 
     await expectAccessibleInBothThemes(page, '/setup')
+    await expectUxUiCompliance(page, 'admin /setup')
+    await expectVisibleKeyboardFocus(page, 'admin /setup')
 
     await page.getByLabel('Name').fill(ADMIN_NAME)
     await page.getByLabel('Email').fill(ADMIN_EMAIL)
@@ -89,6 +92,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await page.getByRole('button', { name: 'Switch to light mode' }).click()
     await expect(page.locator('html')).not.toHaveClass(/dark/)
     await expectAccessible(page, '/categories (light mode via toggle)')
+    await expectUxUiCompliance(page, 'admin /categories', { requireActiveNav: true })
   })
 
   test('publishes an exam PDF with inline material creation, filters, audits WCAG, and deletes it', async ({
@@ -135,6 +139,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
 
     // Audit the open Publish Exam sheet before submitting
     await expectAccessible(page, '/exams Publish Exam sheet')
+    await expectUxUiCompliance(page, 'admin /exams Publish Exam sheet')
 
     await sheet.getByRole('button', { name: 'Publish Exam', exact: true }).click()
     await expect(sheet).toBeHidden()
@@ -152,6 +157,8 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
 
     // Audit populated /exams table in both Light and Dark mode (English LTR)
     await expectAccessibleInBothThemes(page, '/exams (populated)')
+    await expectUxUiCompliance(page, 'admin /exams (populated)', { requireActiveNav: true })
+    await expectVisibleKeyboardFocus(page, 'admin /exams (populated)')
 
     // Switch to Arabic (RTL) via sidebar language button, verify RTL layout flips and WCAG in both themes
     await page.getByRole('button', { name: 'Change language' }).click()
@@ -162,6 +169,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(page.getByText('ورقة واحدة')).toBeVisible()
     await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-side', 'right')
     await expectAccessibleInBothThemes(page, '/exams (Arabic RTL)')
+    await expectUxUiCompliance(page, 'admin /exams (Arabic RTL)', { requireActiveNav: true })
 
     // Verify slide-over sheet flips to the left side in RTL (opposite the right sidebar)
     await page.getByRole('button', { name: 'نشر امتحان' }).click()
@@ -212,6 +220,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
 
     await packSheet.getByLabel('Academic Year').fill('2024/2025')
     await expectAccessible(page, '/courses New Course Pack sheet')
+    await expectUxUiCompliance(page, 'admin /courses New Course Pack sheet')
 
     await packSheet.getByRole('button', { name: 'Create & Manage Sheets' }).click()
 
@@ -255,6 +264,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
 
     // Audit populated Manage Sheets drawer in WCAG
     await expectAccessible(page, '/courses Manage Sheets drawer')
+    await expectUxUiCompliance(page, 'admin /courses Manage Sheets drawer')
 
     // Switch to Cours tab and upload 1 Cours PDF
     await sheetsDrawer.getByRole('tab', { name: 'Cours (0)' }).click()
@@ -285,6 +295,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
 
     // WCAG audit in Light and Dark themes
     await expectAccessibleInBothThemes(page, '/courses (populated)')
+    await expectUxUiCompliance(page, 'admin /courses (populated)', { requireActiveNav: true })
 
     // Switch to Arabic (RTL), confirm Manage Sheets drawer flips left, and audit WCAG
     await page.getByRole('button', { name: 'Change language' }).click()
@@ -292,6 +303,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(page.getByRole('heading', { name: 'حزم الدروس' })).toBeVisible()
     await expect(page.getByText('حزمة واحدة')).toBeVisible()
     await expectAccessibleInBothThemes(page, '/courses (Arabic RTL)')
+    await expectUxUiCompliance(page, 'admin /courses (Arabic RTL)', { requireActiveNav: true })
 
     await page.getByRole('button', { name: 'إدارة الملفات' }).click()
     const arabicDrawer = page.getByRole('dialog', { name: /إدارة الملفات: Compilation/i })
@@ -320,6 +332,8 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(page).toHaveURL(/\/login/)
 
     await expectAccessibleInBothThemes(page, '/login')
+    await expectUxUiCompliance(page, 'admin /login')
+    await expectVisibleKeyboardFocus(page, 'admin /login')
 
     // Visiting /setup while signed out after setup completes must redirect to /login
     await page.goto('/setup')

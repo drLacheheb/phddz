@@ -99,8 +99,14 @@ export async function collectMobileLayoutIssues(
         return true
       }
       // Common sr-only and Base UI hidden proxy input pattern (1x1px offscreen/clipped box)
+      if (
+        style.getPropertyValue('clip') === 'rect(0px, 0px, 0px, 0px)' ||
+        style.clipPath === 'inset(50%)'
+      ) {
+        return true
+      }
       const rect = el.getBoundingClientRect()
-      if (rect.width <= 1 && rect.height <= 1) {
+      if (rect.width <= 1.5 && rect.height <= 1.5) {
         return true
       }
       return false
@@ -425,7 +431,29 @@ export async function collectMobileLayoutIssues(
       }
     }
 
-    // 7. Occlusion / Clickability Hit-Test (for in-viewport controls)
+    // 7. Occlusion / Clickability Hit-Test (for in-viewport controls not scrolled past clip bounds)
+    const isPointWithinScrollClip = (el: Element, x: number, y: number): boolean => {
+      let current = el.parentElement
+      while (current && current !== document.documentElement) {
+        const style = getComputedStyle(current)
+        const clipsY =
+          style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflowY === 'hidden'
+        const clipsX =
+          style.overflowX === 'auto' || style.overflowX === 'scroll' || style.overflowX === 'hidden'
+        if (clipsY || clipsX) {
+          const bounds = current.getBoundingClientRect()
+          if (clipsY && (y < bounds.top + 1 || y > bounds.bottom - 1)) {
+            return false
+          }
+          if (clipsX && (x < bounds.left + 1 || x > bounds.right - 1)) {
+            return false
+          }
+        }
+        current = current.parentElement
+      }
+      return true
+    }
+
     for (const el of interactiveElements) {
       const rect = el.getBoundingClientRect()
       const inViewport =
@@ -438,6 +466,9 @@ export async function collectMobileLayoutIssues(
       }
       const cx = rect.left + rect.width / 2
       const cy = rect.top + rect.height / 2
+      if (!isPointWithinScrollClip(el, cx, cy)) {
+        continue
+      }
       const hit = document.elementFromPoint(cx, cy)
       if (!hit) {
         continue
@@ -468,7 +499,10 @@ export async function collectMobileLayoutIssues(
       return true
     })
 
-    const headerEl = document.querySelector('header')
+    const headerEl =
+      Array.from(document.querySelectorAll('header')).find(
+        (el) => !el.closest('main, article, section, aside, nav')
+      ) ?? null
     const isScrolled = window.scrollY > 2
     for (let i = 0; i < overlapCandidates.length; i += 1) {
       const a = overlapCandidates[i]

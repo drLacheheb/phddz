@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { expectAccessibleInBothThemes } from '../helpers/a11y'
 import { expectSsrHtmlContains, expectValidSeoPage } from '../helpers/seo'
+import { expectUxUiCompliance, expectVisibleKeyboardFocus } from '../helpers/ux-ui-audit'
 
 const ADMIN_URL = 'http://127.0.0.1:4173'
 const STUDENT_URL = 'http://127.0.0.1:4322'
@@ -247,6 +248,11 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
 
     // Audit populated /exams in Light and Dark modes (English LTR)
     await expectAccessibleInBothThemes(page, 'student /exams (English LTR)')
+    await expectUxUiCompliance(page, 'student /exams (English LTR)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
+    await expectVisibleKeyboardFocus(page, 'student /exams (English LTR)')
 
     // Multi-material filtering (Machine Learning + Deep Learning => only AI Coeff 3)
     const materialGroup = page.getByRole('group', { name: 'Filter by material tags' })
@@ -284,6 +290,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByRole('heading', { name: 'امتحانات الدكتوراه' })).toBeVisible()
 
     await expectAccessibleInBothThemes(page, 'student /exams (Arabic RTL)')
+    await expectUxUiCompliance(page, 'student /exams (Arabic RTL)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // Switch back to English (LTR)
     await page.getByRole('button', { name: 'تغيير اللغة' }).click()
@@ -309,6 +319,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
 
     // Audit preview page in both Light and Dark modes
     await expectAccessibleInBothThemes(page, 'student /exams/[id] (preview + companion)')
+    await expectUxUiCompliance(page, 'student /exams/[id] (preview + companion)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // Jump to Coeff 1 companion paper
     await page.getByRole('link', { name: 'Open Coeff 1' }).click()
@@ -334,6 +348,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const missingRes = await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
     expect(missingRes?.status()).toBe(404)
     await expect(page.getByText('Exam paper not found')).toBeVisible()
+    await expectUxUiCompliance(page, 'student /exams/does-not-exist (404)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     await publicContext.close()
   })
@@ -376,6 +394,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
 
     // Audit populated /courses in Light and Dark modes (English LTR)
     await expectAccessibleInBothThemes(page, 'student /courses (English LTR)')
+    await expectUxUiCompliance(page, 'student /courses (English LTR)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // Filter by Semester = S5 and Has TP => only USTHB Compilation pack matches
     const semesterGroup = page.getByRole('group', { name: 'Filter by semester' })
@@ -406,6 +428,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       'حزم الدروس'
     ])
     await expectAccessibleInBothThemes(page, 'student /courses (Arabic RTL)')
+    await expectUxUiCompliance(page, 'student /courses (Arabic RTL)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     await publicContext.close()
   })
@@ -424,6 +450,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
 
     // Audit populated /courses/[id] in Light and Dark modes
     await expectAccessibleInBothThemes(page, 'student /courses/[id] (Compilation pack)')
+    await expectUxUiCompliance(page, 'student /courses/[id] (Compilation pack)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // Switch docked preview to TD 02 and verify filename + iframe + clean download
     await page.getByRole('button', { name: 'Preview TD 02: LL(1) Parsing' }).click()
@@ -458,6 +488,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const missingRes = await page.goto(`${STUDENT_URL}/courses/does-not-exist`)
     expect(missingRes?.status()).toBe(404)
     await expect(page.getByText('Course pack not found')).toBeVisible()
+    await expectUxUiCompliance(page, 'student /courses/does-not-exist (404)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     await publicContext.close()
   })
@@ -486,6 +520,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(mlCoursesList.getByText('2024/2025 · FR · LMD')).toBeVisible()
 
     await expectAccessibleInBothThemes(page, 'student /materials/[slug] (Machine Learning hub)')
+    await expectUxUiCompliance(page, 'student /materials/[slug] (Machine Learning hub)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // Course-only hub via Course Pack header link omits empty PhD Exams section (CON-6)
     await page.goto(`${STUDENT_URL}/courses/${seeded.compilationPack.id}`)
@@ -510,6 +548,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const unusedRes = await page.goto(`${STUDENT_URL}/materials/hidden-empty-material`)
     expect(unusedRes?.status()).toBe(404)
     await expect(page.getByText('Material not found')).toBeVisible()
+    await expectUxUiCompliance(page, 'student /materials/hidden-empty-material (404)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // Browse /materials directory via primary navigation and verify counts, filters, and CON-6
     await page
@@ -522,6 +564,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByText('Hidden Empty Material')).toHaveCount(0)
 
     await expectAccessibleInBothThemes(page, 'student /materials (English LTR)')
+    await expectUxUiCompliance(page, 'student /materials (English LTR)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // Quick filter toggles & search
     const scopeGroup = page.getByRole('group', { name: 'Quick filter' })
@@ -555,6 +601,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       'المقاييس'
     ])
     await expectAccessibleInBothThemes(page, 'student /materials (Arabic RTL)')
+    await expectUxUiCompliance(page, 'student /materials (Arabic RTL)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     await publicContext.close()
   })
@@ -604,6 +654,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
 
     // Audit / Smart Landing Hub in Light and Dark modes (English LTR)
     await expectAccessibleInBothThemes(page, 'student / (Smart Landing Hub, English LTR)')
+    await expectUxUiCompliance(page, 'student / (Smart Landing Hub, English LTR)', {
+      requireSkipLink: true
+    })
+    await expectVisibleKeyboardFocus(page, 'student / (Smart Landing Hub, English LTR)')
 
     // A slight wheel nudge steps immediately to the next section without waiting for CSS snap settle
     const scrollPaddingTop = await page.evaluate(
@@ -706,6 +760,9 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       'امتحانات الدكتوراه وحزم دروس الإعلام الآلي بالجزائر، مؤرشفة بنظافة.'
     ])
     await expectAccessibleInBothThemes(page, 'student / (Smart Landing Hub, Arabic RTL)')
+    await expectUxUiCompliance(page, 'student / (Smart Landing Hub, Arabic RTL)', {
+      requireSkipLink: true
+    })
 
     await publicContext.close()
   })
@@ -950,6 +1007,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
 
     // Audit /contribute form in Light and Dark modes (English LTR)
     await expectAccessibleInBothThemes(page, 'student /contribute (English LTR)')
+    await expectUxUiCompliance(page, 'student /contribute (English LTR)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     // 1. Empty submission shows clear validation error
     await page.getByRole('button', { name: 'Send contribution' }).click()
@@ -1035,6 +1096,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       'ساهم في أرشيف PhDDZ'
     ])
     await expectAccessibleInBothThemes(page, 'student /contribute (Arabic RTL)')
+    await expectUxUiCompliance(page, 'student /contribute (Arabic RTL)', {
+      requireSkipLink: true,
+      requireActiveNav: true
+    })
 
     await page.getByRole('button', { name: 'تغيير اللغة' }).click()
     await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()

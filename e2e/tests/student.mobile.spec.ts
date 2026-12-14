@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, type Page, test } from '@playwright/tes
 
 import { expectAccessibleInBothThemes } from '../helpers/a11y'
 import { expectStrictMobileLayout } from '../helpers/mobile-layout'
+import { expectUxUiCompliance } from '../helpers/ux-ui-audit'
 
 const ADMIN_URL = 'http://127.0.0.1:4173'
 const STUDENT_URL = 'http://127.0.0.1:4322'
@@ -158,6 +159,9 @@ async function auditRouteAcrossViewports(
     await page.setViewportSize({ width: vp.width, height: vp.height })
     await page.goto(url, { waitUntil: 'networkidle' })
     await expectStrictMobileLayout(page, `${routeLabel} [${vp.name}, EN LTR]`)
+    await expectUxUiCompliance(page, `${routeLabel} [${vp.name}, EN LTR]`, {
+      requireSkipLink: true
+    })
   }
 
   await expectAccessibleInBothThemes(page, `${routeLabel} [mobile, EN LTR]`)
@@ -167,6 +171,9 @@ async function auditRouteAcrossViewports(
   for (const vp of MOBILE_VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     await expectStrictMobileLayout(page, `${routeLabel} [${vp.name}, AR RTL]`)
+    await expectUxUiCompliance(page, `${routeLabel} [${vp.name}, AR RTL]`, {
+      requireSkipLink: true
+    })
   }
   await expectAccessibleInBothThemes(page, `${routeLabel} [mobile, AR RTL]`)
 
