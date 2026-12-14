@@ -12,6 +12,14 @@ export const ar = {
     footerTagline: 'أرشيف مفتوح للإعلام الآلي بالجزائر.',
     footerDisclaimer: 'أرشيف طلابي مستقل، غير تابع لأي جامعة.'
   },
+  notFound: {
+    badge: '404',
+    title: 'الصفحة غير موجودة',
+    description: 'هذه الصفحة غير موجودة أو ربما تم نقلها. يمكنك العودة إلى الأرشيف من الأسفل.',
+    goHome: 'العودة إلى الرئيسية',
+    browseExams: 'تصفح امتحانات الدكتوراه',
+    browseCourses: 'تصفح حزم الدروس'
+  },
   languages: sharedLanguagesAr,
   nav: {
     primaryAria: 'التنقل الرئيسي',

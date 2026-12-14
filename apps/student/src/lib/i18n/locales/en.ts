@@ -12,6 +12,14 @@ export const en = {
     footerTagline: 'Open Algerian CS Archive.',
     footerDisclaimer: 'Independent student archive. Not affiliated with any university.'
   },
+  notFound: {
+    badge: '404',
+    title: 'Page not found',
+    description: 'This page does not exist or may have been moved. Jump back to the archive below.',
+    goHome: 'Back to Home',
+    browseExams: 'Browse PhD Exams',
+    browseCourses: 'Browse Course Packs'
+  },
   languages: sharedLanguagesEn,
   nav: {
     primaryAria: 'Primary navigation',

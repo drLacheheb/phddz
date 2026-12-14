@@ -1,0 +1,19 @@
+---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
+import StudentNotFoundView from '../components/student-not-found-view'
+import Layout from '../layouts/Layout.astro'
+
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+Astro.response.status = 404
+
+const title = initialLanguage === 'ar' ? 'الصفحة غير موجودة | PhDDZ' : 'Page Not Found | PhDDZ'
+const description =
+  initialLanguage === 'ar'
+    ? 'الصفحة التي تبحث عنها غير موجودة في أرشيف PhDDZ.'
+    : 'The page you are looking for does not exist in the PhDDZ archive.'
+---
+
+<Layout title={title} description={description} canonicalPath={Astro.url.pathname} noIndex={true}>
+  <StudentNotFoundView client:load initialLanguage={initialLanguage} />
+</Layout>
