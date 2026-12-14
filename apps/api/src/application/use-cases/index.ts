@@ -62,3 +62,7 @@ export { GetPublicMaterialHubUseCase } from './materials/GetPublicMaterialHubUse
 export { ListPublicMaterialsUseCase } from './materials/ListPublicMaterialsUseCase'
 export { CompleteInitialSetupUseCase } from './setup/CompleteInitialSetupUseCase'
 export { GetSetupStatusUseCase } from './setup/GetSetupStatusUseCase'
+export {
+  type SubmitContributionCommand,
+  SubmitContributionUseCase
+} from './submissions/SubmitContributionUseCase'

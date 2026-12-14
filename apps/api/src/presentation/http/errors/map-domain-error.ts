@@ -11,6 +11,8 @@ export function respondWithDomainError(c: Context, error: unknown): Response {
         return c.json({ error: error.message }, 404)
       case 'CONFLICT':
         return c.json({ error: error.message }, 409)
+      case 'PAYLOAD_TOO_LARGE':
+        return c.json({ error: error.message }, 413)
     }
   }
 

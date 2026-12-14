@@ -14,6 +14,8 @@ const DEFAULT_DATABASE_URL = '../../data/pglite'
 const DEFAULT_AUTH_SECRET = 'development_secret_only_change_in_production_key_1234'
 const DEFAULT_AUTH_URL = 'http://localhost:5173'
 const DEFAULT_S3_REGION = 'auto'
+const DEFAULT_SUBMISSION_RATE_LIMIT_MAX = 10
+const DEFAULT_SUBMISSION_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000
 
 export type StorageDriver = 'local' | 's3'
 
@@ -42,9 +44,13 @@ function loadRootEnvFile(): void {
 
 loadRootEnvFile()
 
+function parsePositiveInt(rawValue: string | undefined, fallback: number): number {
+  const parsed = Number(rawValue)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
 function parsePort(rawPort: string | undefined): number {
-  const parsed = Number(rawPort)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_PORT
+  return parsePositiveInt(rawPort, DEFAULT_PORT)
 }
 
 function parseAllowedOrigins(rawOrigins: string | undefined): string[] {
@@ -96,5 +102,13 @@ export const env = {
   storageRoot: process.env.STORAGE_ROOT ?? path.resolve(process.cwd(), '../../storage'),
   s3: s3Config,
   betterAuthSecret: process.env.BETTER_AUTH_SECRET ?? DEFAULT_AUTH_SECRET,
-  betterAuthUrl: process.env.BETTER_AUTH_URL ?? DEFAULT_AUTH_URL
+  betterAuthUrl: process.env.BETTER_AUTH_URL ?? DEFAULT_AUTH_URL,
+  submissionRateLimitMax: parsePositiveInt(
+    process.env.SUBMISSION_RATE_LIMIT_MAX,
+    DEFAULT_SUBMISSION_RATE_LIMIT_MAX
+  ),
+  submissionRateLimitWindowMs: parsePositiveInt(
+    process.env.SUBMISSION_RATE_LIMIT_WINDOW_MS,
+    DEFAULT_SUBMISSION_RATE_LIMIT_WINDOW_MS
+  )
 } as const

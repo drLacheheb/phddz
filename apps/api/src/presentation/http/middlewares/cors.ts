@@ -14,5 +14,6 @@ export const corsMiddleware = cors({
   },
   credentials: true,
   allowHeaders: ['Content-Type', 'Authorization'],
+  exposeHeaders: ['Retry-After'],
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
 })

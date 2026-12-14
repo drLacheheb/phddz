@@ -29,6 +29,7 @@ import {
   renameCategoryItemUseCase,
   reorderCourseSheetsUseCase,
   searchPublicArchiveUseCase,
+  submitContributionUseCase,
   updateCoursePackUseCase,
   updateCourseSheetUseCase,
   updateExamPaperUseCase
@@ -45,6 +46,7 @@ import { createPublicDiscoveryRoutes } from './presentation/http/routes/public/d
 import { createPublicExamsRoutes } from './presentation/http/routes/public/exams.routes'
 import { createPublicMaterialsRoutes } from './presentation/http/routes/public/materials.routes'
 import { createPublicSearchRoutes } from './presentation/http/routes/public/search.routes'
+import { createPublicSubmissionsRoutes } from './presentation/http/routes/public/submissions.routes'
 import { createSetupRoutes } from './presentation/http/routes/setup.routes'
 
 const app = new Hono()
@@ -94,6 +96,13 @@ const publicMaterialsRoutes = createPublicMaterialsRoutes({
 })
 const publicDiscoveryRoutes = createPublicDiscoveryRoutes({ getPublicDiscoveryUseCase })
 const publicSearchRoutes = createPublicSearchRoutes({ searchPublicArchiveUseCase })
+const publicSubmissionsRoutes = createPublicSubmissionsRoutes({
+  submitContributionUseCase,
+  rateLimit: {
+    maxRequests: env.submissionRateLimitMax,
+    windowMs: env.submissionRateLimitWindowMs
+  }
+})
 
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))
@@ -104,6 +113,7 @@ app.route('/api/courses', publicCoursesRoutes)
 app.route('/api/materials', publicMaterialsRoutes)
 app.route('/api/discovery', publicDiscoveryRoutes)
 app.route('/api/search', publicSearchRoutes)
+app.route('/api/submissions', publicSubmissionsRoutes)
 
 app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)

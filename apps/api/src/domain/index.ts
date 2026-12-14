@@ -25,3 +25,13 @@ export {
   type SearchMatchCandidate,
   tokenizeSearchQuery
 } from './search/searchMatching'
+export {
+  assertSubmissionHasContent,
+  normalizeContributorName,
+  normalizeSubmissionNote,
+  sanitizeSubmissionFilename,
+  type SubmissionFilePayload,
+  type ValidatedSubmissionFile,
+  validateSubmissionFile,
+  validateSubmissionFiles
+} from './submissions/submissionValidation'

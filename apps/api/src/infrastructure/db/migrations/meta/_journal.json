@@ -15,6 +15,13 @@
       "when": 1796912209160,
       "tag": "0001_moaning_marten_broadcloak",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797270372050,
+      "tag": "0002_wonderful_justice",
+      "breakpoints": true
     }
   ]
 }

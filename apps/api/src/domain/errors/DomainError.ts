@@ -1,4 +1,4 @@
-export type DomainErrorCode = 'VALIDATION' | 'NOT_FOUND' | 'CONFLICT'
+export type DomainErrorCode = 'VALIDATION' | 'NOT_FOUND' | 'CONFLICT' | 'PAYLOAD_TOO_LARGE'
 
 export class DomainError extends Error {
   readonly code: DomainErrorCode

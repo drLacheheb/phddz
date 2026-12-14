@@ -25,6 +25,7 @@ import {
   RenameCategoryItemUseCase,
   ReorderCourseSheetsUseCase,
   SearchPublicArchiveUseCase,
+  SubmitContributionUseCase,
   UpdateCoursePackUseCase,
   UpdateCourseSheetUseCase,
   UpdateExamPaperUseCase
@@ -35,7 +36,8 @@ import {
   DrizzleAdminSetupRepository,
   DrizzleCategoryRepository,
   DrizzleCoursePackRepository,
-  DrizzleExamPaperRepository
+  DrizzleExamPaperRepository,
+  DrizzleSubmissionRepository
 } from './infrastructure/repositories'
 
 // 1. Instantiate Infrastructure Repositories & Gateways
@@ -46,6 +48,7 @@ export const adminSetupRepository = new DrizzleAdminSetupRepository(database)
 export const categoryRepository = new DrizzleCategoryRepository(database)
 export const examPaperRepository = new DrizzleExamPaperRepository(database)
 export const coursePackRepository = new DrizzleCoursePackRepository(database)
+export const submissionRepository = new DrizzleSubmissionRepository(database)
 
 // 2. Instantiate Application Use Cases with Injected Dependencies
 export const getSetupStatusUseCase = new GetSetupStatusUseCase(adminSetupRepository)
@@ -133,4 +136,8 @@ export const searchPublicArchiveUseCase = new SearchPublicArchiveUseCase(
   categoryRepository,
   examPaperRepository,
   coursePackRepository
+)
+export const submitContributionUseCase = new SubmitContributionUseCase(
+  submissionRepository,
+  fileStorageGateway
 )

@@ -157,6 +157,38 @@ export const courseSheets = pgTable(
   ]
 )
 
+// Community Contributions & Private Admin Inbox (US-5.1, US-5.2)
+export const submissions = pgTable(
+  'submissions',
+  {
+    id: text('id').primaryKey(),
+    contributorName: text('contributor_name').default('Anonymous').notNull(),
+    note: text('note'),
+    status: text('status').default('new').notNull(),
+    adminNote: text('admin_note'),
+    filesPurgedAt: timestamp('files_purged_at'),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull()
+  },
+  (table) => [index('submissions_status_created_idx').on(table.status, table.createdAt)]
+)
+
+export const submissionFiles = pgTable(
+  'submission_files',
+  {
+    id: text('id').primaryKey(),
+    submissionId: text('submission_id')
+      .notNull()
+      .references(() => submissions.id, { onDelete: 'cascade' }),
+    originalFilename: text('original_filename').notNull(),
+    mimeType: text('mime_type').notNull(),
+    storageKey: text('storage_key').notNull().unique(),
+    fileSizeBytes: integer('file_size_bytes').notNull(),
+    createdAt: timestamp('created_at').notNull()
+  },
+  (table) => [index('submission_files_submission_idx').on(table.submissionId)]
+)
+
 export const schema = {
   users,
   sessions,
@@ -168,5 +200,7 @@ export const schema = {
   examPapers,
   examPaperMaterials,
   coursePacks,
-  courseSheets
+  courseSheets,
+  submissions,
+  submissionFiles
 }

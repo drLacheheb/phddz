@@ -23,3 +23,10 @@ export type {
 } from './IExamPaperRepository'
 export type { IFileStorageGateway, StoredFileMetadata } from './IFileStorageGateway'
 export type { IPasswordHasher } from './IPasswordHasher'
+export type {
+  CreateSubmissionFileRecordInput,
+  CreateSubmissionRecordInput,
+  ISubmissionRepository,
+  StoredSubmissionFileRecord,
+  StoredSubmissionRecord
+} from './ISubmissionRepository'
