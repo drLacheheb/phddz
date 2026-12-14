@@ -10,8 +10,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
-  InputGroupInput,
-  Kbd
+  InputGroupInput
 } from 'ui'
 
 import LandingSection from './landing-section'
@@ -63,8 +62,8 @@ function HeroSearchBar({ inputRef, query, hasQuery, onQueryChange }: HeroSearchB
           placeholder={t('home.hero.searchPlaceholder')}
           className="text-sm"
         />
-        <InputGroupAddon align="inline-end">
-          {hasQuery ? (
+        {hasQuery && (
+          <InputGroupAddon align="inline-end">
             <InputGroupButton
               aria-label={t('home.hero.clearSearch')}
               onClick={() => {
@@ -74,10 +73,8 @@ function HeroSearchBar({ inputRef, query, hasQuery, onQueryChange }: HeroSearchB
             >
               <X aria-hidden="true" />
             </InputGroupButton>
-          ) : (
-            <Kbd aria-hidden="true">/</Kbd>
-          )}
-        </InputGroupAddon>
+          </InputGroupAddon>
+        )}
       </InputGroup>
 
       <div className="flex flex-wrap items-center justify-center gap-1.5">
