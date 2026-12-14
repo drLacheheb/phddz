@@ -199,7 +199,11 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole('button', { name: 'Compilation S5', exact: true }).tap()
     await expect(page).toHaveURL(/\/\?q=Compilation/)
-    await expect(page.getByRole('heading', { name: /University Course Packs/ })).toBeVisible()
+    await expect(
+      page
+        .getByLabel('Instant search results')
+        .getByRole('heading', { name: 'University Course Packs (1)' })
+    ).toBeVisible()
     await expectStrictMobileLayout(page, 'student /?q=Compilation S5 [narrow-360, search results]')
 
     // Clear search and audit header dropdown menu + mobile navigation drawer open states

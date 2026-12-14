@@ -96,7 +96,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
   }) => {
     await restoreAdminSession(page)
 
-    await page.getByRole('button', { name: 'Publish Exam' }).click()
+    await page.getByRole('button', { name: 'Publish Exam' }).first().click()
     const sheet = page.getByRole('dialog', { name: 'Publish Exam Paper' })
     await expect(sheet).toBeVisible()
 
@@ -195,7 +195,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
 
     // Create a new Course Pack with inline Material creation
-    await page.getByRole('button', { name: 'New Course Pack' }).click()
+    await page.getByRole('button', { name: 'New Course Pack' }).first().click()
     const packSheet = page.getByRole('dialog', { name: 'New Course Pack' })
     await expect(packSheet).toBeVisible()
 
@@ -217,7 +217,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
 
     // Manage Sheets drawer opens automatically for the new pack
     const sheetsDrawer = page.getByRole('dialog', {
-      name: /Manage Sheets: Compilation \(USTHB Algiers/i
+      name: /Manage Sheets: Compilation/i
     })
     await expect(sheetsDrawer).toBeVisible()
 

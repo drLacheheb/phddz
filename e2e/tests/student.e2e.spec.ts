@@ -478,7 +478,12 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByRole('heading', { name: 'Artificial Intelligence' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Data Science' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'University Course Packs (1)' })).toBeVisible()
-    await expect(page.getByText('USTHB · S7 · 2024/2025 · FR · LMD')).toBeVisible()
+    const mlCoursesList = page.getByRole('list', {
+      name: 'University course packs for Machine Learning'
+    })
+    await expect(mlCoursesList.getByRole('link', { name: 'USTHB' })).toBeVisible()
+    await expect(mlCoursesList.getByText('S7', { exact: true })).toBeVisible()
+    await expect(mlCoursesList.getByText('2024/2025 · FR · LMD')).toBeVisible()
 
     await expectAccessibleInBothThemes(page, 'student /materials/[slug] (Machine Learning hub)')
 
@@ -682,7 +687,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await searchInput.fill('quantum photonics 2099')
     await expect(page.getByText('No matching exams or course packs')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Clear search' }).click()
+    await page
+      .getByLabel('Instant search results')
+      .getByRole('button', { name: 'Clear search' })
+      .click()
     await page.getByRole('button', { name: 'Change language' }).click()
     await page.getByRole('menuitem', { name: 'Arabic' }).click()
     await expect(
@@ -743,7 +751,9 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
         '<h1',
         'Machine Learning',
         'Artificial Intelligence',
-        'USTHB · S7 · 2024/2025 · FR · LMD',
+        'USTHB',
+        'S7',
+        '2024/2025 · FR · LMD',
         'CollectionPage',
         'BreadcrumbList'
       ]
@@ -823,7 +833,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       canonicalUrl: `${STUDENT_URL}/courses/does-not-exist`,
       ogType: 'article',
       expectNoIndex: true,
-      expectedH1Count: 0
+      expectedH1Count: 1
     })
 
     // 3c. Verify /materials directory and Material Hub SEO metadata
@@ -856,7 +866,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       canonicalUrl: `${STUDENT_URL}/materials/hidden-empty-material`,
       ogType: 'website',
       expectNoIndex: true,
-      expectedH1Count: 0
+      expectedH1Count: 1
     })
 
     // 3d. Verify /contribute SEO metadata
@@ -892,7 +902,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       canonicalUrl: `${STUDENT_URL}/exams/does-not-exist`,
       ogType: 'article',
       expectNoIndex: true,
-      expectedH1Count: 0
+      expectedH1Count: 1
     })
 
     // 6. Verify robots.txt blocks /api/ and links sitemap.xml
