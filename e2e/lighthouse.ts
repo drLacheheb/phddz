@@ -211,7 +211,8 @@ async function main(): Promise<void> {
         `--collect.url=${STUDENT_URL}/courses`,
         `--collect.url=${STUDENT_URL}/courses/${encodeURIComponent(coursePackId)}`,
         `--collect.url=${STUDENT_URL}/materials`,
-        `--collect.url=${STUDENT_URL}/materials/machine-learning`
+        `--collect.url=${STUDENT_URL}/materials/machine-learning`,
+        `--collect.url=${STUDENT_URL}/contribute`
       ],
       {
         ...process.env,

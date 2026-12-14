@@ -8,6 +8,8 @@ const STUDENT_URL = 'http://127.0.0.1:4322'
 const ADMIN_EMAIL = 'curator@phddz.org'
 const ADMIN_PASSWORD = 'strongpassword123'
 const SAMPLE_PDF_BUFFER = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+const SAMPLE_PNG_BUFFER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])
+const SAMPLE_ZIP_BUFFER = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00])
 
 interface CategoryItem {
   id: string
@@ -857,6 +859,15 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       expectedH1Count: 0
     })
 
+    // 3d. Verify /contribute SEO metadata
+    await page.goto(`${STUDENT_URL}/contribute`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/contribute`,
+      ogType: 'website',
+      expectNoIndex: false,
+      expectedSchemaTypes: ['WebSite', 'WebPage']
+    })
+
     // 4. Verify Coeff 3 and Coeff 1 pages pass SEO checks and have distinct <title> tags
     await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
     const coeff3Seo = await expectValidSeoPage(page, {
@@ -902,6 +913,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/contribute</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff3.id}</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff1.id}</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses/${seeded.compilationPack.id}</loc>`)
@@ -910,6 +922,123 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     expect(sitemapXml).not.toContain(seeded.emptyPack.id)
     expect(sitemapXml).not.toContain('hidden-empty-material')
     expect(sitemapXml).toContain('<lastmod>')
+
+    await publicContext.close()
+  })
+
+  test('submits anonymous contributions, preserves typed note on error, enforces CON-2 isolation, and passes WCAG (EN/AR + Light/Dark)', async ({
+    browser
+  }) => {
+    const publicContext = await browser.newContext()
+    const page = await publicContext.newPage()
+
+    // Navigate from landing page Community CTA to /contribute without login
+    await page.goto(STUDENT_URL)
+    await page.getByRole('link', { name: 'Send exams or files' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/contribute`)
+    await expect(page.getByRole('heading', { name: 'Contribute to PhDDZ' })).toBeVisible()
+
+    // Audit /contribute form in Light and Dark modes (English LTR)
+    await expectAccessibleInBothThemes(page, 'student /contribute (English LTR)')
+
+    // 1. Empty submission shows clear validation error
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('alert')).toContainText(
+      'Attach at least one file or enter a note or link before sending.'
+    )
+
+    // 2. Unsupported .exe file is rejected cleanly without clearing the typed note
+    const noteInput = page.getByLabel('Notes, links, or request (optional)')
+    const fileInput = page.locator('input[type="file"]')
+    await noteInput.fill('Keep this note safe while testing invalid files')
+    await fileInput.setInputFiles({
+      name: 'malware.exe',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from([0x4d, 0x5a, 0x90, 0x00])
+    })
+    await expect(page.getByRole('alert')).toContainText('malware.exe')
+    await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
+
+    // 3. Server-side magic-byte rejection of spoofed PDF preserves the typed note (CON-7)
+    await fileInput.setInputFiles({
+      name: 'spoofed.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('not really a pdf document')
+    })
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('alert')).toContainText('does not match a valid PDF document')
+    await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
+    await page.getByRole('button', { name: 'Remove spoofed.pdf' }).click()
+
+    // 4. Text / Google Drive link-only submission (zero files)
+    const privateSentinel = 'CON2_E2E_PRIVATE_DRIVE_LINK_9402'
+    await noteInput.fill(`https://drive.google.com/drive/folders/${privateSentinel}`)
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('heading', { name: 'Contribution received' })).toBeVisible()
+    await expect(page.getByText('Anonymous')).toBeVisible()
+    await expect(page.getByText(privateSentinel)).toBeVisible()
+
+    // Reset form for multi-file upload
+    await page.getByRole('button', { name: 'Send another contribution' }).click()
+    await expect(page.getByRole('button', { name: 'Send contribution' })).toBeVisible()
+
+    // 5. Multi-file upload (PDF + PNG + ZIP) with zero note
+    await fileInput.setInputFiles([
+      { name: 'usthb_raw.pdf', mimeType: 'application/pdf', buffer: SAMPLE_PDF_BUFFER },
+      { name: 'scan_page.png', mimeType: 'image/png', buffer: SAMPLE_PNG_BUFFER },
+      { name: 'archive_pack.zip', mimeType: 'application/zip', buffer: SAMPLE_ZIP_BUFFER }
+    ])
+    await expect(page.getByText('3 files attached')).toBeVisible()
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('heading', { name: 'Contribution received' })).toBeVisible()
+    await expect(page.getByText('3 files received')).toBeVisible()
+    await expect(page.getByText('usthb_raw.pdf')).toBeVisible()
+    await expect(page.getByText('scan_page.png')).toBeVisible()
+    await expect(page.getByText('archive_pack.zip')).toBeVisible()
+
+    // 6. Combined files + note + optional contributor handle
+    await page.getByRole('button', { name: 'Send another contribution' }).click()
+    await fileInput.setInputFiles({
+      name: 'esi_2025.pdf',
+      mimeType: 'application/pdf',
+      buffer: SAMPLE_PDF_BUFFER
+    })
+    await noteInput.fill('ESI 2025 AI exam with solutions')
+    await page.getByLabel('Your name or handle (optional)').fill('@amina_esi')
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('heading', { name: 'Contribution received' })).toBeVisible()
+    await expect(page.getByText('@amina_esi')).toBeVisible()
+    await expect(page.getByText('1 file received')).toBeVisible()
+    await expect(page.getByText('ESI 2025 AI exam with solutions')).toBeVisible()
+
+    // 7. Switch to Arabic RTL on /contribute, verify SSR + WCAG in Light & Dark modes
+    await page.getByRole('button', { name: 'Send another contribution' }).click()
+    await page.getByRole('button', { name: 'Change language' }).click()
+    await page.getByRole('menuitem', { name: 'Arabic' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.getByRole('heading', { name: 'ساهم في أرشيف PhDDZ' })).toBeVisible()
+
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/contribute`, [
+      'lang="ar"',
+      'dir="rtl"',
+      'ساهم في أرشيف PhDDZ'
+    ])
+    await expectAccessibleInBothThemes(page, 'student /contribute (Arabic RTL)')
+
+    await page.getByRole('button', { name: 'تغيير اللغة' }).click()
+    await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+
+    // 8. CON-2 Private Inbox isolation: no public GET /api/submissions and zero archive leakage
+    const publicGetRes = await publicContext.request.get(`${STUDENT_URL}/api/submissions`)
+    expect([404, 405]).toContain(publicGetRes.status())
+
+    await page.goto(`${STUDENT_URL}/?q=${encodeURIComponent(privateSentinel)}`)
+    await expect(page.getByText('No matching exams or course packs')).toBeVisible()
+
+    await page.goto(`${STUDENT_URL}/exams`)
+    await expect(page.getByText('3 papers')).toBeVisible()
 
     await publicContext.close()
   })

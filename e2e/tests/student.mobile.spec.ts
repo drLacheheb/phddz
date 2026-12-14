@@ -308,4 +308,39 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
 
     await context.close()
   })
+
+  test('passes strict mobile layout, typography, touch targets, and interactive submission on /contribute', async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    })
+    const page = await context.newPage()
+
+    await auditRouteAcrossViewports(page, `${STUDENT_URL}/contribute`, 'student /contribute')
+
+    // Interactive error alert, file attachment row, and success confirmation on narrow 360px
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('button', { name: 'Send contribution' }).tap()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expectStrictMobileLayout(page, 'student /contribute [narrow-360, validation alert]')
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'mobile_scan_2025_very_long_filename_to_verify_truncation.pdf',
+      mimeType: 'application/pdf',
+      buffer: SAMPLE_PDF_BUFFER
+    })
+    await page
+      .getByLabel('Notes, links, or request (optional)')
+      .fill('Mobile contribution note from narrow 360px screen')
+    await expectStrictMobileLayout(page, 'student /contribute [narrow-360, file attached]')
+
+    await page.getByRole('button', { name: 'Send contribution' }).tap()
+    await expect(page.getByRole('heading', { name: 'Contribution received' })).toBeVisible()
+    await expectStrictMobileLayout(page, 'student /contribute [narrow-360, success receipt]')
+
+    await context.close()
+  })
 })
