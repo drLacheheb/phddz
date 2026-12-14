@@ -1,0 +1,311 @@
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
+
+import { expectAccessibleInBothThemes } from '../helpers/a11y'
+import { expectStrictMobileLayout } from '../helpers/mobile-layout'
+
+const ADMIN_URL = 'http://127.0.0.1:4173'
+const STUDENT_URL = 'http://127.0.0.1:4322'
+const ADMIN_NAME = 'PhDDZ Curator'
+const ADMIN_EMAIL = 'curator@phddz.org'
+const ADMIN_PASSWORD = 'strongpassword123'
+const SAMPLE_PDF_BUFFER = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+
+const MOBILE_VIEWPORTS = [
+  { name: 'narrow-360', width: 360, height: 800 },
+  { name: 'standard-390', width: 390, height: 844 }
+] as const
+
+interface SeededIds {
+  examId: string
+  coursePackId: string
+  materialSlug: string
+}
+
+interface CategoryItem {
+  id: string
+  name: string
+}
+
+async function ensureCategory(
+  request: APIRequestContext,
+  kind: 'universities' | 'specialties' | 'materials',
+  name: string
+): Promise<CategoryItem> {
+  const created = await request.post(`${ADMIN_URL}/api/admin/categories/${kind}`, {
+    data: { name }
+  })
+  if (created.ok()) {
+    return (await created.json()) as CategoryItem
+  }
+
+  const catalogRes = await request.get(`${ADMIN_URL}/api/admin/categories`)
+  const catalog = (await catalogRes.json()) as Record<string, CategoryItem[]>
+  const existing = (catalog[kind] ?? []).find(
+    (item) => item.name.toLowerCase() === name.toLowerCase()
+  )
+  if (!existing) {
+    throw new Error(`Unable to ensure ${kind} category "${name}"`)
+  }
+  return existing
+}
+
+async function ensureSeededArchive(request: APIRequestContext): Promise<SeededIds> {
+  const [examsRes, coursesRes] = await Promise.all([
+    request.get(`${STUDENT_URL}/api/exams`),
+    request.get(`${STUDENT_URL}/api/courses`)
+  ])
+
+  if (examsRes.ok() && coursesRes.ok()) {
+    const examsPayload = (await examsRes.json()) as { items?: { id: string }[] }
+    const coursesPayload = (await coursesRes.json()) as { items?: { id: string }[] }
+    const firstExam = examsPayload.items?.[0]
+    const firstCourse = coursesPayload.items?.[0]
+    if (firstExam && firstCourse) {
+      return {
+        examId: firstExam.id,
+        coursePackId: firstCourse.id,
+        materialSlug: 'machine-learning'
+      }
+    }
+  }
+
+  const statusRes = await request.get(`${ADMIN_URL}/api/setup/status`)
+  const statusPayload = (await statusRes.json()) as { needsSetup?: boolean }
+  if (statusPayload.needsSetup) {
+    const setupRes = await request.post(`${ADMIN_URL}/api/setup/admin`, {
+      data: { name: ADMIN_NAME, email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+      headers: { Origin: ADMIN_URL }
+    })
+    expect(setupRes.status()).toBe(201)
+  }
+
+  const signInRes = await request.post(`${ADMIN_URL}/api/auth/sign-in/email`, {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+    headers: { Origin: ADMIN_URL }
+  })
+  expect(signInRes.ok()).toBe(true)
+
+  const usthb = await ensureCategory(request, 'universities', 'USTHB')
+  const ai = await ensureCategory(request, 'specialties', 'Artificial Intelligence')
+  const ml = await ensureCategory(request, 'materials', 'Machine Learning')
+  const compilation = await ensureCategory(request, 'materials', 'Compilation')
+
+  const examRes = await request.post(`${ADMIN_URL}/api/admin/exams`, {
+    multipart: {
+      universityId: usthb.id,
+      specialtyId: ai.id,
+      year: '2025',
+      coeff: '3',
+      language: 'FR',
+      materialIds: JSON.stringify([ml.id]),
+      file: {
+        name: 'mobile_ai_c3.pdf',
+        mimeType: 'application/pdf',
+        buffer: SAMPLE_PDF_BUFFER
+      }
+    }
+  })
+  expect(examRes.status()).toBe(201)
+  const exam = (await examRes.json()) as { id: string }
+
+  const packRes = await request.post(`${ADMIN_URL}/api/admin/courses`, {
+    data: {
+      universityId: usthb.id,
+      materialId: compilation.id,
+      semester: 'S5',
+      academicYear: '2024/2025',
+      language: 'FR',
+      track: 'LMD'
+    }
+  })
+  expect(packRes.status()).toBe(201)
+  const pack = (await packRes.json()) as { id: string }
+
+  const sheetRes = await request.post(`${ADMIN_URL}/api/admin/courses/${pack.id}/sheets`, {
+    multipart: {
+      category: 'td',
+      title: 'TD 01: Lexical Analysis',
+      files: {
+        name: 'td01.pdf',
+        mimeType: 'application/pdf',
+        buffer: SAMPLE_PDF_BUFFER
+      }
+    }
+  })
+  expect(sheetRes.status()).toBe(201)
+
+  return {
+    examId: exam.id,
+    coursePackId: pack.id,
+    materialSlug: 'machine-learning'
+  }
+}
+
+async function setLanguage(page: Page, language: 'en' | 'ar'): Promise<void> {
+  await page.getByRole('button', { name: /Change language|تغيير اللغة/ }).click()
+  const optionName = language === 'ar' ? /Arabic|العربية/ : /English|الإنجليزية/
+  await page.getByRole('menuitem', { name: optionName }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', language)
+  await expect(page.locator('html')).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr')
+}
+
+async function auditRouteAcrossViewports(
+  page: Page,
+  url: string,
+  routeLabel: string
+): Promise<void> {
+  for (const vp of MOBILE_VIEWPORTS) {
+    await page.setViewportSize({ width: vp.width, height: vp.height })
+    await page.goto(url, { waitUntil: 'networkidle' })
+    await expectStrictMobileLayout(page, `${routeLabel} [${vp.name}, EN LTR]`)
+  }
+
+  await expectAccessibleInBothThemes(page, `${routeLabel} [mobile, EN LTR]`)
+
+  // Switch to Arabic RTL and audit narrow 360px + standard 390px
+  await setLanguage(page, 'ar')
+  for (const vp of MOBILE_VIEWPORTS) {
+    await page.setViewportSize({ width: vp.width, height: vp.height })
+    await expectStrictMobileLayout(page, `${routeLabel} [${vp.name}, AR RTL]`)
+  }
+  await expectAccessibleInBothThemes(page, `${routeLabel} [mobile, AR RTL]`)
+
+  // Restore English for subsequent steps
+  await setLanguage(page, 'en')
+}
+
+test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
+  let seeded: SeededIds
+
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext()
+    seeded = await ensureSeededArchive(context.request)
+    await context.close()
+  })
+
+  test('passes strict mobile layout, touch targets, typography, and interactive search on /', async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    })
+    const page = await context.newPage()
+
+    await auditRouteAcrossViewports(page, `${STUDENT_URL}/`, 'student /')
+
+    // Interactive mobile search flow on narrow 360px screen
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('button', { name: 'Compilation S5', exact: true }).tap()
+    await expect(page).toHaveURL(/\/\?q=Compilation/)
+    await expect(page.getByRole('heading', { name: /University Course Packs/ })).toBeVisible()
+    await expectStrictMobileLayout(page, 'student /?q=Compilation S5 [narrow-360, search results]')
+
+    // Clear search and audit header dropdown menu + mobile navigation drawer open states
+    await page.getByRole('button', { name: 'Clear search' }).tap()
+    await expect(page).toHaveURL(`${STUDENT_URL}/`)
+    await page.getByRole('button', { name: 'Change language' }).tap()
+    await expectStrictMobileLayout(page, 'student / [narrow-360, language menu open]')
+    await page.keyboard.press('Escape')
+
+    // Mobile navigation drawer (EN LTR) + tap through to /exams
+    await page.getByRole('button', { name: 'Open navigation menu' }).tap()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expectStrictMobileLayout(page, 'student / [narrow-360, mobile nav drawer open]')
+    await page.getByRole('dialog').getByRole('link', { name: 'PhD Exams' }).tap()
+    await expect(page).toHaveURL(`${STUDENT_URL}/exams`)
+
+    await context.close()
+  })
+
+  test('passes strict mobile layout and interactive filters on /exams and /exams/:id', async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    })
+    const page = await context.newPage()
+
+    await auditRouteAcrossViewports(page, `${STUDENT_URL}/exams`, 'student /exams')
+
+    // Interactive filter & combobox open state on 360px
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('combobox', { name: 'Filter by university' }).tap()
+    await expectStrictMobileLayout(page, 'student /exams [narrow-360, university combobox open]')
+    await page.keyboard.press('Escape')
+
+    const coeffGroup = page.getByRole('group', { name: 'Filter by coefficient' })
+    await coeffGroup.getByRole('button', { name: 'Coeff 3', exact: true }).tap()
+    await expectStrictMobileLayout(page, 'student /exams?coeff=3 [narrow-360, filtered]')
+
+    // Navigate to exam detail / preview page
+    await auditRouteAcrossViewports(
+      page,
+      `${STUDENT_URL}/exams/${seeded.examId}`,
+      'student /exams/:id'
+    )
+
+    await context.close()
+  })
+
+  test('passes strict mobile layout and interactive filters on /courses and /courses/:id', async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    })
+    const page = await context.newPage()
+
+    await auditRouteAcrossViewports(page, `${STUDENT_URL}/courses`, 'student /courses')
+
+    // Interactive semester filter on 360px
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page
+      .getByRole('group', { name: 'Filter by semester' })
+      .getByRole('button', { name: 'S5' })
+      .tap()
+    await expectStrictMobileLayout(page, 'student /courses?semester=S5 [narrow-360, filtered]')
+
+    // Course pack detail page
+    await auditRouteAcrossViewports(
+      page,
+      `${STUDENT_URL}/courses/${seeded.coursePackId}`,
+      'student /courses/:id'
+    )
+
+    await context.close()
+  })
+
+  test('passes strict mobile layout and interactive filters on /materials and /materials/:slug', async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    })
+    const page = await context.newPage()
+
+    await auditRouteAcrossViewports(page, `${STUDENT_URL}/materials`, 'student /materials')
+
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page
+      .getByRole('group', { name: 'Quick filter' })
+      .getByRole('button', { name: 'With PhD Exams', exact: true })
+      .tap()
+    await expectStrictMobileLayout(page, 'student /materials [narrow-360, exams scope]')
+
+    await auditRouteAcrossViewports(
+      page,
+      `${STUDENT_URL}/materials/${seeded.materialSlug}`,
+      'student /materials/:slug'
+    )
+
+    await context.close()
+  })
+})

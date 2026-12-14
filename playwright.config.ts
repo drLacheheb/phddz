@@ -24,7 +24,19 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testMatch: /.*\.e2e\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] }
+    },
+    {
+      name: 'mobile-chromium',
+      testMatch: /.*\.mobile\.spec\.ts/,
+      dependencies: ['chromium'],
+      use: {
+        ...devices['Pixel 5'],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true
+      }
     }
   ],
   webServer: [
