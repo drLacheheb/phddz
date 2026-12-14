@@ -20,14 +20,14 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-7 gap-1 px-2 text-xs/relaxed has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        xs: "h-5 gap-1 rounded-sm px-2 text-[0.625rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-2.5",
-        sm: "h-6 gap-1 px-2 text-xs/relaxed has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        lg: "h-8 gap-1 px-2.5 text-xs/relaxed has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-4",
-        icon: "size-7 [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-xs": "size-5 rounded-sm [&_svg:not([class*='size-'])]:size-2.5",
-        "icon-sm": "size-6 [&_svg:not([class*='size-'])]:size-3",
-        "icon-lg": "size-8 [&_svg:not([class*='size-'])]:size-4",
+          "h-11 min-w-11 gap-1.5 px-3.5 text-sm sm:h-7 sm:min-w-0 sm:gap-1 sm:px-2 sm:text-xs/relaxed has-data-[icon=inline-end]:pr-2.5 sm:has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-2.5 sm:has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+        xs: "h-11 min-w-11 gap-1 rounded-md px-3 text-xs sm:h-5 sm:min-w-0 sm:rounded-sm sm:px-2 sm:text-[0.625rem] has-data-[icon=inline-end]:pr-2 sm:has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-2 sm:has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-2.5",
+        sm: "h-11 min-w-11 gap-1.5 px-3 text-sm sm:h-6 sm:min-w-0 sm:gap-1 sm:px-2 sm:text-xs/relaxed has-data-[icon=inline-end]:pr-2 sm:has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-2 sm:has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3",
+        lg: "h-11 min-w-11 gap-1.5 px-4 text-sm sm:h-8 sm:min-w-0 sm:gap-1 sm:px-2.5 sm:text-xs/relaxed has-data-[icon=inline-end]:pr-3 sm:has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-3 sm:has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-4",
+        icon: "size-11 sm:size-7 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+        "icon-xs": "size-11 rounded-md sm:size-5 sm:rounded-sm [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-2.5",
+        "icon-sm": "size-11 sm:size-6 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3",
+        "icon-lg": "size-11 sm:size-8 [&_svg:not([class*='size-'])]:size-4",
       },
     },
     defaultVariants: {

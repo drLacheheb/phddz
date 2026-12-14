@@ -12,9 +12,9 @@ const toggleVariants = cva(
       },
       size: {
         default:
-          "h-7 min-w-7 px-2.5 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5",
-        sm: "h-6 min-w-6 rounded-sm px-2 text-[0.6875rem] has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3",
-        lg: "h-8 min-w-8 px-2.5 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
+          "h-11 min-w-11 px-3 text-sm sm:h-7 sm:min-w-7 sm:px-2.5 sm:text-xs has-data-[icon=inline-end]:pe-2 sm:has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-2 sm:has-data-[icon=inline-start]:ps-1.5",
+        sm: "h-11 min-w-11 rounded-md px-3 text-xs sm:h-6 sm:min-w-6 sm:rounded-sm sm:px-2 sm:text-[0.6875rem] has-data-[icon=inline-end]:pe-2 sm:has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-2 sm:has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3",
+        lg: "h-11 min-w-11 px-3.5 text-sm sm:h-8 sm:min-w-8 sm:px-2.5 sm:text-xs has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
       },
     },
     defaultVariants: {
