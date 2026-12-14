@@ -31,6 +31,8 @@ const canonicalUrl = `${siteUrl}${canonicalPath}`
 const ogImageUrl = `${siteUrl}/logo.svg`
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
 const initialDirection = getLanguageDirection(initialLanguage)
+const skipToContentLabel =
+  initialLanguage === 'ar' ? 'الانتقال إلى المحتوى الرئيسي' : 'Skip to main content'
 ---
 
 <!doctype html>
@@ -95,6 +97,13 @@ const initialDirection = getLanguageDirection(initialLanguage)
     </script>
   </head>
   <body class="min-h-svh flex flex-col">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:rounded-md focus:border focus:border-border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-2 focus:ring-ring"
+    >
+      {skipToContentLabel}
+    </a>
+
     <StudentHeader
       client:load
       transition:persist="student-header"
@@ -102,7 +111,7 @@ const initialDirection = getLanguageDirection(initialLanguage)
       initialLanguage={initialLanguage}
     />
 
-    <main class="flex-1">
+    <main id="main-content" class="grow">
       <slot />
     </main>
 

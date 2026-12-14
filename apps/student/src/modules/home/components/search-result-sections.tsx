@@ -9,6 +9,7 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
+  Button,
   buttonVariants,
   cn,
   Empty,
@@ -54,7 +55,7 @@ export function SearchSkeleton({ label }: { label: string }) {
   )
 }
 
-export function SearchEmptyResults() {
+export function SearchEmptyResults({ onClearSearch }: { onClearSearch: () => void }) {
   const { t } = useTranslation()
   return (
     <Empty className="border py-10">
@@ -65,7 +66,10 @@ export function SearchEmptyResults() {
         <EmptyTitle>{t('home.search.emptyTitle')}</EmptyTitle>
         <EmptyDescription>{t('home.search.emptyDescription')}</EmptyDescription>
       </EmptyHeader>
-      <EmptyContent className="flex flex-wrap items-center justify-center gap-2">
+      <EmptyContent className="flex flex-row flex-wrap items-center justify-center gap-2">
+        <Button type="button" variant="default" size="default" onClick={onClearSearch}>
+          {t('common.clearSearch')}
+        </Button>
         <a href="/exams" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
           {t('home.hero.browseExams')}
         </a>

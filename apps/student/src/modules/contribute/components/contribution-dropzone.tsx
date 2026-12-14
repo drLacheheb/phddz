@@ -133,7 +133,7 @@ export default function ContributionDropzone({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'rounded-xl border border-dashed border-border bg-muted/20 p-5 transition-colors flex flex-col items-center text-center gap-3',
+          'rounded-lg border border-dashed border-border bg-muted/20 p-5 transition-colors flex flex-col items-center text-center gap-3',
           isDragging && 'border-foreground bg-muted/40'
         )}
       >
@@ -149,7 +149,7 @@ export default function ContributionDropzone({
           className="sr-only"
         />
 
-        <div className="size-10 rounded-full border border-border bg-background flex items-center justify-center text-muted-foreground">
+        <div className="size-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
           <Upload className="size-4" aria-hidden="true" />
         </div>
 

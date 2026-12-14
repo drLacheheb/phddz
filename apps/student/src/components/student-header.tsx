@@ -146,7 +146,11 @@ function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
       >
         <Menu aria-hidden="true" />
       </SheetTrigger>
-      <SheetContent side={isRtl ? 'left' : 'right'} className="w-72 p-0">
+      <SheetContent
+        side={isRtl ? 'left' : 'right'}
+        closeLabel={t('common.close')}
+        className="w-72 p-0"
+      >
         <SheetHeader className="border-b border-border px-4 py-4">
           <SheetTitle className="text-base">{t('nav.menuTitle')}</SheetTitle>
         </SheetHeader>

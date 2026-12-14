@@ -36,7 +36,9 @@ export const homeEn = {
     loading: 'Searching archive...',
     errorTitle: 'Unable to complete search',
     emptyTitle: 'No matching exams or course packs',
-    emptyDescription: 'Try a different university, module, semester, or browse the full archive.'
+    emptyDescription: 'Try a different university, module, semester, or browse the full archive.',
+    emptyScopedTitle: 'No matching results in this tab',
+    showAllResults: 'Show all results'
   },
   workflows: {
     eyebrow: 'Structured Archive',

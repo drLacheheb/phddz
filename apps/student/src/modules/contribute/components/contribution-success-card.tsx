@@ -25,10 +25,10 @@ export default function ContributionSuccessCard({
       role="status"
       aria-live="polite"
       aria-labelledby="contribution-success-title"
-      className="rounded-xl border border-border bg-card p-5 sm:p-6 flex flex-col gap-5"
+      className="rounded-lg border border-border bg-card p-5 sm:p-6 flex flex-col gap-5"
     >
       <div className="flex items-start gap-3">
-        <div className="size-10 rounded-full border border-border bg-muted/40 flex items-center justify-center shrink-0 text-foreground">
+        <div className="size-10 rounded-full bg-muted flex items-center justify-center shrink-0 text-foreground">
           <CheckCircle2 className="size-5" aria-hidden="true" />
         </div>
         <div className="flex flex-col gap-1 min-w-0">
@@ -41,7 +41,7 @@ export default function ContributionSuccessCard({
         </div>
       </div>
 
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-border bg-muted/20 p-4 text-sm">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg bg-muted/30 p-4 text-sm">
         <div className="flex flex-col gap-0.5 min-w-0">
           <dt className="text-xs text-muted-foreground">
             {t('contribute.success.referenceLabel')}
@@ -58,14 +58,14 @@ export default function ContributionSuccessCard({
 
       {receipt.files.length > 0 && (
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-muted-foreground">
+          <span className="text-xs font-medium text-muted-foreground tabular-nums">
             {t('contribute.success.filesSummary', { count: receipt.files.length })}
           </span>
-          <ul className="flex flex-col gap-1.5">
+          <ul className="rounded-lg bg-muted/25 divide-y divide-border overflow-hidden">
             {receipt.files.map((file) => (
               <li
                 key={file.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
                   <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -85,7 +85,7 @@ export default function ContributionSuccessCard({
           <span className="text-xs font-medium text-muted-foreground">
             {t('contribute.success.noteSummaryLabel')}
           </span>
-          <p className="rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground whitespace-pre-wrap break-words">
+          <p className="rounded-lg bg-muted/25 px-3 py-2.5 text-sm text-foreground whitespace-pre-wrap break-words">
             {receipt.note}
           </p>
         </div>

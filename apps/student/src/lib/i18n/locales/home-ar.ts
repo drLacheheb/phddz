@@ -56,7 +56,9 @@ export const homeAr = {
     loading: 'جارٍ البحث في الأرشيف...',
     errorTitle: 'تعذر إتمام البحث',
     emptyTitle: 'لا توجد امتحانات أو حزم دروس مطابقة',
-    emptyDescription: 'جرّب اسم جامعة أو مقياسًا أو سداسيًا آخر، أو تصفح الأرشيف مباشرة.'
+    emptyDescription: 'جرّب اسم جامعة أو مقياسًا أو سداسيًا آخر، أو تصفح الأرشيف مباشرة.',
+    emptyScopedTitle: 'لا توجد نتائج مطابقة في هذا التبويب',
+    showAllResults: 'عرض كل النتائج'
   },
   workflows: {
     eyebrow: 'أرشيف منظم',

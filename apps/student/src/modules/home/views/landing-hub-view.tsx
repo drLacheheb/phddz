@@ -67,12 +67,7 @@ interface LandingHubViewProps {
   initialLanguage?: LanguageCode
 }
 
-function LandingHubContent({
-  initialDiscovery,
-  initialQuery,
-  initialSearch
-}: Omit<LandingHubViewProps, 'initialLanguage'>) {
-  const discovery = initialDiscovery ?? EMPTY_DISCOVERY
+function useLandingSearch(initialQuery: string, initialSearch: PublicSearchResponseDto | null) {
   const [query, setQuery] = useState(initialQuery)
   const [searchResults, setSearchResults] = useState<PublicSearchResponseDto>(
     initialSearch ?? emptySearch(initialQuery)
@@ -83,6 +78,7 @@ function LandingHubContent({
   const [hasSearchError, setHasSearchError] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
   const isFirstRender = useRef(true)
+  const trimmedQuery = query.trim()
 
   useEffect(() => {
     function handlePopState(): void {
@@ -91,6 +87,9 @@ function LandingHubContent({
       if (!next) {
         setSearchResults(emptySearch(''))
         setIsSearching(false)
+        setHasSearchError(false)
+      } else {
+        setIsSearching(true)
         setHasSearchError(false)
       }
     }
@@ -102,29 +101,34 @@ function LandingHubContent({
   }, [])
 
   function handleQueryChange(next: string): void {
+    const nextTrimmed = next.trim()
     setQuery(next)
-    if (!next.trim()) {
+    if (!nextTrimmed) {
       setSearchResults(emptySearch(''))
       setIsSearching(false)
+      setHasSearchError(false)
+      return
+    }
+    if (nextTrimmed !== trimmedQuery) {
+      setIsSearching(true)
       setHasSearchError(false)
     }
   }
 
   useEffect(() => {
-    const trimmed = query.trim()
-    const nextUrl = trimmed ? `/?q=${encodeURIComponent(trimmed)}` : '/'
+    const nextUrl = trimmedQuery ? `/?q=${encodeURIComponent(trimmedQuery)}` : '/'
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.replaceState(window.history.state, '', nextUrl)
     }
 
     if (isFirstRender.current) {
       isFirstRender.current = false
-      if (initialSearch !== null || !trimmed) {
+      if (initialSearch !== null || !trimmedQuery) {
         return
       }
     }
 
-    if (!trimmed) {
+    if (!trimmedQuery) {
       return
     }
 
@@ -132,7 +136,7 @@ function LandingHubContent({
     const timer = window.setTimeout(() => {
       setIsSearching(true)
       setHasSearchError(false)
-      fetchPublicSearchClient(trimmed, controller.signal)
+      fetchPublicSearchClient(trimmedQuery, controller.signal)
         .then((nextResults) => {
           setSearchResults(nextResults)
           setIsSearching(false)
@@ -150,10 +154,43 @@ function LandingHubContent({
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [query, initialSearch, retryNonce])
+  }, [trimmedQuery, initialSearch, retryNonce])
+
+  function retrySearch(): void {
+    setIsSearching(true)
+    setHasSearchError(false)
+    setRetryNonce((current) => current + 1)
+  }
+
+  return {
+    query,
+    trimmedQuery,
+    searchResults,
+    isSearching,
+    hasSearchError,
+    handleQueryChange,
+    retrySearch
+  }
+}
+
+function LandingHubContent({
+  initialDiscovery,
+  initialQuery,
+  initialSearch
+}: Omit<LandingHubViewProps, 'initialLanguage'>) {
+  const discovery = initialDiscovery ?? EMPTY_DISCOVERY
+  const {
+    query,
+    trimmedQuery,
+    searchResults,
+    isSearching,
+    hasSearchError,
+    handleQueryChange,
+    retrySearch
+  } = useLandingSearch(initialQuery, initialSearch)
 
   const highlightExam = discovery.recentItems.find((entry) => entry.kind === 'exam')?.exam
-  const isSearchingView = query.trim().length > 0
+  const isSearchingView = trimmedQuery.length > 0
   const { scrollToSection } = useSectionStepScroll(!isSearchingView)
 
   return (
@@ -170,9 +207,7 @@ function LandingHubContent({
         isSearching={isSearching}
         hasSearchError={hasSearchError}
         onQueryChange={handleQueryChange}
-        onRetrySearch={() => {
-          setRetryNonce((current) => current + 1)
-        }}
+        onRetrySearch={retrySearch}
         onExploreSection={scrollToSection}
       />
       <WorkflowsSection totals={discovery.totals} highlightExam={highlightExam} />

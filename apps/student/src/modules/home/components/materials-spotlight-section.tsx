@@ -65,7 +65,7 @@ export default function MaterialsSpotlightSection({
               >
                 <Card className="h-full justify-between transition-colors duration-100 group-hover/hub:bg-muted/50">
                   <CardHeader>
-                    <CardTitle className="font-semibold">
+                    <CardTitle className="min-w-0 font-semibold break-words">
                       <h3>{material.name}</h3>
                     </CardTitle>
                     <CardAction>

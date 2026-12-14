@@ -4,13 +4,14 @@ import type {
   PublicExamFacetsDto,
   PublicYearFacetDto
 } from 'contracts'
-import { RotateCcw, Search } from 'lucide-react'
+import { RotateCcw, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
   Button,
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
   Select,
   SelectContent,
@@ -114,7 +115,7 @@ function YearFacetSelect({
       >
         <SelectValue>{activeLabel}</SelectValue>
       </SelectTrigger>
-      <SelectContent align="start">
+      <SelectContent align="start" className="tabular-nums">
         <SelectItem value="all">{t('archive.allYears')}</SelectItem>
         {years.map((item) => (
           <SelectItem key={item.year} value={String(item.year)}>
@@ -217,6 +218,18 @@ export default function ArchiveFilterBar({
             }}
             placeholder={t('archive.searchPlaceholder')}
           />
+          {filters.query.length > 0 && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                aria-label={t('common.clearSearch')}
+                onClick={() => {
+                  onChange({ ...filters, query: '' })
+                }}
+              >
+                <X aria-hidden="true" />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
         </InputGroup>
 
         {facets.universities.length > 0 && (

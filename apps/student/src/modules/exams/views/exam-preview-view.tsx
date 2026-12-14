@@ -1,6 +1,6 @@
 import { getMaterialHubPath, type PublicExamDetailResponseDto } from 'contracts'
 import type { LanguageCode } from 'i18n'
-import { ArrowLeft, Download, ExternalLink, FileX2 } from 'lucide-react'
+import { ArrowLeft, Download, FileX2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
@@ -17,10 +17,7 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
-  EmptyTitle,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
+  EmptyTitle
 } from 'ui'
 
 import StudentIsland from '@/components/student-island'
@@ -43,7 +40,9 @@ function MissingExamView() {
           <EmptyMedia variant="icon">
             <FileX2 aria-hidden="true" />
           </EmptyMedia>
-          <EmptyTitle>{t('preview.notFoundTitle')}</EmptyTitle>
+          <EmptyTitle render={<h1 />} className="text-base font-semibold">
+            {t('preview.notFoundTitle')}
+          </EmptyTitle>
           <EmptyDescription>{t('preview.notFoundDescription')}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -60,7 +59,6 @@ function MissingExamView() {
 function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto }) {
   const { t } = useTranslation()
   const { exam, companion } = detail
-  const inlineUrl = getExamFileUrl(exam.id, false)
   const downloadUrl = getExamFileUrl(exam.id, true)
   const breadcrumbTitle = `${exam.specialtyName} (${exam.universityName} ${String(exam.year)})`
 
@@ -96,9 +94,8 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
             <Badge variant="secondary">{exam.language}</Badge>
           </div>
 
-          <p className="text-sm sm:text-xs text-muted-foreground tabular-nums break-all">
-            {exam.universityName} · {String(exam.year)} · {formatFileSize(exam.fileSizeBytes)} ·{' '}
-            {exam.downloadFilename}
+          <p className="text-sm sm:text-xs text-muted-foreground tabular-nums break-words">
+            {exam.universityName} · {String(exam.year)} · {formatFileSize(exam.fileSizeBytes)}
           </p>
 
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -124,23 +121,6 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
             <Download aria-hidden="true" />
             <span>{t('preview.downloadPdf')}</span>
           </a>
-
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <a
-                  href={inlineUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t('preview.openInNewTab')}
-                  className={cn(buttonVariants({ variant: 'outline', size: 'icon' }))}
-                >
-                  <ExternalLink aria-hidden="true" />
-                </a>
-              }
-            />
-            <TooltipContent side="bottom">{t('preview.openInNewTab')}</TooltipContent>
-          </Tooltip>
         </div>
       </section>
 

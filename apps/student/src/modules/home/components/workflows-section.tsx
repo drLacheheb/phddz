@@ -54,7 +54,7 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
                 {highlightExam && (
                   <a
                     href={`/exams/${encodeURIComponent(highlightExam.id)}`}
-                    className="p-3 rounded-md border border-border bg-muted/30 hover:bg-muted/60 transition-colors flex flex-wrap items-center justify-between gap-2"
+                    className="min-h-11 p-3 rounded-md bg-muted/40 hover:bg-muted/70 transition-colors flex flex-wrap items-center justify-between gap-2"
                   >
                     <span className="text-xs font-medium tabular-nums">
                       {highlightExam.specialtyName} ·{' '}

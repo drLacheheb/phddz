@@ -32,14 +32,14 @@ export default function PdfPreviewFrame({ exam }: PdfPreviewFrameProps) {
               {formatFileSize(exam.fileSizeBytes)}
             </span>
           </CardTitle>
-          <CardAction className="self-start sm:self-auto">
+          <CardAction className="hidden sm:block self-start sm:self-auto">
             <a
               href={inlineUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'shrink-0')}
             >
-              <ExternalLink aria-hidden="true" />
+              <ExternalLink className="rtl:-scale-x-100" aria-hidden="true" />
               <span>{t('preview.openInNewTab')}</span>
             </a>
           </CardAction>

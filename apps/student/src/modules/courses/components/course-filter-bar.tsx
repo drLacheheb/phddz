@@ -7,13 +7,14 @@ import {
   SEMESTER_CODES,
   type SemesterCode
 } from 'contracts'
-import { RotateCcw, Search } from 'lucide-react'
+import { RotateCcw, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
   Button,
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
   Select,
   SelectContent,
@@ -52,7 +53,7 @@ function AcademicYearFacetSelect({
       >
         <SelectValue>{activeLabel}</SelectValue>
       </SelectTrigger>
-      <SelectContent align="start">
+      <SelectContent align="start" className="tabular-nums">
         <SelectItem value="all">{t('courses.allYears')}</SelectItem>
         {years.map((item) => (
           <SelectItem key={item.academicYear} value={item.academicYear}>
@@ -236,6 +237,18 @@ export default function CourseFilterBar({
             }}
             placeholder={t('courses.searchPlaceholder')}
           />
+          {filters.query.length > 0 && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                aria-label={t('common.clearSearch')}
+                onClick={() => {
+                  onChange({ ...filters, query: '' })
+                }}
+              >
+                <X aria-hidden="true" />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
         </InputGroup>
 
         {facets.universities.length > 0 && (

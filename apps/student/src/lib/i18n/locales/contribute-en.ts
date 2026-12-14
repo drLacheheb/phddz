@@ -28,6 +28,7 @@ export const contributeEn = {
     empty: 'Attach at least one file or enter a note or link before sending.',
     unsupportedType:
       '"{{name}}" is not a supported file type. Allowed: PDF, JPG, PNG, WebP, and ZIP.',
+    invalidFormat: 'File "{{name}}" does not match a valid {{type}} document',
     emptyFile: '"{{name}}" is empty.',
     fileTooLarge: '"{{name}}" exceeds the 25 MB per-file limit.',
     tooManyFiles: 'You can attach up to {{maxFiles}} files per submission.',

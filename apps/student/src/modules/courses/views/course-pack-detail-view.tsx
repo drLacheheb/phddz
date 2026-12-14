@@ -46,7 +46,9 @@ function MissingCoursePackView() {
           <EmptyMedia variant="icon">
             <FileX2 aria-hidden="true" />
           </EmptyMedia>
-          <EmptyTitle>{t('courses.detail.notFoundTitle')}</EmptyTitle>
+          <EmptyTitle render={<h1 />} className="text-base font-semibold">
+            {t('courses.detail.notFoundTitle')}
+          </EmptyTitle>
           <EmptyDescription>{t('courses.detail.notFoundDescription')}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -144,7 +146,11 @@ function CoursePackDetailContent({
     setSelectedSheet(sheet)
     const nextUrl = `/courses/${encodeURIComponent(pack.id)}?sheet=${encodeURIComponent(sheet.id)}`
     window.history.replaceState(window.history.state, '', nextUrl)
-    document.getElementById('sheet-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById('sheet-preview')?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'start'
+    })
   }
 
   return (

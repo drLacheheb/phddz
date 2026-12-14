@@ -29,7 +29,7 @@ export default function CompanionPaperStrip({ companion }: CompanionPaperStripPr
       <ItemContent className="min-w-0">
         <ItemDescription className="line-clamp-none">
           <span>{t('preview.companionLabel')}</span>{' '}
-          <span className="font-medium text-foreground">
+          <span className="font-medium text-foreground tabular-nums">
             {t('archive.coeffLabel', { coeff: companion.coeff })} ({roleLabel})
             {materialNames ? ` · ${materialNames}` : ''}
           </span>
@@ -41,7 +41,9 @@ export default function CompanionPaperStrip({ companion }: CompanionPaperStripPr
           href={companionHref}
           className={cn(buttonVariants({ variant: 'outline', size: 'default' }), 'shrink-0')}
         >
-          <span>{t('preview.openCompanion', { coeff: companion.coeff })}</span>
+          <span className="tabular-nums">
+            {t('preview.openCompanion', { coeff: companion.coeff })}
+          </span>
           <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
         </a>
       </ItemActions>

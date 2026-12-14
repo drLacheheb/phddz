@@ -19,30 +19,30 @@ import { getCoursesFilteredByMaterialUrl } from '@/lib/materials'
 function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
   const { t } = useTranslation()
   const packHref = `/courses/${encodeURIComponent(pack.id)}`
-  const metadataLine = [
-    pack.universityName,
-    pack.semester,
-    pack.academicYear,
-    pack.language,
-    pack.track
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const secondaryMeta = [pack.academicYear, pack.language, pack.track].filter(Boolean).join(' · ')
 
   return (
     <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
       <ItemContent className="gap-1.5 min-w-0">
-        <ItemTitle className="text-sm font-semibold tabular-nums">
-          <h3>
-            <a
-              href={packHref}
-              className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
-              dir="ltr"
-            >
-              {metadataLine}
-            </a>
-          </h3>
-        </ItemTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <ItemTitle className="text-sm font-semibold">
+            <h3>
+              <a
+                href={packHref}
+                className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+              >
+                {pack.universityName}
+              </a>
+            </h3>
+          </ItemTitle>
+          <Badge variant="outline" className="tabular-nums" dir="ltr">
+            {pack.semester}
+          </Badge>
+        </div>
+
+        <p className="text-sm sm:text-xs text-muted-foreground tabular-nums" dir="ltr">
+          {secondaryMeta}
+        </p>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {pack.counts.cours > 0 && (

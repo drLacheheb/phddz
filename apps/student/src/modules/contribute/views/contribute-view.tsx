@@ -6,7 +6,7 @@ import {
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { AlertCircle, ShieldCheck } from 'lucide-react'
-import { type SubmitEvent, useState } from 'react'
+import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle, Button, Input, Label, Textarea } from 'ui'
 
@@ -42,6 +42,53 @@ function formatClientFileError(error: ClientFileValidationError, t: TranslateFn)
   }
 }
 
+interface ApiErrorRule {
+  pattern: RegExp
+  format: (match: RegExpExecArray, t: TranslateFn) => string
+}
+
+const API_ERROR_RULES: readonly ApiErrorRule[] = [
+  {
+    pattern: /^File "(.+)" does not match a valid ([A-Z]+) document$/i,
+    format: (match, t) =>
+      t('contribute.errors.invalidFormat', { name: match[1] ?? '', type: match[2] ?? '' })
+  },
+  {
+    pattern: /^File "(.+)" exceeds the 25 MB per-file limit$/i,
+    format: (match, t) => t('contribute.errors.fileTooLarge', { name: match[1] ?? '' })
+  },
+  {
+    pattern: /Total upload size exceeds/i,
+    format: (_match, t) => t('contribute.errors.totalTooLarge')
+  },
+  {
+    pattern: /You can upload up to/i,
+    format: (_match, t) => t('contribute.errors.tooManyFiles', { maxFiles: SUBMISSION_MAX_FILES })
+  },
+  {
+    pattern: /^File "(.+)" is empty$/i,
+    format: (match, t) => t('contribute.errors.emptyFile', { name: match[1] ?? '' })
+  },
+  {
+    pattern: /^Unsupported file type for "(.+?)"/i,
+    format: (match, t) => t('contribute.errors.unsupportedType', { name: match[1] ?? '' })
+  },
+  {
+    pattern: /Attach at least one file/i,
+    format: (_match, t) => t('contribute.errors.empty')
+  }
+]
+
+function mapApiValidationMessage(message: string, t: TranslateFn): string | null {
+  for (const rule of API_ERROR_RULES) {
+    const match = rule.pattern.exec(message)
+    if (match) {
+      return rule.format(match, t)
+    }
+  }
+  return null
+}
+
 function resolveSubmissionErrorMessage(error: unknown, t: TranslateFn): string {
   if (!(error instanceof SubmissionApiError)) {
     return t('contribute.errors.generic')
@@ -50,7 +97,7 @@ function resolveSubmissionErrorMessage(error: unknown, t: TranslateFn): string {
     return t('contribute.errors.rateLimited')
   }
   if (error.status === 400 || error.status === 413) {
-    return error.message
+    return mapApiValidationMessage(error.message, t) ?? t('contribute.errors.generic')
   }
   return t('contribute.errors.generic')
 }
@@ -60,11 +107,11 @@ function ContributeHeader() {
 
   return (
     <section aria-labelledby="contribute-title" className="flex flex-col gap-2">
-      <h1 id="contribute-title" className="text-2xl font-semibold tracking-tight">
+      <h1 id="contribute-title" className="text-xl font-semibold tracking-tight">
         {t('contribute.title')}
       </h1>
       <p className="text-sm text-muted-foreground text-pretty">{t('contribute.subtitle')}</p>
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
         <ShieldCheck className="size-4 shrink-0 mt-0.5 text-foreground" aria-hidden="true" />
         <span>{t('contribute.privacyNote')}</span>
       </div>
@@ -76,6 +123,7 @@ interface ContributeTextFieldsProps {
   note: string
   contributorName: string
   disabled: boolean
+  noteInvalid: boolean
   onNoteChange: (value: string) => void
   onContributorChange: (value: string) => void
 }
@@ -84,6 +132,7 @@ function ContributeTextFields({
   note,
   contributorName,
   disabled,
+  noteInvalid,
   onNoteChange,
   onContributorChange
 }: ContributeTextFieldsProps) {
@@ -108,6 +157,7 @@ function ContributeTextFields({
           name="note"
           rows={5}
           disabled={disabled}
+          aria-invalid={noteInvalid || undefined}
           maxLength={SUBMISSION_MAX_NOTE_LENGTH}
           value={note}
           onChange={(event) => {
@@ -127,6 +177,7 @@ function ContributeTextFields({
           name="contributorName"
           type="text"
           disabled={disabled}
+          aria-describedby="contribute-name-hint"
           maxLength={SUBMISSION_MAX_CONTRIBUTOR_NAME_LENGTH}
           value={contributorName}
           onChange={(event) => {
@@ -134,7 +185,9 @@ function ContributeTextFields({
           }}
           placeholder={t('contribute.contributorPlaceholder')}
         />
-        <span className="text-xs text-muted-foreground">{t('contribute.contributorHint')}</span>
+        <span id="contribute-name-hint" className="text-xs text-muted-foreground">
+          {t('contribute.contributorHint')}
+        </span>
       </div>
     </>
   )
@@ -142,17 +195,35 @@ function ContributeTextFields({
 
 function ContributeContent() {
   const { t } = useTranslation()
+  const alertRef = useRef<HTMLDivElement>(null)
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
   const [contributorName, setContributorName] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [errorNonce, setErrorNonce] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [receipt, setReceipt] = useState<PublicSubmissionReceiptDto | null>(null)
+
+  useEffect(() => {
+    if (errorNonce > 0 && errorMessage) {
+      alertRef.current?.scrollIntoView({ block: 'nearest' })
+      alertRef.current?.focus()
+    }
+  }, [errorNonce, errorMessage])
+
+  function showError(message: string): void {
+    setErrorMessage(message)
+    setErrorNonce((count) => count + 1)
+  }
 
   function handleAddFiles(incoming: File[]): void {
     const merged = mergeClientFiles(files, incoming)
     setFiles(merged.files)
-    setErrorMessage(merged.error ? formatClientFileError(merged.error, t) : null)
+    if (merged.error) {
+      showError(formatClientFileError(merged.error, t))
+    } else {
+      setErrorMessage(null)
+    }
   }
 
   function handleRemoveFile(index: number): void {
@@ -163,7 +234,7 @@ function ContributeContent() {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     if (note.trim().length === 0 && files.length === 0) {
-      setErrorMessage(t('contribute.errors.empty'))
+      showError(t('contribute.errors.empty'))
       return
     }
 
@@ -177,11 +248,13 @@ function ContributeContent() {
       setNote('')
       setContributorName('')
     } catch (error: unknown) {
-      setErrorMessage(resolveSubmissionErrorMessage(error, t))
+      showError(resolveSubmissionErrorMessage(error, t))
     } finally {
       setIsSubmitting(false)
     }
   }
+
+  const noteInvalid = Boolean(errorMessage) && note.trim().length === 0 && files.length === 0
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
@@ -200,14 +273,16 @@ function ContributeContent() {
           onSubmit={handleSubmit}
           noValidate
           aria-label={t('contribute.formAria')}
-          className="rounded-xl border border-border bg-card p-5 sm:p-6 flex flex-col gap-5"
+          className="rounded-lg border border-border bg-card p-5 sm:p-6 flex flex-col gap-5"
         >
           {errorMessage && (
-            <Alert variant="destructive">
-              <AlertCircle aria-hidden="true" />
-              <AlertTitle>{t('contribute.errors.title')}</AlertTitle>
-              <AlertDescription>{errorMessage}</AlertDescription>
-            </Alert>
+            <div ref={alertRef} tabIndex={-1} className="outline-none">
+              <Alert variant="destructive">
+                <AlertCircle aria-hidden="true" />
+                <AlertTitle>{t('contribute.errors.title')}</AlertTitle>
+                <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
+            </div>
           )}
 
           <ContributionDropzone
@@ -221,6 +296,7 @@ function ContributeContent() {
             note={note}
             contributorName={contributorName}
             disabled={isSubmitting}
+            noteInvalid={noteInvalid}
             onNoteChange={(value) => {
               setNote(value)
               if (errorMessage) {

@@ -27,6 +27,7 @@ interface SearchResultsPanelProps {
   isLoading: boolean
   hasError: boolean
   onRetry: () => void
+  onClearSearch: () => void
 }
 
 function SearchResultsToolbar({
@@ -59,13 +60,21 @@ function SearchResultsToolbar({
           }
         }}
       >
-        <ToggleGroupItem value="all">
+        <ToggleGroupItem value="all" className="tabular-nums">
           {t('home.search.tabs.all', { count: totalCount })}
         </ToggleGroupItem>
-        <ToggleGroupItem value="exams">
+        <ToggleGroupItem
+          value="exams"
+          disabled={results.exams.length === 0}
+          className="tabular-nums"
+        >
           {t('home.search.tabs.exams', { count: results.exams.length })}
         </ToggleGroupItem>
-        <ToggleGroupItem value="courses">
+        <ToggleGroupItem
+          value="courses"
+          disabled={results.coursePacks.length === 0}
+          className="tabular-nums"
+        >
           {t('home.search.tabs.courses', { count: results.coursePacks.length })}
         </ToggleGroupItem>
       </ToggleGroup>
@@ -73,14 +82,52 @@ function SearchResultsToolbar({
   )
 }
 
+function SearchResultsBody({
+  results,
+  scope,
+  onResetScope
+}: {
+  results: PublicSearchResponseDto
+  scope: ResultScope
+  onResetScope: () => void
+}) {
+  const { t } = useTranslation()
+  const showExams = scope !== 'courses' && results.exams.length > 0
+  const showCourses = scope !== 'exams' && results.coursePacks.length > 0
+
+  if (scope !== 'all' && !showExams && !showCourses) {
+    return (
+      <div className="rounded-lg border border-border p-6 text-center flex flex-col items-center gap-3">
+        <p className="text-sm text-muted-foreground">{t('home.search.emptyScopedTitle')}</p>
+        <Button type="button" variant="outline" onClick={onResetScope}>
+          {t('home.search.showAllResults')}
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {scope === 'all' && <MatchingMaterialsRow materials={results.materials} />}
+      {showExams && <SearchExamsSection exams={results.exams} />}
+      {showCourses && <SearchCoursesSection coursePacks={results.coursePacks} />}
+    </>
+  )
+}
+
 export default function SearchResultsPanel({
   results,
   isLoading,
   hasError,
-  onRetry
+  onRetry,
+  onClearSearch
 }: SearchResultsPanelProps) {
   const { t } = useTranslation()
-  const [scope, setScope] = useState<ResultScope>('all')
+  const [scopeState, setScopeState] = useState<{ query: string; scope: ResultScope }>({
+    query: results.query,
+    scope: 'all'
+  })
+  const scope = scopeState.query === results.query ? scopeState.scope : 'all'
 
   if (isLoading) {
     return <SearchSkeleton label={t('home.search.loading')} />
@@ -103,15 +150,13 @@ export default function SearchResultsPanel({
   }
 
   const totalCount = results.exams.length + results.coursePacks.length
-  const showEmpty = totalCount === 0 && results.materials.length === 0
-
-  if (showEmpty) {
+  if (totalCount === 0 && results.materials.length === 0) {
     return (
       <div
         aria-label={t('home.search.resultsAria')}
         className="w-full max-w-search text-start flex flex-col gap-5 pt-2"
       >
-        <SearchEmptyResults />
+        <SearchEmptyResults onClearSearch={onClearSearch} />
       </div>
     )
   }
@@ -125,11 +170,17 @@ export default function SearchResultsPanel({
         results={results}
         totalCount={totalCount}
         scope={scope}
-        onScopeChange={setScope}
+        onScopeChange={(nextScope) => {
+          setScopeState({ query: results.query, scope: nextScope })
+        }}
       />
-      {scope === 'all' && <MatchingMaterialsRow materials={results.materials} />}
-      {scope !== 'courses' && <SearchExamsSection exams={results.exams} />}
-      {scope !== 'exams' && <SearchCoursesSection coursePacks={results.coursePacks} />}
+      <SearchResultsBody
+        results={results}
+        scope={scope}
+        onResetScope={() => {
+          setScopeState({ query: results.query, scope: 'all' })
+        }}
+      />
     </div>
   )
 }

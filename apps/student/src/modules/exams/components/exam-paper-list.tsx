@@ -190,14 +190,21 @@ export default function ExamPaperList({
               : t('archive.emptyDescription')}
           </EmptyDescription>
         </EmptyHeader>
-        {hasActiveFilters && (
-          <EmptyContent>
+        <EmptyContent>
+          {hasActiveFilters ? (
             <Button type="button" variant="outline" size="default" onClick={onResetFilters}>
               <RotateCcw aria-hidden="true" />
               <span>{t('common.reset')}</span>
             </Button>
-          </EmptyContent>
-        )}
+          ) : (
+            <a
+              href="/contribute"
+              className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+            >
+              {t('home.community.cta')}
+            </a>
+          )}
+        </EmptyContent>
       </Empty>
     )
   }

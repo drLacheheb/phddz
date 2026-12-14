@@ -23,6 +23,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
 
   if (entry.kind === 'exam') {
     const { exam } = entry
+    const examHref = `/exams/${encodeURIComponent(exam.id)}`
     const metaLine = [
       exam.universityName,
       String(exam.year),
@@ -33,7 +34,14 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
       <Item className="rounded-none px-4 py-3 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
         <ItemContent className="gap-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <ItemTitle className="text-sm font-medium">{exam.specialtyName}</ItemTitle>
+            <ItemTitle className="text-sm font-medium">
+              <a
+                href={examHref}
+                className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+              >
+                {exam.specialtyName}
+              </a>
+            </ItemTitle>
             <Badge variant="outline" className="tabular-nums">
               {t('archive.coeffLabel', { coeff: exam.coeff })}
             </Badge>
@@ -42,7 +50,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
         </ItemContent>
         <ItemActions className="shrink-0">
           <a
-            href={`/exams/${encodeURIComponent(exam.id)}`}
+            href={examHref}
             aria-label={`${t('archive.preview')} ${exam.specialtyName}`}
             className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
           >
@@ -69,7 +77,14 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
     <Item className="rounded-none px-4 py-3 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
       <ItemContent className="gap-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <ItemTitle className="text-sm font-medium">{pack.materialName}</ItemTitle>
+          <ItemTitle className="text-sm font-medium">
+            <a
+              href={packHref}
+              className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+            >
+              {pack.materialName}
+            </a>
+          </ItemTitle>
           <Badge variant="outline" className="tabular-nums" dir="ltr">
             {pack.semester}
           </Badge>
@@ -125,41 +140,57 @@ export default function ActivitySection({ recentItems, activeUniversities }: Act
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 flex flex-col gap-2.5">
-            <h3 className="text-sm font-semibold">{t('home.activity.recentlyPublished')}</h3>
-            <ItemGroup className="gap-0 rounded-md border bg-background overflow-hidden">
-              {recentItems.map((entry, index) => (
-                <Fragment key={entry.kind === 'exam' ? entry.exam.id : entry.pack.id}>
-                  {index > 0 && <ItemSeparator className="my-0" />}
-                  <RecentFeedRow entry={entry} />
-                </Fragment>
-              ))}
-            </ItemGroup>
-          </div>
-
-          <div className="lg:col-span-5 flex flex-col gap-2.5">
-            <h3 className="text-sm font-semibold">{t('home.activity.activeUniversities')}</h3>
-            <div className="rounded-md border border-border bg-background divide-y divide-border overflow-hidden">
-              {activeUniversities.map((university) => (
-                <a
-                  key={university.id}
-                  href={universityTargetHref(university)}
-                  className="group/uni min-h-11 px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
-                >
-                  <span className="text-sm font-medium text-foreground">{university.name}</span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {t('home.resourceCount', { count: university.resourceCount })}
-                    </span>
-                    <ArrowRight
-                      className="size-3.5 text-muted-foreground transition-colors group-hover/uni:text-foreground rtl:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </a>
-              ))}
+          {recentItems.length > 0 && (
+            <div
+              className={cn(
+                'flex flex-col gap-2.5',
+                activeUniversities.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
+              )}
+            >
+              <h3 className="text-sm font-semibold">{t('home.activity.recentlyPublished')}</h3>
+              <ItemGroup className="gap-0 rounded-md border bg-background overflow-hidden">
+                {recentItems.map((entry, index) => (
+                  <Fragment key={entry.kind === 'exam' ? entry.exam.id : entry.pack.id}>
+                    {index > 0 && <ItemSeparator className="my-0" />}
+                    <RecentFeedRow entry={entry} />
+                  </Fragment>
+                ))}
+              </ItemGroup>
             </div>
-          </div>
+          )}
+
+          {activeUniversities.length > 0 && (
+            <div
+              className={cn(
+                'flex flex-col gap-2.5',
+                recentItems.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'
+              )}
+            >
+              <h3 className="text-sm font-semibold">{t('home.activity.activeUniversities')}</h3>
+              <div className="rounded-md border border-border bg-background divide-y divide-border overflow-hidden">
+                {activeUniversities.map((university) => (
+                  <a
+                    key={university.id}
+                    href={universityTargetHref(university)}
+                    className="group/uni min-h-11 px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
+                  >
+                    <span className="text-sm font-medium text-foreground min-w-0 truncate">
+                      {university.name}
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {t('home.resourceCount', { count: university.resourceCount })}
+                      </span>
+                      <ArrowRight
+                        className="size-3.5 text-muted-foreground transition-colors group-hover/uni:text-foreground rtl:rotate-180"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </LandingSection>

@@ -43,9 +43,12 @@ export default function CourseSheetPreviewCard({ pack, sheet }: CourseSheetPrevi
               href={inlineUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'shrink-0')}
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'sm' }),
+                'hidden sm:inline-flex shrink-0'
+              )}
             >
-              <ExternalLink aria-hidden="true" />
+              <ExternalLink className="rtl:-scale-x-100" aria-hidden="true" />
               <span>{t('preview.openInNewTab')}</span>
             </a>
             <a

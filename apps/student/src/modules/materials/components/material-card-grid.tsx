@@ -7,11 +7,13 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
+  buttonVariants,
   Card,
   CardAction,
   CardContent,
   CardHeader,
   CardTitle,
+  cn,
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -66,7 +68,7 @@ function MaterialCard({ material }: { material: PublicMaterialSummaryDto }) {
       >
         <Card className="h-full justify-between transition-colors duration-100 group-hover/material:bg-muted/50">
           <CardHeader>
-            <CardTitle className="font-semibold">
+            <CardTitle className="min-w-0 font-semibold break-words">
               <h2>{material.name}</h2>
             </CardTitle>
             <CardAction>
@@ -116,14 +118,21 @@ function MaterialEmptyState({
             : t('materials.emptyDescription')}
         </EmptyDescription>
       </EmptyHeader>
-      {hasActiveFilters && (
-        <EmptyContent>
+      <EmptyContent>
+        {hasActiveFilters ? (
           <Button type="button" variant="outline" size="default" onClick={onResetFilters}>
             <RotateCcw aria-hidden="true" />
             <span>{t('common.reset')}</span>
           </Button>
-        </EmptyContent>
-      )}
+        ) : (
+          <a
+            href="/contribute"
+            className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+          >
+            {t('home.community.cta')}
+          </a>
+        )}
+      </EmptyContent>
     </Empty>
   )
 }

@@ -85,6 +85,7 @@ function HeroSearchBar({ inputRef, query, hasQuery, onQueryChange }: HeroSearchB
             type="button"
             variant="secondary"
             size="xs"
+            dir="ltr"
             onClick={() => {
               onQueryChange(sample)
             }}
@@ -187,24 +188,30 @@ export default function HeroSearchSection({
             isLoading={isSearching}
             hasError={hasSearchError}
             onRetry={onRetrySearch}
+            onClearSearch={() => {
+              onQueryChange('')
+              inputRef.current?.focus()
+            }}
           />
         ) : (
           <HeroPrimaryCtas />
         )}
       </div>
 
-      <a
-        href="#workflows"
-        onClick={(event) => {
-          if (onExploreSection && !hasQuery) {
-            event.preventDefault()
-            onExploreSection('workflows')
-          }
-        }}
-        className="min-h-11 sm:min-h-0 px-3 sm:px-0 inline-flex items-center text-xs text-muted-foreground hover:text-foreground transition-colors"
-      >
-        {t('home.hero.scrollCue')}
-      </a>
+      {!hasQuery && (
+        <a
+          href="#workflows"
+          onClick={(event) => {
+            if (onExploreSection) {
+              event.preventDefault()
+              onExploreSection('workflows')
+            }
+          }}
+          className="min-h-11 sm:min-h-0 px-3 sm:px-0 inline-flex items-center text-xs text-muted-foreground hover:text-foreground transition-colors"
+        >
+          {t('home.hero.scrollCue')}
+        </a>
+      )}
     </LandingSection>
   )
 }

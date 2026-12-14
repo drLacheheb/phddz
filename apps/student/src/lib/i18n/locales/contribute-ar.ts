@@ -17,7 +17,7 @@ export const contributeAr = {
   attachedCount_few: '{{count}} ملفات مرفقة',
   attachedCount_many: '{{count}} ملفًا مرفقًا',
   attachedCount_other: '{{count}} ملف مرفق',
-  totalSize: '{{size}} / 50 MB',
+  totalSize: '{{size}} / 50 ميغابايت',
   removeFileAria: 'إزالة {{name}}',
   noteLabel: 'ملاحظات أو روابط أو طلب (اختياري)',
   notePlaceholder:
@@ -32,6 +32,7 @@ export const contributeAr = {
     title: 'تعذر إرسال المساهمة',
     empty: 'أرفق ملفًا واحدًا على الأقل أو اكتب ملاحظة أو رابطًا قبل الإرسال.',
     unsupportedType: 'الملف "{{name}}" غير مدعوم. الصيغ المسموحة: PDF وJPG وPNG وWebP وZIP.',
+    invalidFormat: 'الملف "{{name}}" لا يطابق مستند {{type}} صالحًا.',
     emptyFile: 'الملف "{{name}}" فارغ.',
     fileTooLarge: 'يتجاوز الملف "{{name}}" الحد الأقصى البالغ 25 ميغابايت لكل ملف.',
     tooManyFiles: 'يمكنك إرفاق ما يصل إلى {{maxFiles}} ملفات في كل مساهمة.',

@@ -166,7 +166,7 @@ export const en = {
       examsSection: 'PhD Entrance Exams ({{count}})',
       coursesSection: 'University Course Packs ({{count}})',
       filterInExams: 'Filter in PhD Exams',
-      browseCourses: 'Browse all Courses',
+      browseCourses: 'Filter in Courses',
       examsListAria: 'PhD entrance exams for {{material}}',
       coursesListAria: 'University course packs for {{material}}',
       notFoundTitle: 'Material not found',
