@@ -47,7 +47,7 @@ function HeroSearchBar({ inputRef, query, hasQuery, onQueryChange }: HeroSearchB
   const { t } = useTranslation()
   return (
     <div className="w-full max-w-2xl flex flex-col items-center gap-2.5 pt-1">
-      <InputGroup className="h-11 w-full bg-background">
+      <InputGroup className="h-12 sm:h-11 w-full bg-background">
         <InputGroupAddon align="inline-start">
           <Search aria-hidden="true" />
         </InputGroupAddon>
@@ -60,7 +60,7 @@ function HeroSearchBar({ inputRef, query, hasQuery, onQueryChange }: HeroSearchB
             onQueryChange(event.target.value)
           }}
           placeholder={t('home.hero.searchPlaceholder')}
-          className="text-sm"
+          className="text-base sm:text-sm"
         />
         {hasQuery && (
           <InputGroupAddon align="inline-end">
@@ -100,12 +100,18 @@ function HeroSearchBar({ inputRef, query, hasQuery, onQueryChange }: HeroSearchB
 function HeroPrimaryCtas() {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-      <a href="/exams" className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'px-4')}>
+    <div className="w-full sm:w-auto flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 pt-1">
+      <a
+        href="/exams"
+        className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full sm:w-auto px-4')}
+      >
         <span>{t('home.hero.browseExams')}</span>
         <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
       </a>
-      <a href="/courses" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'px-4')}>
+      <a
+        href="/courses"
+        className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full sm:w-auto px-4')}
+      >
         <span>{t('home.hero.browseCourses')}</span>
         <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
       </a>
@@ -195,7 +201,7 @@ export default function HeroSearchSection({
             onExploreSection('workflows')
           }
         }}
-        className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+        className="min-h-11 sm:min-h-0 px-3 sm:px-0 inline-flex items-center text-xs text-muted-foreground hover:text-foreground transition-colors"
       >
         {t('home.hero.scrollCue')}
       </a>

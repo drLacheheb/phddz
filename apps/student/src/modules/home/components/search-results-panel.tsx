@@ -43,13 +43,14 @@ function SearchResultsToolbar({
   const { t } = useTranslation()
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-muted-foreground tabular-nums">
+      <p className="text-sm sm:text-xs text-muted-foreground tabular-nums">
         {t('home.search.resultSummary', { count: totalCount, query: results.query })}
       </p>
       <ToggleGroup
         variant="outline"
         spacing={0}
         aria-label={t('home.search.scopeAria')}
+        className="flex-wrap"
         value={[scope]}
         onValueChange={(values) => {
           const next = values[0]

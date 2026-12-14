@@ -25,14 +25,14 @@ export default function PdfPreviewFrame({ exam }: PdfPreviewFrameProps) {
   return (
     <section aria-label={t('preview.viewerAria')}>
       <Card size="sm" className="gap-0 py-0">
-        <CardHeader className="py-2.5 border-b items-center">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 py-3 sm:py-2.5 border-b">
           <CardTitle className="flex items-center gap-2 min-w-0 text-xs">
             <span className="truncate">{exam.downloadFilename}</span>
             <span className="text-muted-foreground font-normal tabular-nums shrink-0">
               {formatFileSize(exam.fileSizeBytes)}
             </span>
           </CardTitle>
-          <CardAction>
+          <CardAction className="self-start sm:self-auto">
             <a
               href={inlineUrl}
               target="_blank"

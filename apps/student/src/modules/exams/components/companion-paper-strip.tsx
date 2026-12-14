@@ -19,7 +19,7 @@ export default function CompanionPaperStrip({ companion }: CompanionPaperStripPr
       variant="muted"
       role="complementary"
       aria-label={t('preview.companionLabel')}
-      className="border-border px-4 py-3 justify-between gap-3"
+      className="border-border px-4 py-3 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3"
       render={<aside />}
     >
       <ItemMedia variant="icon" className="text-muted-foreground">

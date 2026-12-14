@@ -121,7 +121,7 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
           </h1>
           <span className="text-xs text-muted-foreground tabular-nums">{countLabel}</span>
         </div>
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-prose text-pretty">
+        <p className="text-sm text-muted-foreground max-w-prose text-pretty">
           {t('archive.subtitle')}
         </p>
       </section>

@@ -30,11 +30,15 @@ function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
     .join(' · ')
 
   return (
-    <Item className="rounded-none px-4 py-3.5 justify-between gap-3">
+    <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
       <ItemContent className="gap-1.5 min-w-0">
         <ItemTitle className="text-sm font-semibold tabular-nums">
           <h3>
-            <a href={packHref} className="hover:underline underline-offset-4" dir="ltr">
+            <a
+              href={packHref}
+              className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+              dir="ltr"
+            >
               {metadataLine}
             </a>
           </h3>
@@ -87,13 +91,13 @@ export default function HubCoursesSection({
 
   return (
     <section aria-labelledby="section-courses" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="section-courses" className="text-sm font-semibold tracking-tight tabular-nums">
           {t('materials.hub.coursesSection', { count: coursePacks.length })}
         </h2>
         <a
           href={getCoursesFilteredByMaterialUrl(materialId)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          className="min-h-11 sm:min-h-0 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
           <span>{t('materials.hub.browseCourses')}</span>
           <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />

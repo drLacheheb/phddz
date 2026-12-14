@@ -32,7 +32,7 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-          <Card className="h-full min-h-64 justify-between p-7 sm:p-9 gap-8">
+          <Card className="h-full min-h-64 justify-between p-5 sm:p-9 gap-6 sm:gap-8">
             <div className="flex flex-col gap-4">
               <CardHeader className="p-0">
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -47,7 +47,7 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
               </CardHeader>
 
               <CardContent className="p-0 flex flex-col gap-4">
-                <p className="text-xs sm:text-sm text-muted-foreground text-pretty">
+                <p className="text-sm text-muted-foreground text-pretty">
                   {t('home.workflows.examsDescription')}
                 </p>
 
@@ -74,7 +74,7 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
             <CardFooter className="p-0">
               <a
                 href="/exams"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
+                className="min-h-11 sm:min-h-0 inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
               >
                 <span>{t('home.workflows.examsCta')}</span>
                 <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
@@ -82,7 +82,7 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
             </CardFooter>
           </Card>
 
-          <Card className="h-full min-h-64 justify-between p-7 sm:p-9 gap-8">
+          <Card className="h-full min-h-64 justify-between p-5 sm:p-9 gap-6 sm:gap-8">
             <div className="flex flex-col gap-4">
               <CardHeader className="p-0">
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -97,11 +97,11 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
               </CardHeader>
 
               <CardContent className="p-0 flex flex-col gap-4">
-                <p className="text-xs sm:text-sm text-muted-foreground text-pretty">
+                <p className="text-sm text-muted-foreground text-pretty">
                   {t('home.workflows.coursesDescription')}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
                   {SEMESTER_CODES.map((semester) => (
                     <Badge
                       key={semester}
@@ -125,7 +125,7 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
             <CardFooter className="p-0">
               <a
                 href="/courses"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
+                className="min-h-11 sm:min-h-0 inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
               >
                 <span>{t('home.workflows.coursesCta')}</span>
                 <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />

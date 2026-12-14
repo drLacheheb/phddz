@@ -109,7 +109,7 @@ function CoursePackHeader({ pack }: { pack: CoursePackDetailDto }) {
           <Badge variant="secondary">{pack.language}</Badge>
         </div>
 
-        <p className="text-xs text-muted-foreground tabular-nums">
+        <p className="text-sm sm:text-xs text-muted-foreground tabular-nums">
           {pack.universityName} · {pack.academicYear} · {totalLabel}
           {breakdownSuffix}
         </p>

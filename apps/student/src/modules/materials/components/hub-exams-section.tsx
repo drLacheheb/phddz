@@ -36,12 +36,15 @@ function HubExamRow({
   ].join(' · ')
 
   return (
-    <Item className="rounded-none px-4 py-3.5 justify-between gap-3">
+    <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
       <ItemContent className="gap-1.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <ItemTitle className="text-sm font-semibold">
             <h3>
-              <a href={previewHref} className="hover:underline underline-offset-4">
+              <a
+                href={previewHref}
+                className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+              >
                 {exam.specialtyName}
               </a>
             </h3>
@@ -107,13 +110,13 @@ export default function HubExamsSection({ materialId, materialName, exams }: Hub
 
   return (
     <section aria-labelledby="section-exams" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="section-exams" className="text-sm font-semibold tracking-tight tabular-nums">
           {t('materials.hub.examsSection', { count: exams.length })}
         </h2>
         <a
           href={getExamsFilteredByMaterialUrl(materialId)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          className="min-h-11 sm:min-h-0 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
           <span>{t('materials.hub.filterInExams')}</span>
           <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />

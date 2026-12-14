@@ -76,7 +76,7 @@ export default function MaterialsSpotlightSection({
                     </CardAction>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-xs text-muted-foreground tabular-nums">
+                    <p className="text-sm sm:text-xs text-muted-foreground tabular-nums">
                       <MaterialCountsLabel material={material} />
                     </p>
                   </CardContent>

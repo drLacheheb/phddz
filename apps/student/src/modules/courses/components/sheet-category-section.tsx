@@ -60,7 +60,10 @@ function SheetRow({
 
   return (
     <Item
-      className={cn('rounded-none px-4 py-3 justify-between gap-3', isSelected && 'bg-muted/40')}
+      className={cn(
+        'rounded-none px-4 py-3 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3',
+        isSelected && 'bg-muted/40'
+      )}
     >
       <ItemContent className="min-w-0">
         <div className="flex items-center gap-2.5 min-w-0">

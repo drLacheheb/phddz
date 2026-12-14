@@ -87,7 +87,7 @@ function MaterialHubContent({ hub }: { hub: PublicMaterialHubResponseDto }) {
               <MaterialCountsLabel material={material} />
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-prose text-pretty">
+          <p className="text-sm text-muted-foreground max-w-prose text-pretty">
             {t('materials.hub.subtitle', { material: material.name })}
           </p>
         </section>

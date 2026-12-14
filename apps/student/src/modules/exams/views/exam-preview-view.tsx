@@ -96,7 +96,7 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
             <Badge variant="secondary">{exam.language}</Badge>
           </div>
 
-          <p className="text-xs text-muted-foreground tabular-nums break-all">
+          <p className="text-sm sm:text-xs text-muted-foreground tabular-nums break-all">
             {exam.universityName} · {String(exam.year)} · {formatFileSize(exam.fileSizeBytes)} ·{' '}
             {exam.downloadFilename}
           </p>

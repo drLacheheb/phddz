@@ -30,7 +30,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
       formatFileSize(exam.fileSizeBytes)
     ].join(' · ')
     return (
-      <Item className="rounded-none px-4 py-3 justify-between gap-3">
+      <Item className="rounded-none px-4 py-3 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
         <ItemContent className="gap-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <ItemTitle className="text-sm font-medium">{exam.specialtyName}</ItemTitle>
@@ -38,7 +38,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
               {t('archive.coeffLabel', { coeff: exam.coeff })}
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground tabular-nums">{metaLine}</p>
+          <p className="text-sm sm:text-xs text-muted-foreground tabular-nums">{metaLine}</p>
         </ItemContent>
         <ItemActions className="shrink-0">
           <a
@@ -66,7 +66,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
   const metaLine = [pack.universityName, pack.academicYear, counts].filter(Boolean).join(' · ')
 
   return (
-    <Item className="rounded-none px-4 py-3 justify-between gap-3">
+    <Item className="rounded-none px-4 py-3 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
       <ItemContent className="gap-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <ItemTitle className="text-sm font-medium">{pack.materialName}</ItemTitle>
@@ -75,7 +75,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
           </Badge>
           {pack.track && <Badge variant="secondary">{pack.track}</Badge>}
         </div>
-        <p className="text-xs text-muted-foreground tabular-nums">{metaLine}</p>
+        <p className="text-sm sm:text-xs text-muted-foreground tabular-nums">{metaLine}</p>
       </ItemContent>
       <ItemActions className="shrink-0">
         <a
@@ -144,7 +144,7 @@ export default function ActivitySection({ recentItems, activeUniversities }: Act
                 <a
                   key={university.id}
                   href={universityTargetHref(university)}
-                  className="group/uni px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
+                  className="group/uni min-h-11 px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
                 >
                   <span className="text-sm font-medium text-foreground">{university.name}</span>
                   <div className="flex items-center gap-2 shrink-0">

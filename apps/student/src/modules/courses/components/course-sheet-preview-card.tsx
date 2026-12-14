@@ -28,7 +28,7 @@ export default function CourseSheetPreviewCard({ pack, sheet }: CourseSheetPrevi
   return (
     <section id="sheet-preview" aria-label={t('courses.detail.selectedPreviewAria')}>
       <Card size="sm" className="gap-0 py-0">
-        <CardHeader className="py-2.5 border-b items-center">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 py-3 sm:py-2.5 border-b">
           <CardTitle className="flex items-center gap-2 min-w-0 text-xs">
             <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="truncate tabular-nums" dir="ltr">
@@ -38,7 +38,7 @@ export default function CourseSheetPreviewCard({ pack, sheet }: CourseSheetPrevi
               · {formatFileSize(sheet.fileSizeBytes)}
             </span>
           </CardTitle>
-          <CardAction className="flex items-center gap-1.5">
+          <CardAction className="self-start sm:self-auto flex flex-wrap items-center gap-1.5">
             <a
               href={inlineUrl}
               target="_blank"

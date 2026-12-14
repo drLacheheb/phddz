@@ -88,12 +88,15 @@ function ExamSearchRow({ exam }: { exam: ExamPaperDto }) {
   ].join(' · ')
 
   return (
-    <Item className="rounded-none px-4 py-3.5 justify-between gap-3">
+    <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
       <ItemContent className="gap-1.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <ItemTitle className="text-sm font-semibold">
             <h3>
-              <a href={previewHref} className="hover:underline underline-offset-4">
+              <a
+                href={previewHref}
+                className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+              >
                 {exam.specialtyName}
               </a>
             </h3>
@@ -144,12 +147,15 @@ function CoursePackSearchRow({ pack }: { pack: CoursePackDto }) {
   const metaLine = [pack.universityName, pack.academicYear, pack.language].join(' · ')
 
   return (
-    <Item className="rounded-none px-4 py-3.5 justify-between gap-3">
+    <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
       <ItemContent className="gap-1.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <ItemTitle className="text-sm font-semibold">
             <h3>
-              <a href={packHref} className="hover:underline underline-offset-4">
+              <a
+                href={packHref}
+                className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+              >
                 {pack.materialName}
               </a>
             </h3>

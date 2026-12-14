@@ -29,7 +29,7 @@ export default function MaterialDirectoryFilterBar({
       aria-label={t('materials.filtersAria')}
       className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
     >
-      <InputGroup className="flex-1 sm:max-w-md">
+      <InputGroup className="w-full sm:flex-1 sm:max-w-md">
         <InputGroupAddon align="inline-start">
           <Search aria-hidden="true" />
         </InputGroupAddon>
@@ -48,7 +48,7 @@ export default function MaterialDirectoryFilterBar({
         variant="outline"
         spacing={0}
         aria-label={t('materials.scopeAria')}
-        className="w-fit"
+        className="w-fit flex-wrap"
         value={[filters.only || 'all']}
         onValueChange={(values) => {
           const next = toScope(values[0])
