@@ -40,7 +40,7 @@ function MissingExamView() {
           <EmptyMedia variant="icon">
             <FileX2 aria-hidden="true" />
           </EmptyMedia>
-          <EmptyTitle render={<h1 />} className="text-base font-semibold">
+          <EmptyTitle render={<h1 />} className="text-xl font-semibold tracking-tight">
             {t('preview.notFoundTitle')}
           </EmptyTitle>
           <EmptyDescription>{t('preview.notFoundDescription')}</EmptyDescription>

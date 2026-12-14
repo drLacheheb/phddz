@@ -59,7 +59,7 @@ function SheetRenameEditor({
             onCancel()
           }
         }}
-        className="h-11 sm:h-7 text-base sm:text-xs"
+        className="h-11 sm:h-7 text-base sm:text-sm"
       />
       <Button
         type="button"

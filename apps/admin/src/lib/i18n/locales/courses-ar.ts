@@ -122,7 +122,7 @@ export const coursesAr = {
     loading: 'جارٍ تحميل ملفات الحزمة...',
     loadError: 'تعذر تحميل ملفات هذه الحزمة.',
     emptyTitle: 'لا توجد ملفات {{category}} بعد',
-    emptyDescription: 'أسقط ملف PDF واحدًا أو أكثر في الأعلى لإضافة ملفات مرتبة.',
+    emptyDescription: 'أسقط ملف PDF واحدًا أو أكثر في الأعلى لإضافة ملفات {{category}} مرتبة.',
     uploadedToast_zero: 'تم رفع 0 ملفات {{category}}',
     uploadedToast_one: 'تم رفع ملف {{category}} واحد',
     uploadedToast_two: 'تم رفع ملفي {{category}}',
