@@ -54,6 +54,7 @@ function buildSitemapEntries(
     { loc: `${siteUrl}/exams`, lastmod: latestTimestamp(exams) },
     { loc: `${siteUrl}/courses`, lastmod: latestTimestamp(coursePacks) },
     { loc: `${siteUrl}/materials`, lastmod: latestTimestamp(materials) },
+    { loc: `${siteUrl}/contribute` },
     ...exams.map((exam) => ({
       loc: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`,
       lastmod: exam.updatedAt

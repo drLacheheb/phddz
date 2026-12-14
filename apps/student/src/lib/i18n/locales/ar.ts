@@ -1,5 +1,6 @@
 import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
 
+import { contributeAr } from './contribute-ar'
 import { homeAr } from './home-ar'
 
 export const ar = {
@@ -18,7 +19,8 @@ export const ar = {
     menuTitle: 'القائمة',
     phdExams: 'امتحانات الدكتوراه',
     courses: 'الدروس',
-    materials: 'المقاييس'
+    materials: 'المقاييس',
+    contribute: 'ساهم'
   },
   archive: {
     title: 'امتحانات الدكتوراه',
@@ -220,5 +222,6 @@ export const ar = {
         'قد يكون هذا المقياس قد أُعيدت تسميته أو لا تحتوي صفحته بعد على امتحانات أو حزم دروس منشورة.'
     }
   },
-  home: homeAr
+  home: homeAr,
+  contribute: contributeAr
 } as const

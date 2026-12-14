@@ -1,5 +1,6 @@
-import { Check } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { buttonVariants, cn } from 'ui'
 
 import LandingSection from './landing-section'
 
@@ -39,6 +40,11 @@ export default function CommunitySection() {
             </li>
           ))}
         </ul>
+
+        <a href="/contribute" className={cn(buttonVariants({ size: 'lg' }), 'gap-1.5')}>
+          <span>{t('home.community.cta')}</span>
+          <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+        </a>
       </div>
     </LandingSection>
   )

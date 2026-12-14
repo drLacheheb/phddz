@@ -1,0 +1,40 @@
+---
+import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+
+import Layout from '../../layouts/Layout.astro'
+import { getSiteBaseUrl } from '../../lib/api'
+import ContributeView from '../../modules/contribute/views/contribute-view'
+
+const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const siteUrl = getSiteBaseUrl(Astro.url)
+const contributeUrl = `${siteUrl}/contribute`
+
+const contributeSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'PhDDZ',
+      url: siteUrl,
+      description:
+        'Open, curated archive of Algerian Computer Science PhD entrance exam papers and university course packs.'
+    },
+    {
+      '@type': 'WebPage',
+      name: 'Contribute Exam Papers & Course Packs | PhDDZ',
+      url: contributeUrl,
+      description:
+        'Anonymously submit Algerian CS PhD exam photos, PDFs, ZIP folders, Google Drive links, or archive requests to PhDDZ curators.'
+    }
+  ]
+}
+---
+
+<Layout
+  title="Contribute Exam Papers & Course Packs | PhDDZ"
+  description="Anonymously submit Algerian CS PhD exam photos, PDFs, ZIP folders, Google Drive links, or archive requests to PhDDZ curators."
+  canonicalPath="/contribute"
+  jsonLd={contributeSchema}
+>
+  <ContributeView client:load initialLanguage={initialLanguage} />
+</Layout>

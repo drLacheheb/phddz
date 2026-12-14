@@ -186,7 +186,12 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
   const navItems: NavItem[] = [
     { href: '/exams', label: t('nav.phdExams'), active: activePath.startsWith('/exams') },
     { href: '/courses', label: t('nav.courses'), active: activePath.startsWith('/courses') },
-    { href: '/materials', label: t('nav.materials'), active: activePath.startsWith('/materials') }
+    { href: '/materials', label: t('nav.materials'), active: activePath.startsWith('/materials') },
+    {
+      href: '/contribute',
+      label: t('nav.contribute'),
+      active: activePath.startsWith('/contribute')
+    }
   ]
 
   return (

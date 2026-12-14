@@ -102,7 +102,8 @@ export const homeAr = {
       noAccount: 'دون إنشاء حساب',
       privateReview: 'مراجعة إشرافية خاصة',
       selfHosted: 'ملفات PDF مستضافة مباشرة'
-    }
+    },
+    cta: 'أرسل امتحانات أو ملفات'
   },
   nav: {
     sectionsAria: 'أقسام الصفحة الرئيسية',

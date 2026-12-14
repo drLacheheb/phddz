@@ -1,5 +1,6 @@
 import { sharedCommonEn, sharedLanguagesEn } from 'i18n'
 
+import { contributeEn } from './contribute-en'
 import { homeEn } from './home-en'
 
 export const en = {
@@ -18,7 +19,8 @@ export const en = {
     menuTitle: 'Navigation',
     phdExams: 'PhD Exams',
     courses: 'Courses',
-    materials: 'Materials'
+    materials: 'Materials',
+    contribute: 'Contribute'
   },
   archive: {
     title: 'PhD Exams',
@@ -172,5 +174,6 @@ export const en = {
         'This material may have been renamed or has no published exams or course packs yet.'
     }
   },
-  home: homeEn
+  home: homeEn,
+  contribute: contributeEn
 } as const

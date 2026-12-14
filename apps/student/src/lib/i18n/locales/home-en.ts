@@ -79,7 +79,8 @@ export const homeEn = {
       noAccount: 'Zero account needed',
       privateReview: 'Private admin review',
       selfHosted: 'Direct self-hosted PDFs'
-    }
+    },
+    cta: 'Send exams or files'
   },
   nav: {
     sectionsAria: 'Landing page sections',
