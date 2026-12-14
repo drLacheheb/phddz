@@ -10,20 +10,62 @@ import { ar } from '../../src/lib/i18n/locales/ar'
 import { en } from '../../src/lib/i18n/locales/en'
 
 const PLURAL_SUFFIX_PATTERN = /_(zero|one|two|few|many|other)$/
+const PLACEHOLDER_PATTERN = /\{\{(\w+)\}\}/g
+const BANNED_GLOSSARY_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
+  { label: 'jargon "canonical"', pattern: /\bcanonical\b/i },
+  { label: 'vague CTA "click here"', pattern: /\bclick here\b/i },
+  { label: 'inconsistent Arabic term "المادة" (use "المقياس")', pattern: /المادة/ }
+]
 
-function collectBaseKeys(node: Record<string, unknown>, prefix = ''): Set<string> {
-  const keys = new Set<string>()
+function collectEntries(node: Record<string, unknown>, prefix = ''): Map<string, string> {
+  const entries = new Map<string, string>()
   for (const [key, value] of Object.entries(node)) {
     const fullKey = prefix ? `${prefix}.${key}` : key
     if (typeof value === 'string') {
-      keys.add(fullKey.replace(PLURAL_SUFFIX_PATTERN, ''))
+      entries.set(fullKey, value)
     } else if (typeof value === 'object' && value !== null) {
-      for (const nested of collectBaseKeys(value as Record<string, unknown>, fullKey)) {
-        keys.add(nested)
+      for (const [nestedKey, nestedValue] of collectEntries(
+        value as Record<string, unknown>,
+        fullKey
+      )) {
+        entries.set(nestedKey, nestedValue)
       }
     }
   }
-  return keys
+  return entries
+}
+
+function collectBasePlaceholders(entries: Map<string, string>): Map<string, string[]> {
+  const map = new Map<string, Set<string>>()
+  for (const [key, value] of entries) {
+    const baseKey = key.replace(PLURAL_SUFFIX_PATTERN, '')
+    const current = map.get(baseKey) ?? new Set<string>()
+    for (const match of value.matchAll(PLACEHOLDER_PATTERN)) {
+      if (match[1]) {
+        current.add(match[1])
+      }
+    }
+    map.set(baseKey, current)
+  }
+  return new Map([...map].map(([k, v]) => [k, [...v].sort()]))
+}
+
+function findGlossaryViolations(entries: Map<string, string>): string[] {
+  const violations: string[] = []
+  for (const [key, value] of entries) {
+    for (const rule of BANNED_GLOSSARY_PATTERNS) {
+      if (rule.pattern.test(value)) {
+        violations.push(`${key}: ${rule.label} -> "${value}"`)
+      }
+    }
+  }
+  return violations
+}
+
+function collectBaseKeys(node: Record<string, unknown>, prefix = ''): Set<string> {
+  return new Set(
+    [...collectEntries(node, prefix).keys()].map((key) => key.replace(PLURAL_SUFFIX_PATTERN, ''))
+  )
 }
 
 describe('admin i18n configuration', () => {
@@ -50,6 +92,20 @@ describe('admin i18n configuration', () => {
     const arKeys = collectBaseKeys(ar)
 
     expect([...arKeys].sort()).toEqual([...enKeys].sort())
+  })
+
+  it('keeps interpolation placeholder parity between English and Arabic dictionaries', () => {
+    const enPlaceholders = collectBasePlaceholders(collectEntries(en))
+    const arPlaceholders = collectBasePlaceholders(collectEntries(ar))
+
+    for (const [key, expected] of enPlaceholders) {
+      expect(arPlaceholders.get(key), `Placeholder mismatch for "${key}"`).toEqual(expected)
+    }
+  })
+
+  it('enforces UX glossary consistency with zero jargon or inconsistent terminology', () => {
+    expect(findGlossaryViolations(collectEntries(en))).toEqual([])
+    expect(findGlossaryViolations(collectEntries(ar))).toEqual([])
   })
 
   it('formats Arabic CLDR plural forms accurately for paper counts', () => {
