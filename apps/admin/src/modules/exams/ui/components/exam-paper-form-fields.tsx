@@ -7,7 +7,17 @@ import {
   isValidExamYear
 } from 'contracts'
 import { useTranslation } from 'react-i18next'
-import { Field, FieldError, FieldGroup, FieldLabel, Input, ToggleGroup, ToggleGroupItem } from 'ui'
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+  Input,
+  ToggleGroup,
+  ToggleGroupItem
+} from 'ui'
 
 import {
   type ExamFormState,
@@ -44,6 +54,7 @@ function ExamCoreMetaRow({
           step={1}
           placeholder={String(maxYear)}
           aria-invalid={yearInvalid}
+          aria-describedby="exam-year-hint"
           value={form.year}
           onKeyDown={(event) => {
             if (DISALLOWED_YEAR_KEYS.has(event.key)) {
@@ -55,13 +66,17 @@ function ExamCoreMetaRow({
           }}
           className="tabular-nums"
         />
+        <FieldDescription id="exam-year-hint" className="tabular-nums">
+          {t('exams.form.yearHint', { min: EXAM_YEAR_MIN, max: maxYear })}
+        </FieldDescription>
       </Field>
 
       <Field>
-        <FieldLabel>{t('exams.form.coeff')}</FieldLabel>
+        <FieldTitle id="exam-coeff-label">{t('exams.form.coeff')}</FieldTitle>
         <ToggleGroup
           variant="outline"
           spacing={0}
+          aria-labelledby="exam-coeff-label"
           value={[String(form.coeff)]}
           onValueChange={(values) => {
             const next = values[0]
@@ -81,10 +96,11 @@ function ExamCoreMetaRow({
       </Field>
 
       <Field>
-        <FieldLabel>{t('exams.form.lang')}</FieldLabel>
+        <FieldTitle id="exam-lang-label">{t('exams.form.lang')}</FieldTitle>
         <ToggleGroup
           variant="outline"
           spacing={0}
+          aria-labelledby="exam-lang-label"
           value={[form.language]}
           onValueChange={(values) => {
             const next = values[0]

@@ -9,7 +9,9 @@ export default function NotFoundView() {
     <main className="min-h-svh flex items-center justify-center p-6">
       <Empty className="max-w-sm border">
         <EmptyHeader>
-          <EmptyTitle>{t('errors.notFoundTitle')}</EmptyTitle>
+          <EmptyTitle render={<h1 />} className="text-base font-semibold">
+            {t('errors.notFoundTitle')}
+          </EmptyTitle>
           <EmptyDescription>{t('errors.notFoundDescription')}</EmptyDescription>
         </EmptyHeader>
         <Link to="/exams" className={cn(buttonVariants({ variant: 'default', size: 'default' }))}>

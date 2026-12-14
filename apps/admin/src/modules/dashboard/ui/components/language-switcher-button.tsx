@@ -12,7 +12,7 @@ import {
   TooltipTrigger
 } from 'ui'
 
-export default function LanguageSwitcherButton() {
+export default function LanguageSwitcherButton({ side = 'top' }: { side?: 'top' | 'bottom' }) {
   const { t } = useTranslation()
   const { language, setLanguage } = useLocale()
   const label = t('common.changeLanguage')
@@ -37,15 +37,16 @@ export default function LanguageSwitcherButton() {
         >
           <Languages aria-hidden="true" />
         </TooltipTrigger>
-        <TooltipContent side="top">{label}</TooltipContent>
+        <TooltipContent side={side}>{label}</TooltipContent>
       </Tooltip>
 
-      <DropdownMenuContent side="top" align="end" className="min-w-36">
+      <DropdownMenuContent side={side} align="end" className="min-w-36">
         {SUPPORTED_LANGUAGES.map((item) => {
           const isActive = item.code === language
           return (
             <DropdownMenuItem
               key={item.code}
+              aria-current={isActive ? 'true' : undefined}
               onClick={() => {
                 void setLanguage(item.code)
               }}

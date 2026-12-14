@@ -28,28 +28,37 @@ export function completeInitialSetup(payload: SetupAdminInput): Promise<SetupAdm
   return apiJsonRequest<SetupAdminResultDto>('/api/setup/admin', 'POST', payload)
 }
 
-export function validateSetupForm(
-  values: SetupFormValues
-): { error: string } | { payload: SetupAdminInput } {
+export type SetupValidationResult =
+  | { errorKey: 'auth.validation.passwordLength'; errorParams: { min: number; max: number } }
+  | {
+      errorKey:
+        | 'auth.validation.nameRequired'
+        | 'auth.validation.invalidEmail'
+        | 'auth.validation.passwordMismatch'
+    }
+  | { payload: SetupAdminInput }
+
+export function validateSetupForm(values: SetupFormValues): SetupValidationResult {
   const name = values.name.trim()
   const email = values.email.trim().toLowerCase()
 
   if (name.length === 0) {
-    return { error: 'Enter a display name.' }
+    return { errorKey: 'auth.validation.nameRequired' }
   }
   if (!email.includes('@')) {
-    return { error: 'Enter a valid email address.' }
+    return { errorKey: 'auth.validation.invalidEmail' }
   }
   if (
     values.password.length < SETUP_PASSWORD_MIN_LENGTH ||
     values.password.length > SETUP_PASSWORD_MAX_LENGTH
   ) {
     return {
-      error: `Password must be between ${String(SETUP_PASSWORD_MIN_LENGTH)} and ${String(SETUP_PASSWORD_MAX_LENGTH)} characters.`
+      errorKey: 'auth.validation.passwordLength',
+      errorParams: { min: SETUP_PASSWORD_MIN_LENGTH, max: SETUP_PASSWORD_MAX_LENGTH }
     }
   }
   if (values.password !== values.confirmPassword) {
-    return { error: 'Passwords do not match.' }
+    return { errorKey: 'auth.validation.passwordMismatch' }
   }
 
   return { payload: { name, email, password: values.password } }

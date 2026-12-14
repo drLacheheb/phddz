@@ -7,14 +7,14 @@ import { Button, buttonVariants, cn, Tooltip, TooltipContent, TooltipTrigger } f
 function SheetIconAction({
   label,
   tooltip,
-  variant = 'ghost',
+  className,
   disabled = false,
   onClick,
   children
 }: {
   label: string
   tooltip: string
-  variant?: 'ghost' | 'destructive'
+  className?: string
   disabled?: boolean
   onClick: () => void
   children: ReactNode
@@ -25,8 +25,9 @@ function SheetIconAction({
         render={
           <Button
             type="button"
-            variant={variant}
+            variant="ghost"
             size="icon-sm"
+            className={className}
             disabled={disabled}
             aria-label={label}
             onClick={onClick}
@@ -65,7 +66,7 @@ export default function SheetRowActions({
   const previewUrl = `/api/admin/courses/${sheet.coursePackId}/sheets/${sheet.id}/file`
 
   return (
-    <div className="flex items-center gap-0.5 shrink-0">
+    <div className="flex flex-wrap items-center justify-end gap-0.5 shrink-0">
       <SheetIconAction
         label={t('courses.sheets.moveUpAria', { title: sheet.title })}
         tooltip={t('courses.sheets.moveUp')}
@@ -117,7 +118,7 @@ export default function SheetRowActions({
       <SheetIconAction
         label={t('courses.sheets.deleteAria', { title: sheet.title })}
         tooltip={t('courses.sheets.deleteSheet')}
-        variant="destructive"
+        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
         disabled={isBusy}
         onClick={onRequestDelete}
       >

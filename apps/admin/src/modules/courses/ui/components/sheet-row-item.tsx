@@ -20,7 +20,7 @@ interface SheetRowItemProps {
   onDragEnd: () => void
   onMoveUp: () => void
   onMoveDown: () => void
-  onRename: (nextTitle: string) => Promise<void>
+  onRename: (nextTitle: string) => Promise<boolean>
   onReplacePdf: (file: File) => Promise<void>
   onRequestDelete: () => void
 }
@@ -59,7 +59,7 @@ function SheetRenameEditor({
             onCancel()
           }
         }}
-        className="h-7 text-xs"
+        className="h-11 sm:h-7 text-base sm:text-xs"
       />
       <Button
         type="button"
@@ -113,8 +113,10 @@ export default function SheetRowItem({
       setEditing(false)
       return
     }
-    await onRename(trimmed)
-    setEditing(false)
+    const succeeded = await onRename(trimmed)
+    if (succeeded) {
+      setEditing(false)
+    }
   }
 
   function handleReplaceChange(event: ChangeEvent<HTMLInputElement>) {
@@ -133,7 +135,7 @@ export default function SheetRowItem({
       onDrop={onDrop}
       onDragEnd={onDragEnd}
       className={cn(
-        'px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-muted/30 transition-colors',
+        'px-3 py-2.5 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between hover:bg-muted/30 transition-colors',
         isDragTarget && 'bg-muted/60'
       )}
     >
@@ -145,9 +147,9 @@ export default function SheetRowItem({
         className="hidden"
       />
 
-      <div className="flex items-center gap-2 min-w-0 flex-1">
+      <div className="flex items-center gap-2 min-w-0 sm:flex-1">
         <GripVertical
-          className="size-4 text-muted-foreground shrink-0 cursor-grab"
+          className="hidden sm:block size-4 text-muted-foreground shrink-0 cursor-grab"
           aria-hidden="true"
         />
 
@@ -165,7 +167,9 @@ export default function SheetRowItem({
           />
         ) : (
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-medium text-foreground truncate">{sheet.title}</span>
+            <span className="text-sm sm:text-xs font-medium text-foreground truncate">
+              {sheet.title}
+            </span>
             <span className="text-xs text-muted-foreground tabular-nums">
               {formatFileSize(sheet.fileSizeBytes)}
             </span>

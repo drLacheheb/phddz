@@ -3,6 +3,8 @@ export const coursesEn = {
   newPack: 'New Course Pack',
   packCount_one: '1 pack',
   packCount_other: '{{count}} packs',
+  packCountFiltered_one: '{{shown}} of {{count}} pack',
+  packCountFiltered_other: '{{shown}} of {{count}} packs',
   filterAria: 'Filter course packs',
   filterPlaceholder: 'Search by material, university, or semester...',
   filterUniversity: 'University',
@@ -39,7 +41,7 @@ export const coursesEn = {
   },
   loading: 'Loading course packs...',
   loadErrorTitle: 'Unable to load course packs',
-  loadErrorDescription: 'Refresh the page to retry fetching course packs.',
+  loadErrorDescription: 'Could not reach the server to fetch course packs.',
   emptyFilteredTitle: 'No matching course packs',
   emptyFilteredDescription: 'Try clearing or adjusting your active filters.',
   emptyTitle: 'No course packs yet',
@@ -67,6 +69,7 @@ export const coursesEn = {
     semester: 'Semester',
     academicYear: 'Academic Year',
     academicYearPlaceholder: '2024/2025',
+    academicYearHint: 'Format: YYYY/YYYY (e.g. 2024/2025)',
     lang: 'Lang',
     track: 'Track (Optional)',
     trackNone: 'None',
@@ -87,7 +90,7 @@ export const coursesEn = {
     S10: 'S10 (M2 / 5th yr)'
   },
   sheets: {
-    drawerTitle: 'Manage Sheets: {{material}} ({{university}} · {{semester}})',
+    drawerTitle: 'Manage Sheets: {{material}}',
     categoriesAria: 'Sheet categories',
     tabs: {
       cours: 'Cours',

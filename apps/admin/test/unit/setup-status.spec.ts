@@ -35,6 +35,6 @@ describe('Admin setup form validation', () => {
   ])('rejects $label', ({ overrides }) => {
     const result = validateSetupForm(createSetupValues(overrides))
 
-    expect('error' in result).toBe(true)
+    expect('errorKey' in result).toBe(true)
   })
 })

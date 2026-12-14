@@ -13,7 +13,7 @@ import {
   cn,
   Field,
   FieldDescription,
-  FieldLabel
+  FieldTitle
 } from 'ui'
 
 import { formatFileSize } from '../../hooks/use-exams'
@@ -58,7 +58,7 @@ export default function ExamPdfDropZone({
 
   return (
     <Field>
-      <FieldLabel>{t('exams.form.examPdf')}</FieldLabel>
+      <FieldTitle id="exam-pdf-label">{t('exams.form.examPdf')}</FieldTitle>
 
       <div
         onDragOver={(event) => {
@@ -86,6 +86,7 @@ export default function ExamPdfDropZone({
           type="button"
           variant="ghost"
           size="sm"
+          aria-describedby="exam-pdf-hint"
           onClick={() => {
             inputRef.current?.click()
           }}
@@ -101,7 +102,9 @@ export default function ExamPdfDropZone({
               <FileText aria-hidden="true" />
             </AttachmentMedia>
             <AttachmentContent>
-              <AttachmentTitle dir="ltr">{selectedFile.name}</AttachmentTitle>
+              <AttachmentTitle>
+                <span dir="ltr">{selectedFile.name}</span>
+              </AttachmentTitle>
               <AttachmentDescription className="tabular-nums">
                 {formatFileSize(selectedFile.size)}
               </AttachmentDescription>
@@ -120,12 +123,14 @@ export default function ExamPdfDropZone({
         )}
 
         {!selectedFile && mode === 'edit' && existingFilename && (
-          <Attachment className="w-full" size="sm" state="idle">
+          <Attachment className="w-full" size="sm">
             <AttachmentMedia>
               <FileText aria-hidden="true" />
             </AttachmentMedia>
             <AttachmentContent>
-              <AttachmentTitle dir="ltr">{existingFilename}</AttachmentTitle>
+              <AttachmentTitle>
+                <span dir="ltr">{existingFilename}</span>
+              </AttachmentTitle>
               {existingFileSizeBytes !== undefined && (
                 <AttachmentDescription className="tabular-nums">
                   {t('exams.form.currentFile', { size: formatFileSize(existingFileSizeBytes) })}
@@ -135,6 +140,8 @@ export default function ExamPdfDropZone({
           </Attachment>
         )}
       </div>
+
+      <FieldDescription id="exam-pdf-hint">{t('exams.form.pdfHint')}</FieldDescription>
 
       {derivedFilenamePreview && (
         <FieldDescription className="truncate">

@@ -18,7 +18,7 @@ import {
 interface CategoryRowProps {
   item: CategoryItemDto
   isSaving: boolean
-  onRename: (id: string, nextName: string) => Promise<void>
+  onRename: (id: string, nextName: string) => Promise<boolean>
   onRequestDelete: (item: CategoryItemDto) => void
 }
 
@@ -49,8 +49,10 @@ export default function CategoryRow({
       setEditing(false)
       return
     }
-    await onRename(item.id, trimmed)
-    setEditing(false)
+    const succeeded = await onRename(item.id, trimmed)
+    if (succeeded) {
+      setEditing(false)
+    }
   }
 
   const isLinked = item.linkedPapersCount > 0
@@ -59,11 +61,16 @@ export default function CategoryRow({
   if (editing) {
     return (
       <Item variant="muted" size="sm" className="rounded-none">
-        <form onSubmit={handleSubmit} className="flex flex-1 items-center gap-2">
+        <form onSubmit={handleSubmit} className="flex flex-1 min-w-0 items-center gap-2">
           <Input
             value={draftName}
             onChange={(event) => {
               setDraftName(event.target.value)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                handleCancel()
+              }
             }}
             aria-label={t('categories.renameAria', { name: item.name })}
             autoFocus
@@ -105,13 +112,18 @@ export default function CategoryRow({
         <Tooltip>
           <TooltipTrigger
             render={
-              <span className="inline-flex">
+              <span className="inline-flex" tabIndex={isLinked ? 0 : undefined}>
                 <Button
                   type="button"
-                  variant="destructive"
+                  variant="ghost"
                   size="icon-sm"
                   disabled={isLinked}
-                  aria-label={t('categories.deleteAria', { name: item.name })}
+                  className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                  aria-label={
+                    isLinked
+                      ? `${t('categories.deleteAria', { name: item.name })}: ${t('categories.cannotDeleteLinked')}`
+                      : t('categories.deleteAria', { name: item.name })
+                  }
                   onClick={() => {
                     onRequestDelete(item)
                   }}

@@ -1,14 +1,16 @@
 import type { CoursePackDto } from 'contracts'
-import { AlertCircle, BookOpen, Pencil, Trash2 } from 'lucide-react'
+import { AlertCircle, BookOpen, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
   Badge,
   Button,
   cn,
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -33,6 +35,9 @@ interface CoursePacksTableProps {
   isLoading: boolean
   isError: boolean
   hasActiveFilters: boolean
+  onRetry: () => void
+  onResetFilters: () => void
+  onCreatePack: () => void
   onManageSheets: (pack: CoursePackDto) => void
   onEdit: (pack: CoursePackDto) => void
   onRequestDelete: (pack: CoursePackDto) => void
@@ -89,8 +94,9 @@ function CoursePackRowActions({
           render={
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
               size="icon"
+              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               aria-label={t('courses.actions.deleteAria', { label })}
               onClick={() => {
                 onRequestDelete(pack)
@@ -136,8 +142,8 @@ function CoursePackTableRow({
         </Badge>
       </TableCell>
       <TableCell className="py-3 px-3">{pack.universityName}</TableCell>
-      <TableCell className="py-3 px-3 text-muted-foreground tabular-nums" dir="ltr">
-        {pack.academicYear}
+      <TableCell className="py-3 px-3 text-muted-foreground tabular-nums">
+        <span dir="ltr">{pack.academicYear}</span>
       </TableCell>
       <TableCell className="py-3 px-3">
         {pack.track ? (
@@ -210,6 +216,9 @@ export default function CoursePacksTable({
   isLoading,
   isError,
   hasActiveFilters,
+  onRetry,
+  onResetFilters,
+  onCreatePack,
   onManageSheets,
   onEdit,
   onRequestDelete
@@ -222,6 +231,12 @@ export default function CoursePacksTable({
         <AlertCircle aria-hidden="true" />
         <AlertTitle>{t('courses.loadErrorTitle')}</AlertTitle>
         <AlertDescription>{t('courses.loadErrorDescription')}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <RotateCcw aria-hidden="true" />
+            <span>{t('errors.tryAgain')}</span>
+          </Button>
+        </AlertAction>
       </Alert>
     )
   }
@@ -242,6 +257,19 @@ export default function CoursePacksTable({
               : t('courses.emptyDescription')}
           </EmptyDescription>
         </EmptyHeader>
+        <EmptyContent>
+          {hasActiveFilters ? (
+            <Button type="button" variant="outline" onClick={onResetFilters}>
+              <RotateCcw aria-hidden="true" />
+              <span>{t('common.reset')}</span>
+            </Button>
+          ) : (
+            <Button type="button" onClick={onCreatePack}>
+              <Plus aria-hidden="true" />
+              <span>{t('courses.newPack')}</span>
+            </Button>
+          )}
+        </EmptyContent>
       </Empty>
     )
   }

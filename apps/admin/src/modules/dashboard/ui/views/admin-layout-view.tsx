@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { useLocale } from 'i18n'
 import { BookOpen, FileText, FolderTree, LogOut } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { type CSSProperties, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -20,7 +20,8 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarSeparator,
-  SidebarTrigger
+  SidebarTrigger,
+  useSidebar
 } from 'ui'
 
 import { authClient } from '@/lib/auth-client'
@@ -40,6 +41,37 @@ const SIDEBAR_STYLE = {
   '--sidebar-width': 'var(--spacing-sidebar-rail)'
 } as CSSProperties
 
+function AdminSidebarNav({ pathname }: { pathname: string }) {
+  const { t } = useTranslation()
+  const { setOpenMobile } = useSidebar()
+
+  return (
+    <nav aria-label={t('nav.primaryAria')}>
+      <SidebarMenu>
+        {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => (
+          <SidebarMenuItem key={to}>
+            <SidebarMenuButton
+              isActive={pathname === to}
+              render={
+                <Link
+                  to={to}
+                  activeOptions={{ includeSearch: false }}
+                  onClick={() => {
+                    setOpenMobile(false)
+                  }}
+                />
+              }
+            >
+              <Icon aria-hidden="true" />
+              <span>{t(labelKey)}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </nav>
+  )
+}
+
 export default function AdminLayoutView() {
   const { t } = useTranslation()
   const { direction, isRtl } = useLocale()
@@ -47,6 +79,13 @@ export default function AdminLayoutView() {
   const navigate = useNavigate()
   const location = useLocation()
   const { session } = routeApi.useRouteContext()
+
+  useEffect(() => {
+    const matched = NAV_ITEMS.find((item) => item.to === location.pathname)
+    document.title = matched
+      ? `${t(matched.labelKey)} · ${t('common.brandAdmin')}`
+      : t('common.brandAdmin')
+  }, [location.pathname, t])
 
   async function handleSignOut() {
     await authClient.signOut()
@@ -70,19 +109,7 @@ export default function AdminLayoutView() {
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupContent>
-              <SidebarMenu>
-                {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton
-                      isActive={location.pathname === to}
-                      render={<Link to={to} />}
-                    >
-                      <Icon aria-hidden="true" />
-                      <span>{t(labelKey)}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
+              <AdminSidebarNav pathname={location.pathname} />
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
@@ -90,9 +117,9 @@ export default function AdminLayoutView() {
         <SidebarSeparator />
 
         <SidebarFooter className="p-3 gap-1">
-          <span className="px-2 text-xs text-muted-foreground truncate" dir="ltr">
-            {session.user.email}
-          </span>
+          <div className="px-2 text-start text-xs text-muted-foreground truncate">
+            <span dir="ltr">{session.user.email}</span>
+          </div>
           <div className="flex items-center justify-between gap-2">
             <Button
               type="button"
@@ -112,7 +139,7 @@ export default function AdminLayoutView() {
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <div className="flex items-center gap-2 border-b px-4 py-2 md:hidden">
           <SidebarTrigger />
           <Separator orientation="vertical" className="h-4" />

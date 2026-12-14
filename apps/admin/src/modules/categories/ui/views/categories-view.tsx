@@ -14,8 +14,10 @@ import {
   Button,
   Field,
   FieldError,
+  FieldLabel,
   Input,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
   toast
@@ -77,6 +79,7 @@ function DeleteCategoryDialog({
 
 function CategoryQuickAddForm({
   value,
+  label,
   placeholder,
   error,
   isPending,
@@ -84,6 +87,7 @@ function CategoryQuickAddForm({
   onSubmit
 }: {
   value: string
+  label: string
   placeholder: string
   error: string | null
   isPending: boolean
@@ -95,9 +99,15 @@ function CategoryQuickAddForm({
   return (
     <form onSubmit={onSubmit}>
       <Field>
+        <FieldLabel htmlFor="category-quick-add" className="sr-only">
+          {label}
+        </FieldLabel>
         <div className="flex items-center gap-2">
           <Input
+            id="category-quick-add"
             value={value}
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? 'category-quick-add-error' : undefined}
             onChange={(event) => {
               onChange(event.target.value)
             }}
@@ -108,9 +118,33 @@ function CategoryQuickAddForm({
             <span>{t('common.add')}</span>
           </Button>
         </div>
-        {error && <FieldError>{error}</FieldError>}
+        {error && <FieldError id="category-quick-add-error">{error}</FieldError>}
       </Field>
     </form>
+  )
+}
+
+function CategoryTabsBar({
+  catalog
+}: {
+  catalog: Record<CategoryKind, CategoryItemDto[]> | undefined
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <TabsList
+      aria-label={t('categories.tabsAria')}
+      className="w-full max-w-full overflow-x-auto sm:w-fit"
+    >
+      {CATEGORY_KINDS.map((kind) => (
+        <TabsTrigger key={kind} value={kind} className="px-3">
+          <span>{t(`categories.kinds.${kind}.label`)}</span>
+          <span className="text-muted-foreground tabular-nums">
+            ({catalog ? catalog[kind].length : 0})
+          </span>
+        </TabsTrigger>
+      ))}
+    </TabsList>
   )
 }
 
@@ -121,7 +155,7 @@ export default function CategoriesView() {
   const [formError, setFormError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<CategoryItemDto | null>(null)
 
-  const { data: catalog, isLoading, isError } = useCategoryCatalog()
+  const { data: catalog, isLoading, isError, refetch } = useCategoryCatalog()
   const createMutation = useCreateCategoryItem()
   const renameMutation = useRenameCategoryItem()
   const deleteMutation = useDeleteCategoryItem()
@@ -145,15 +179,17 @@ export default function CategoriesView() {
     }
   }
 
-  async function handleRename(id: string, nextName: string) {
+  async function handleRename(id: string, nextName: string): Promise<boolean> {
     try {
       const updated = await renameMutation.mutateAsync({ kind: activeKind, id, name: nextName })
       toast.add({ type: 'success', title: t('categories.renamedToast', { name: updated.name }) })
+      return true
     } catch (error: unknown) {
       toast.add({
         type: 'error',
         title: error instanceof Error ? error.message : t('categories.unableToRename')
       })
+      return false
     }
   }
 
@@ -180,7 +216,7 @@ export default function CategoriesView() {
     <div className="px-6 md:px-8 py-6 max-w-admin w-full flex flex-col gap-5">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{t('categories.title')}</h1>
-        <p className="text-xs text-muted-foreground">{t('categories.subtitle')}</p>
+        <p className="text-sm sm:text-xs text-muted-foreground">{t('categories.subtitle')}</p>
       </header>
 
       <Tabs
@@ -190,41 +226,41 @@ export default function CategoriesView() {
           setFormError(null)
           setNewName('')
         }}
+        className="gap-5"
       >
-        <TabsList>
-          {CATEGORY_KINDS.map((kind) => (
-            <TabsTrigger key={kind} value={kind} className="px-3">
-              <span>{t(`categories.kinds.${kind}.label`)}</span>
-              <span className="text-muted-foreground tabular-nums">
-                ({catalog ? catalog[kind].length : 0})
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <CategoryTabsBar catalog={catalog} />
+
+        <TabsContent value={activeKind} className="flex flex-col gap-5">
+          <CategoryQuickAddForm
+            value={newName}
+            label={t('categories.addLabel', {
+              singular: t(`categories.kinds.${activeKind}.singular`)
+            })}
+            placeholder={t(`categories.kinds.${activeKind}.placeholder`)}
+            error={formError}
+            isPending={createMutation.isPending}
+            onChange={(nextValue) => {
+              setNewName(nextValue)
+              setFormError(null)
+            }}
+            onSubmit={handleAdd}
+          />
+
+          <CategoryListCard
+            items={activeItems}
+            isLoading={isLoading}
+            isError={isError}
+            isSaving={renameMutation.isPending}
+            emptyTitle={t(`categories.kinds.${activeKind}.emptyTitle`)}
+            emptyDescription={t(`categories.kinds.${activeKind}.emptyDescription`)}
+            onRetry={() => {
+              void refetch()
+            }}
+            onRename={handleRename}
+            onRequestDelete={setPendingDelete}
+          />
+        </TabsContent>
       </Tabs>
-
-      <CategoryQuickAddForm
-        value={newName}
-        placeholder={t(`categories.kinds.${activeKind}.placeholder`)}
-        error={formError}
-        isPending={createMutation.isPending}
-        onChange={(nextValue) => {
-          setNewName(nextValue)
-          setFormError(null)
-        }}
-        onSubmit={handleAdd}
-      />
-
-      <CategoryListCard
-        items={activeItems}
-        isLoading={isLoading}
-        isError={isError}
-        isSaving={renameMutation.isPending}
-        emptyTitle={t(`categories.kinds.${activeKind}.emptyTitle`)}
-        emptyDescription={t(`categories.kinds.${activeKind}.emptyDescription`)}
-        onRename={handleRename}
-        onRequestDelete={setPendingDelete}
-      />
 
       <DeleteCategoryDialog
         item={pendingDelete}

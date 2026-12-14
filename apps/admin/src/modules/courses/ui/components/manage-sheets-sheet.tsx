@@ -17,6 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
   toast
@@ -98,7 +99,7 @@ function useSheetDrawerMutations({
     }
   }
 
-  async function rename(sheetId: string, nextTitle: string) {
+  async function rename(sheetId: string, nextTitle: string): Promise<boolean> {
     try {
       const updated = await updateMutation.mutateAsync({
         coursePackId: packId,
@@ -109,11 +110,13 @@ function useSheetDrawerMutations({
         type: 'success',
         title: t('courses.sheets.renamedToast', { title: updated.title })
       })
+      return true
     } catch (error: unknown) {
       toast.add({
         type: 'error',
         title: error instanceof Error ? error.message : t('courses.sheets.renameError')
       })
+      return false
     }
   }
 
@@ -169,7 +172,7 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
   const { t } = useTranslation()
   const [activeCategory, setActiveCategory] = useState<CourseSheetCategory>('td')
   const [pendingDelete, setPendingDelete] = useState<CourseSheetDto | null>(null)
-  const { data: detail, isLoading, isError } = useCoursePackDetail(pack.id)
+  const { data: detail, isLoading, isError, refetch } = useCoursePackDetail(pack.id)
 
   const counts = getCategoryCounts(pack, detail)
   const categoryLabel = t(`courses.sheets.tabs.${activeCategory}`)
@@ -198,6 +201,7 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
           onValueChange={(value) => {
             setActiveCategory(value as CourseSheetCategory)
           }}
+          className="gap-4"
         >
           <TabsList
             aria-label={t('courses.sheets.categoriesAria')}
@@ -209,25 +213,30 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
               </TabsTrigger>
             ))}
           </TabsList>
+
+          <TabsContent value={activeCategory} className="flex flex-col gap-4">
+            <SheetUploadDropzone
+              categoryLabel={categoryLabel}
+              isUploading={actions.isUploading}
+              onUploadFiles={actions.uploadFiles}
+            />
+
+            <SheetCategoryList
+              sheets={visibleSheets}
+              categoryLabel={categoryLabel}
+              isLoading={isLoading}
+              isError={isError}
+              isBusy={actions.isBusy}
+              onRetry={() => {
+                void refetch()
+              }}
+              onReorder={actions.reorder}
+              onRename={actions.rename}
+              onReplacePdf={actions.replacePdf}
+              onRequestDelete={setPendingDelete}
+            />
+          </TabsContent>
         </Tabs>
-
-        <SheetUploadDropzone
-          categoryLabel={categoryLabel}
-          isUploading={actions.isUploading}
-          onUploadFiles={actions.uploadFiles}
-        />
-
-        <SheetCategoryList
-          sheets={visibleSheets}
-          categoryLabel={categoryLabel}
-          isLoading={isLoading}
-          isError={isError}
-          isBusy={actions.isBusy}
-          onReorder={actions.reorder}
-          onRename={actions.rename}
-          onReplacePdf={actions.replacePdf}
-          onRequestDelete={setPendingDelete}
-        />
       </div>
 
       <SheetFooter className="border-t px-6 py-4 flex-row justify-end">
@@ -261,19 +270,19 @@ export default function ManageSheetsSheet({ pack, onClose }: ManageSheetsSheetPr
         }
       }}
     >
-      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-sheet-wide p-0">
+      <SheetContent
+        side={isRtl ? 'left' : 'right'}
+        closeLabel={t('common.close')}
+        className="w-full sm:max-w-sheet-wide p-0"
+      >
         {pack && (
           <>
-            <SheetHeader className="px-6 py-4 border-b">
+            <SheetHeader className="px-6 pe-16 sm:pe-12 py-4 border-b">
               <SheetTitle>
-                {t('courses.sheets.drawerTitle', {
-                  material: pack.materialName,
-                  university: pack.universityName,
-                  semester: pack.semester
-                })}
+                {t('courses.sheets.drawerTitle', { material: pack.materialName })}
               </SheetTitle>
-              <SheetDescription className="tabular-nums" dir="ltr">
-                {formatCoursePackSubtitle(pack)}
+              <SheetDescription className="tabular-nums">
+                <span dir="ltr">{formatCoursePackSubtitle(pack)}</span>
               </SheetDescription>
             </SheetHeader>
 

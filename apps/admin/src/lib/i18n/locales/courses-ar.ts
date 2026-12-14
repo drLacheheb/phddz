@@ -7,6 +7,12 @@ export const coursesAr = {
   packCount_few: '{{count}} حزم',
   packCount_many: '{{count}} حزمة',
   packCount_other: '{{count}} حزمة',
+  packCountFiltered_zero: '{{shown}} من 0 حزم',
+  packCountFiltered_one: '{{shown}} من حزمة واحدة',
+  packCountFiltered_two: '{{shown}} من حزمتين',
+  packCountFiltered_few: '{{shown}} من {{count}} حزم',
+  packCountFiltered_many: '{{shown}} من {{count}} حزمة',
+  packCountFiltered_other: '{{shown}} من {{count}} حزمة',
   filterAria: 'تصفية حزم الدروس',
   filterPlaceholder: 'ابحث بالمقياس أو الجامعة أو السداسي...',
   filterUniversity: 'الجامعة',
@@ -55,7 +61,7 @@ export const coursesAr = {
   },
   loading: 'جارٍ تحميل حزم الدروس...',
   loadErrorTitle: 'تعذر تحميل حزم الدروس',
-  loadErrorDescription: 'أعد تحديث الصفحة لإعادة محاولة تحميل حزم الدروس.',
+  loadErrorDescription: 'تعذر الاتصال بالخادم لجلب حزم الدروس.',
   emptyFilteredTitle: 'لا توجد حزم مطابقة',
   emptyFilteredDescription: 'جرّب مسح عوامل التصفية النشطة أو تعديلها.',
   emptyTitle: 'لا توجد حزم دروس بعد',
@@ -82,6 +88,7 @@ export const coursesAr = {
     semester: 'السداسي',
     academicYear: 'السنة الجامعية',
     academicYearPlaceholder: '2024/2025',
+    academicYearHint: 'الصيغة: YYYY/YYYY (مثل 2024/2025)',
     lang: 'اللغة',
     track: 'المسار (اختياري)',
     trackNone: 'بدون',
@@ -102,7 +109,7 @@ export const coursesAr = {
     S10: 'S10 (ماستر 2 / السنة 5)'
   },
   sheets: {
-    drawerTitle: 'إدارة الملفات: {{material}} ({{university}} · {{semester}})',
+    drawerTitle: 'إدارة الملفات: {{material}}',
     categoriesAria: 'أقسام الملفات',
     tabs: {
       cours: 'الدروس',

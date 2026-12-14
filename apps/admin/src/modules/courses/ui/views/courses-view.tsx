@@ -76,8 +76,8 @@ function CoursesPageHeader({
   const { t } = useTranslation()
 
   return (
-    <header className="flex items-center justify-between gap-4">
-      <div className="flex items-baseline gap-3">
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-baseline gap-3 min-w-0">
         <h1 className="text-xl font-semibold tracking-tight">{t('courses.title')}</h1>
         <span className="text-xs text-muted-foreground tabular-nums">{packsLabel}</span>
       </div>
@@ -99,7 +99,7 @@ export default function CoursesView() {
   const [selectedPack, setSelectedPack] = useState<CoursePackDto | null>(null)
   const [pendingDelete, setPendingDelete] = useState<CoursePackDto | null>(null)
 
-  const { data: packs = [], isLoading, isError } = useCoursePacks(apiFilters)
+  const { data: packs = [], isLoading, isError, refetch } = useCoursePacks(apiFilters)
   const { data: allPacks = [] } = useCoursePacks({})
   const { data: catalog } = useCategoryCatalog()
   const deleteMutation = useDeleteCoursePack()
@@ -140,10 +140,15 @@ export default function CoursesView() {
     }
   }
 
+  const packsLabel =
+    hasActiveFilters && allPacks.length > 0
+      ? t('courses.packCountFiltered', { shown: packs.length, count: allPacks.length })
+      : t('courses.packCount', { count: packs.length })
+
   return (
     <div className="px-6 md:px-8 py-6 flex flex-col gap-4">
       <CoursesPageHeader
-        packsLabel={t('courses.packCount', { count: packs.length })}
+        packsLabel={packsLabel}
         onCreatePack={() => {
           setEditingPack(null)
           setPackSheetOpen(true)
@@ -164,6 +169,14 @@ export default function CoursesView() {
         isLoading={isLoading}
         isError={isError}
         hasActiveFilters={hasActiveFilters}
+        onRetry={() => {
+          void refetch()
+        }}
+        onResetFilters={resetFilters}
+        onCreatePack={() => {
+          setEditingPack(null)
+          setPackSheetOpen(true)
+        }}
         onManageSheets={(pack) => {
           setSelectedPack(pack)
         }}

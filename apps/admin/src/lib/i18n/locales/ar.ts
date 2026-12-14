@@ -18,6 +18,7 @@ export const ar = {
   },
   languages: sharedLanguagesAr,
   nav: {
+    primaryAria: 'التنقل الرئيسي',
     phdExams: 'امتحانات الدكتوراه',
     courses: 'الدروس',
     categories: 'التصنيفات'
@@ -42,7 +43,13 @@ export const ar = {
     creatingAccount: 'جارٍ إنشاء الحساب...',
     setupCreatedSignIn: 'تم إنشاء حساب المشرف. سجّل الدخول للمتابعة.',
     setupCreated: 'تم إنشاء حساب المشرف',
-    setupFailed: 'تعذر إكمال الإعداد الأولي.'
+    setupFailed: 'تعذر إكمال الإعداد الأولي.',
+    validation: {
+      nameRequired: 'أدخل اسم العرض.',
+      invalidEmail: 'أدخل بريدًا إلكترونيًا صالحًا.',
+      passwordLength: 'يجب أن تتراوح كلمة المرور بين {{min}} و{{max}} حرفًا.',
+      passwordMismatch: 'كلمتا المرور غير متطابقتين.'
+    }
   },
   errors: {
     notFoundTitle: 'الصفحة غير موجودة',
@@ -58,7 +65,9 @@ export const ar = {
     subtitle: 'الجامعات الجزائرية، مقاييس الإعلام الآلي، وتخصصات الدكتوراه.',
     loading: 'جارٍ تحميل التصنيفات...',
     loadErrorTitle: 'تعذر تحميل التصنيفات',
-    loadErrorDescription: 'أعد تحديث الصفحة لإعادة محاولة تحميل التصنيفات.',
+    loadErrorDescription: 'تعذر الاتصال بالخادم لتحميل التصنيفات.',
+    tabsAria: 'أنواع التصنيفات',
+    addLabel: 'إضافة {{singular}}',
     enterNameFirst: 'أدخل اسمًا أولًا.',
     unableToAdd: 'تعذر إضافة العنصر.',
     unableToRename: 'تعذر إعادة تسمية العنصر.',
@@ -112,6 +121,12 @@ export const ar = {
     paperCount_few: '{{count}} ورقات',
     paperCount_many: '{{count}} ورقة',
     paperCount_other: '{{count}} ورقة',
+    paperCountFiltered_zero: '{{shown}} من 0 ورقات',
+    paperCountFiltered_one: '{{shown}} من ورقة واحدة',
+    paperCountFiltered_two: '{{shown}} من ورقتين',
+    paperCountFiltered_few: '{{shown}} من {{count}} ورقات',
+    paperCountFiltered_many: '{{shown}} من {{count}} ورقة',
+    paperCountFiltered_other: '{{shown}} من {{count}} ورقة',
     filterAria: 'تصفية الامتحانات',
     filterPlaceholder: 'ابحث بالتخصص أو الجامعة أو المقياس...',
     filterUniversity: 'الجامعة',
@@ -147,7 +162,7 @@ export const ar = {
     },
     loading: 'جارٍ تحميل أوراق امتحانات الدكتوراه...',
     loadErrorTitle: 'تعذر تحميل أوراق الامتحانات',
-    loadErrorDescription: 'أعد تحديث الصفحة لإعادة المحاولة.',
+    loadErrorDescription: 'تعذر الاتصال بالخادم لجلب أوراق الامتحانات.',
     emptyFilteredTitle: 'لا توجد أوراق مطابقة',
     emptyFilteredDescription: 'جرّب مسح عوامل التصفية النشطة أو تعديلها.',
     emptyTitle: 'لا توجد امتحانات منشورة بعد',
@@ -168,6 +183,7 @@ export const ar = {
     },
     form: {
       examPdf: 'ملف PDF للامتحان',
+      pdfHint: 'ملف PDF بحد أقصى 25 ميغابايت',
       dropToUpload: 'أسقط ملف PDF هنا أو انقر للرفع',
       dropToReplace: 'أسقط ملف PDF بديلًا هنا أو انقر للاستعراض',
       removeAttachedPdf: 'إزالة ملف PDF المرفق',
@@ -176,6 +192,7 @@ export const ar = {
       university: 'الجامعة',
       universityPlaceholder: 'ابحث عن جامعة أو أضفها...',
       year: 'السنة',
+      yearHint: '{{min}}–{{max}}',
       coeff: 'المعامل',
       lang: 'اللغة',
       specialty: 'التخصص',
@@ -186,6 +203,13 @@ export const ar = {
       noMaterialsAdd: 'لا توجد مقاييس مطابقة. اكتب اسمًا لإضافته.',
       addCandidate: 'إضافة "{{name}}"',
       unableToAddMaterial: 'تعذر إضافة المقياس.'
+    },
+    validation: {
+      pdfRequired: 'أرفق ملف PDF قبل النشر.',
+      universityRequired: 'اختر جامعة قبل النشر.',
+      yearRange: 'أدخل سنة صالحة بين {{min}} و{{max}}.',
+      specialtyRequired: 'اختر تخصصًا قبل النشر.',
+      materialsRequired: 'اختر مقياسًا واحدًا على الأقل.'
     }
   },
   courses: coursesAr

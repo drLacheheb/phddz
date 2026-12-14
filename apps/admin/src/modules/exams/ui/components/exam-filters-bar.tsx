@@ -1,5 +1,5 @@
 import type { CategoryItemDto } from 'contracts'
-import { ChevronDown, RotateCcw, Search } from 'lucide-react'
+import { ChevronDown, RotateCcw, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -12,6 +12,7 @@ import {
   CommandList,
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
   Popover,
   PopoverContent,
@@ -144,7 +145,7 @@ function FilterDropdown({
       >
         <SelectValue>{activeLabel}</SelectValue>
       </SelectTrigger>
-      <SelectContent align="start">
+      <SelectContent align="start" className="tabular-nums">
         <SelectItem value="all">{allLabel}</SelectItem>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
@@ -200,6 +201,18 @@ export default function ExamFiltersBar({
           }}
           placeholder={t('exams.filterPlaceholder')}
         />
+        {filters.query.length > 0 && (
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              aria-label={t('common.clearSearch')}
+              onClick={() => {
+                onChange({ ...filters, query: '' })
+              }}
+            >
+              <X aria-hidden="true" />
+            </InputGroupButton>
+          </InputGroupAddon>
+        )}
       </InputGroup>
 
       <UniversityFilterCombobox

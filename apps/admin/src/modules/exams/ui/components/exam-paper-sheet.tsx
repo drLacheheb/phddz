@@ -1,6 +1,6 @@
 import type { CategoryCatalogDto, ExamPaperDto } from 'contracts'
 import { useLocale } from 'i18n'
-import { useState } from 'react'
+import { type SubmitEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, toast } from 'ui'
 
@@ -45,8 +45,12 @@ function ExamPaperFormBody({
   async function submitExam(addAnother: boolean) {
     setError(null)
     const validated = validateExamForm(form, mode)
-    if ('error' in validated) {
-      setError(validated.error)
+    if ('errorKey' in validated) {
+      setError(
+        'errorParams' in validated
+          ? t(validated.errorKey, validated.errorParams)
+          : t(validated.errorKey)
+      )
       return
     }
 
@@ -86,8 +90,13 @@ function ExamPaperFormBody({
     }
   }
 
+  function handleFormSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void submitExam(false)
+  }
+
   return (
-    <>
+    <form onSubmit={handleFormSubmit} noValidate className="flex flex-1 min-h-0 flex-col">
       <ExamPaperFormFields
         mode={mode}
         form={form}
@@ -97,7 +106,7 @@ function ExamPaperFormBody({
         onUpdate={handleUpdateForm}
       />
 
-      <SheetFooter className="border-t px-6 py-4 flex-row justify-end">
+      <SheetFooter className="border-t px-6 py-4 flex-row flex-wrap justify-end">
         {mode === 'create' ? (
           <Button
             type="button"
@@ -115,17 +124,11 @@ function ExamPaperFormBody({
           </Button>
         )}
 
-        <Button
-          type="button"
-          disabled={isSubmitting}
-          onClick={() => {
-            void submitExam(false)
-          }}
-        >
+        <Button type="submit" disabled={isSubmitting}>
           {mode === 'create' ? t('exams.publishExam') : t('exams.sheet.saveChanges')}
         </Button>
       </SheetFooter>
-    </>
+    </form>
   )
 }
 
@@ -148,8 +151,12 @@ export default function ExamPaperSheet({
         }
       }}
     >
-      <SheetContent side={isRtl ? 'left' : 'right'} className="w-full sm:max-w-sheet p-0">
-        <SheetHeader className="px-6 py-4 border-b">
+      <SheetContent
+        side={isRtl ? 'left' : 'right'}
+        closeLabel={t('common.close')}
+        className="w-full sm:max-w-sheet p-0"
+      >
+        <SheetHeader className="px-6 pe-16 sm:pe-12 py-4 border-b">
           <SheetTitle>
             {editingExam ? t('exams.sheet.editTitle') : t('exams.sheet.publishTitle')}
           </SheetTitle>

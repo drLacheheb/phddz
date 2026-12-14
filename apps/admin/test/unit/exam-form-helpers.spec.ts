@@ -43,7 +43,7 @@ describe('Admin exam form helpers', () => {
   it('requires a PDF attachment in create mode but allows omitting it in edit mode', () => {
     const withoutFile = createValidForm({ file: null })
 
-    expect('error' in validateExamForm(withoutFile, 'create')).toBe(true)
+    expect('errorKey' in validateExamForm(withoutFile, 'create')).toBe(true)
     expect('payload' in validateExamForm(withoutFile, 'edit')).toBe(true)
   })
 
@@ -52,7 +52,7 @@ describe('Admin exam form helpers', () => {
     (invalidYear) => {
       const result = validateExamForm(createValidForm({ year: invalidYear }), 'create')
 
-      expect('error' in result).toBe(true)
+      expect('errorKey' in result).toBe(true)
     }
   )
 

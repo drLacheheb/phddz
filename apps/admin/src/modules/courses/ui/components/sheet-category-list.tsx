@@ -1,9 +1,10 @@
 import type { CourseSheetDto } from 'contracts'
-import { AlertCircle, FileText } from 'lucide-react'
+import { AlertCircle, FileText, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +14,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertTitle,
+  Button,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -95,6 +98,7 @@ export function SheetCategoryList({
   isLoading,
   isError,
   isBusy,
+  onRetry,
   onReorder,
   onRename,
   onReplacePdf,
@@ -105,8 +109,9 @@ export function SheetCategoryList({
   isLoading: boolean
   isError: boolean
   isBusy: boolean
+  onRetry: () => void
   onReorder: (fromIndex: number, toIndex: number) => Promise<void>
-  onRename: (sheetId: string, nextTitle: string) => Promise<void>
+  onRename: (sheetId: string, nextTitle: string) => Promise<boolean>
   onReplacePdf: (sheet: CourseSheetDto, file: File) => Promise<void>
   onRequestDelete: (sheet: CourseSheetDto) => void
 }) {
@@ -122,7 +127,14 @@ export function SheetCategoryList({
     return (
       <Alert variant="destructive">
         <AlertCircle aria-hidden="true" />
+        <AlertTitle>{t('courses.loadErrorTitle')}</AlertTitle>
         <AlertDescription>{t('courses.sheets.loadError')}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <RotateCcw aria-hidden="true" />
+            <span>{t('errors.tryAgain')}</span>
+          </Button>
+        </AlertAction>
       </Alert>
     )
   }

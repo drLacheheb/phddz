@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { SETUP_PASSWORD_MIN_LENGTH } from 'contracts'
-import { type SubmitEvent, useState } from 'react'
+import { type SubmitEvent, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -9,7 +9,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
   Field,
   FieldDescription,
   FieldError,
@@ -21,6 +20,8 @@ import {
 } from 'ui'
 
 import { authClient } from '@/lib/auth-client'
+import LanguageSwitcherButton from '@/modules/dashboard/ui/components/language-switcher-button'
+import ThemeToggleButton from '@/modules/dashboard/ui/components/theme-toggle-button'
 
 import { adminSessionQueryKey } from '../../lib/admin-session'
 import {
@@ -134,6 +135,10 @@ export default function SetupView() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
+  useEffect(() => {
+    document.title = `${t('auth.setupTitle')} · ${t('common.brandAdmin')}`
+  }, [t])
+
   function updateField(patch: Partial<SetupFormValues>) {
     setValues((current) => ({ ...current, ...patch }))
     setError(null)
@@ -142,8 +147,12 @@ export default function SetupView() {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const validated = validateSetupForm(values)
-    if ('error' in validated) {
-      setError(validated.error)
+    if ('errorKey' in validated) {
+      setError(
+        'errorParams' in validated
+          ? t(validated.errorKey, validated.errorParams)
+          : t(validated.errorKey)
+      )
       return
     }
 
@@ -174,11 +183,18 @@ export default function SetupView() {
   }
 
   return (
-    <div className="min-h-svh bg-muted/40 flex items-center justify-center px-4 py-8">
+    <main className="relative min-h-svh bg-muted/40 flex items-center justify-center px-4 py-12">
+      <div className="absolute top-4 end-4 flex items-center gap-1">
+        <LanguageSwitcherButton side="bottom" />
+        <ThemeToggleButton />
+      </div>
+
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center gap-2">
           <Logo className="size-7" />
-          <CardTitle>{t('auth.setupTitle')}</CardTitle>
+          <h1 className="font-heading text-lg font-semibold tracking-tight">
+            {t('auth.setupTitle')}
+          </h1>
           <CardDescription>{t('auth.setupDescription')}</CardDescription>
         </CardHeader>
 
@@ -193,6 +209,6 @@ export default function SetupView() {
           </form>
         </CardContent>
       </Card>
-    </div>
+    </main>
   )
 }

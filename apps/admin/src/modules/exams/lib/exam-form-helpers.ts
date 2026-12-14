@@ -76,29 +76,41 @@ export function buildInitialExamForm(editingExam: ExamPaperDto | null): ExamForm
   }
 }
 
+export type ExamValidationResult =
+  | { errorKey: 'exams.validation.yearRange'; errorParams: { min: number; max: number } }
+  | {
+      errorKey:
+        | 'exams.validation.pdfRequired'
+        | 'exams.validation.universityRequired'
+        | 'exams.validation.specialtyRequired'
+        | 'exams.validation.materialsRequired'
+    }
+  | { payload: SaveExamPaperPayload }
+
 export function validateExamForm(
   form: ExamFormState,
   mode: 'create' | 'edit'
-): { error: string } | { payload: SaveExamPaperPayload } {
+): ExamValidationResult {
   if (mode === 'create' && !form.file) {
-    return { error: 'Attach a PDF file before publishing.' }
+    return { errorKey: 'exams.validation.pdfRequired' }
   }
   if (!form.universityId) {
-    return { error: 'Select a canonical university.' }
+    return { errorKey: 'exams.validation.universityRequired' }
   }
   const trimmedYear = form.year.trim()
   const parsedYear = Number(trimmedYear)
   const maxYear = getExamYearMax()
   if (trimmedYear.length === 0 || !isValidExamYear(parsedYear)) {
     return {
-      error: `Enter a valid year between ${String(EXAM_YEAR_MIN)} and ${String(maxYear)}.`
+      errorKey: 'exams.validation.yearRange',
+      errorParams: { min: EXAM_YEAR_MIN, max: maxYear }
     }
   }
   if (!form.specialtyId) {
-    return { error: 'Select a canonical specialty.' }
+    return { errorKey: 'exams.validation.specialtyRequired' }
   }
   if (form.materialIds.length === 0) {
-    return { error: 'Select at least one canonical material.' }
+    return { errorKey: 'exams.validation.materialsRequired' }
   }
 
   return {

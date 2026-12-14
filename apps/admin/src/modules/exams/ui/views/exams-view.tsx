@@ -71,7 +71,7 @@ export default function ExamsView() {
   const [editingExam, setEditingExam] = useState<ExamPaperDto | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ExamPaperDto | null>(null)
 
-  const { data: exams = [], isLoading, isError } = useExamPapers(apiFilters)
+  const { data: exams = [], isLoading, isError, refetch } = useExamPapers(apiFilters)
   const { data: allExams = [] } = useExamPapers({})
   const { data: catalog } = useCategoryCatalog()
   const deleteMutation = useDeleteExamPaper()
@@ -81,7 +81,10 @@ export default function ExamsView() {
     return uniqueYears.sort((left, right) => right - left)
   }, [allExams])
 
-  const papersLabel = t('exams.paperCount', { count: exams.length })
+  const papersLabel =
+    hasActiveFilters && allExams.length > 0
+      ? t('exams.paperCountFiltered', { shown: exams.length, count: allExams.length })
+      : t('exams.paperCount', { count: exams.length })
 
   async function handleConfirmDelete() {
     if (!pendingDelete) {
@@ -104,8 +107,8 @@ export default function ExamsView() {
 
   return (
     <div className="px-6 md:px-8 py-6 flex flex-col gap-4">
-      <header className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-baseline gap-3 min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">{t('exams.title')}</h1>
           <span className="text-xs text-muted-foreground tabular-nums">{papersLabel}</span>
         </div>
@@ -136,6 +139,14 @@ export default function ExamsView() {
         isLoading={isLoading}
         isError={isError}
         hasActiveFilters={hasActiveFilters}
+        onRetry={() => {
+          void refetch()
+        }}
+        onResetFilters={resetFilters}
+        onPublish={() => {
+          setEditingExam(null)
+          setSheetOpen(true)
+        }}
         onEdit={(exam) => {
           setEditingExam(exam)
           setSheetOpen(true)

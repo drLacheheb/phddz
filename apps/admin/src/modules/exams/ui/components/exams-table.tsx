@@ -1,8 +1,9 @@
 import type { ExamPaperDto } from 'contracts'
-import { AlertCircle, Eye, FileText, Pencil, Trash2 } from 'lucide-react'
+import { AlertCircle, Eye, FileText, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
   Badge,
@@ -10,6 +11,7 @@ import {
   buttonVariants,
   cn,
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -31,6 +33,9 @@ interface ExamsTableProps {
   isLoading: boolean
   isError: boolean
   hasActiveFilters: boolean
+  onRetry: () => void
+  onResetFilters: () => void
+  onPublish: () => void
   onEdit: (exam: ExamPaperDto) => void
   onRequestDelete: (exam: ExamPaperDto) => void
 }
@@ -90,8 +95,9 @@ function ExamRowActions({
           render={
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
               size="icon"
+              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               aria-label={t('exams.actions.deleteAria', { label })}
               onClick={() => {
                 onRequestDelete(exam)
@@ -196,6 +202,9 @@ export default function ExamsTable({
   isLoading,
   isError,
   hasActiveFilters,
+  onRetry,
+  onResetFilters,
+  onPublish,
   onEdit,
   onRequestDelete
 }: ExamsTableProps) {
@@ -207,6 +216,12 @@ export default function ExamsTable({
         <AlertCircle aria-hidden="true" />
         <AlertTitle>{t('exams.loadErrorTitle')}</AlertTitle>
         <AlertDescription>{t('exams.loadErrorDescription')}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <RotateCcw aria-hidden="true" />
+            <span>{t('errors.tryAgain')}</span>
+          </Button>
+        </AlertAction>
       </Alert>
     )
   }
@@ -225,6 +240,19 @@ export default function ExamsTable({
             {hasActiveFilters ? t('exams.emptyFilteredDescription') : t('exams.emptyDescription')}
           </EmptyDescription>
         </EmptyHeader>
+        <EmptyContent>
+          {hasActiveFilters ? (
+            <Button type="button" variant="outline" onClick={onResetFilters}>
+              <RotateCcw aria-hidden="true" />
+              <span>{t('common.reset')}</span>
+            </Button>
+          ) : (
+            <Button type="button" onClick={onPublish}>
+              <Plus aria-hidden="true" />
+              <span>{t('exams.publishExam')}</span>
+            </Button>
+          )}
+        </EmptyContent>
       </Empty>
     )
   }

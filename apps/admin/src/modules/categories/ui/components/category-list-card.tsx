@@ -1,11 +1,13 @@
 import type { CategoryItemDto } from 'contracts'
-import { AlertCircle, FolderTree } from 'lucide-react'
+import { AlertCircle, FolderTree, RotateCcw } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
+  Button,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -30,7 +32,8 @@ interface CategoryListCardProps {
   isSaving: boolean
   emptyTitle: string
   emptyDescription: string
-  onRename: (id: string, nextName: string) => Promise<void>
+  onRetry: () => void
+  onRename: (id: string, nextName: string) => Promise<boolean>
   onRequestDelete: (item: CategoryItemDto) => void
 }
 
@@ -66,6 +69,7 @@ export default function CategoryListCard({
   isSaving,
   emptyTitle,
   emptyDescription,
+  onRetry,
   onRename,
   onRequestDelete
 }: CategoryListCardProps) {
@@ -81,6 +85,12 @@ export default function CategoryListCard({
         <AlertCircle aria-hidden="true" />
         <AlertTitle>{t('categories.loadErrorTitle')}</AlertTitle>
         <AlertDescription>{t('categories.loadErrorDescription')}</AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <RotateCcw aria-hidden="true" />
+            <span>{t('errors.tryAgain')}</span>
+          </Button>
+        </AlertAction>
       </Alert>
     )
   }

@@ -18,6 +18,7 @@ export const en = {
   },
   languages: sharedLanguagesEn,
   nav: {
+    primaryAria: 'Primary navigation',
     phdExams: 'PhD Exams',
     courses: 'Courses',
     categories: 'Categories'
@@ -43,7 +44,13 @@ export const en = {
     creatingAccount: 'Creating account...',
     setupCreatedSignIn: 'Admin account created. Sign in to continue.',
     setupCreated: 'Admin account created',
-    setupFailed: 'Unable to complete initial setup.'
+    setupFailed: 'Unable to complete initial setup.',
+    validation: {
+      nameRequired: 'Enter a display name.',
+      invalidEmail: 'Enter a valid email address.',
+      passwordLength: 'Password must be between {{min}} and {{max}} characters.',
+      passwordMismatch: 'Passwords do not match.'
+    }
   },
   errors: {
     notFoundTitle: 'Page not found',
@@ -59,7 +66,9 @@ export const en = {
     subtitle: 'Algerian universities, CS materials, and PhD specialties.',
     loading: 'Loading categories...',
     loadErrorTitle: 'Unable to load categories',
-    loadErrorDescription: 'Refresh the page to retry loading categories.',
+    loadErrorDescription: 'Could not reach the server to load categories.',
+    tabsAria: 'Category types',
+    addLabel: 'Add {{singular}}',
     enterNameFirst: 'Enter a name first.',
     unableToAdd: 'Unable to add item.',
     unableToRename: 'Unable to rename item.',
@@ -105,6 +114,8 @@ export const en = {
     publishExam: 'Publish Exam',
     paperCount_one: '1 paper',
     paperCount_other: '{{count}} papers',
+    paperCountFiltered_one: '{{shown}} of {{count}} paper',
+    paperCountFiltered_other: '{{shown}} of {{count}} papers',
     filterAria: 'Filter exams',
     filterPlaceholder: 'Filter by specialty, university, or material...',
     filterUniversity: 'University',
@@ -140,7 +151,7 @@ export const en = {
     },
     loading: 'Loading PhD exam papers...',
     loadErrorTitle: 'Unable to load exam papers',
-    loadErrorDescription: 'Refresh the page to retry fetching the archive.',
+    loadErrorDescription: 'Could not reach the server to fetch exam papers.',
     emptyFilteredTitle: 'No matching exam papers',
     emptyFilteredDescription: 'Try clearing or adjusting your active filters.',
     emptyTitle: 'No published PhD exams yet',
@@ -161,6 +172,7 @@ export const en = {
     },
     form: {
       examPdf: 'Exam PDF',
+      pdfHint: 'PDF up to 25 MB',
       dropToUpload: 'Drop PDF here or click to upload',
       dropToReplace: 'Drop replacement PDF here or click to browse',
       removeAttachedPdf: 'Remove attached PDF',
@@ -169,6 +181,7 @@ export const en = {
       university: 'University',
       universityPlaceholder: 'Search or add university...',
       year: 'Year',
+      yearHint: '{{min}}–{{max}}',
       coeff: 'Coeff',
       lang: 'Lang',
       specialty: 'Specialty',
@@ -179,6 +192,13 @@ export const en = {
       noMaterialsAdd: 'No matching materials. Type a name to add one.',
       addCandidate: 'Add "{{name}}"',
       unableToAddMaterial: 'Unable to add material.'
+    },
+    validation: {
+      pdfRequired: 'Attach a PDF file before publishing.',
+      universityRequired: 'Select a university before publishing.',
+      yearRange: 'Enter a valid year between {{min}} and {{max}}.',
+      specialtyRequired: 'Select a specialty before publishing.',
+      materialsRequired: 'Select at least one material.'
     }
   },
   courses: coursesEn
