@@ -8,7 +8,8 @@ export const ar = {
     loadErrorTitle: 'تعذر تحميل أوراق الامتحانات',
     loadErrorDescription: 'تعذر الاتصال بخادم الأرشيف. يرجى المحاولة مرة أخرى.',
     retry: 'إعادة المحاولة',
-    footerTagline: 'أرشيف مفتوح لامتحانات الدكتوراه في الإعلام الآلي بالجزائر.'
+    footerTagline: 'أرشيف مفتوح للإعلام الآلي بالجزائر.',
+    footerDisclaimer: 'أرشيف طلابي مستقل، غير تابع لأي جامعة.'
   },
   languages: sharedLanguagesAr,
   nav: {

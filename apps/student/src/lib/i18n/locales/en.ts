@@ -8,7 +8,8 @@ export const en = {
     loadErrorTitle: 'Unable to load exam papers',
     loadErrorDescription: 'The archive server could not be reached. Please try again.',
     retry: 'Try again',
-    footerTagline: 'Open Algerian CS PhD Exam Archive.'
+    footerTagline: 'Open Algerian CS Archive.',
+    footerDisclaimer: 'Independent student archive. Not affiliated with any university.'
   },
   languages: sharedLanguagesEn,
   nav: {
