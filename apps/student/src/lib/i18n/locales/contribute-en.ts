@@ -3,6 +3,7 @@ export const contributeEn = {
   subtitle: 'Share exam files, paste a Drive link or request, or send both — no account needed.',
   formAria: 'Contribution submission form',
   modeLabel: 'What are you sharing?',
+  backToOptions: 'All options',
   modes: {
     files: {
       label: 'Files only',

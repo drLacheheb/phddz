@@ -1,4 +1,5 @@
 ---
+import { submissionModeSchema } from 'contracts'
 import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
 
 import Layout from '../../layouts/Layout.astro'
@@ -6,6 +7,8 @@ import { getSiteBaseUrl } from '../../lib/api'
 import ContributeView from '../../modules/contribute/views/contribute-view'
 
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const parsedMode = submissionModeSchema.safeParse(Astro.url.searchParams.get('mode'))
+const initialMode = parsedMode.success ? parsedMode.data : null
 const siteUrl = getSiteBaseUrl(Astro.url)
 const contributeUrl = `${siteUrl}/contribute`
 
@@ -34,7 +37,8 @@ const contributeSchema = {
   title="Contribute Exam Papers & Course Packs | PhDDZ"
   description="Anonymously submit Algerian CS PhD exam photos, PDFs, ZIP folders, Google Drive links, or archive requests to PhDDZ curators."
   canonicalPath="/contribute"
+  noIndex={initialMode !== null}
   jsonLd={contributeSchema}
 >
-  <ContributeView client:load initialLanguage={initialLanguage} />
+  <ContributeView client:load initialLanguage={initialLanguage} initialMode={initialMode} />
 </Layout>

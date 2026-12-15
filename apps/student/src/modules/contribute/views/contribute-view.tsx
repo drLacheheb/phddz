@@ -1,20 +1,23 @@
 import {
   type PublicSubmissionReceiptDto,
-  SUBMISSION_MAX_CONTRIBUTOR_NAME_LENGTH,
-  SUBMISSION_MAX_NOTE_LENGTH,
-  type SubmissionMode
+  type SubmissionMode,
+  submissionModeSchema
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
-import { AlertCircle } from 'lucide-react'
-import { type SubmitEvent, useEffect, useRef, useState } from 'react'
+import { type ReactNode, type SubmitEvent, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, AlertDescription, AlertTitle, Button, Input, Label, Separator, Textarea } from 'ui'
+import { Button, Separator } from 'ui'
 
 import StudentIsland from '@/components/student-island'
 import { submitContributionClient } from '@/lib/api'
 
 import ContributionDropzone from '../components/contribution-dropzone'
-import ContributionModeSelector from '../components/contribution-mode-selector'
+import {
+  ContributeErrorAlert,
+  ContributeNoteField,
+  ContributorNameField
+} from '../components/contribution-form-fields'
+import { ContributionModeSelector, ModeBackButton } from '../components/contribution-mode-selector'
 import ContributionSuccessCard from '../components/contribution-success-card'
 import {
   formatClientFileError,
@@ -25,6 +28,30 @@ import { buildContributionFormData, mergeClientFiles } from '../lib/contribute-v
 
 interface ContributeViewProps {
   initialLanguage?: LanguageCode
+  initialMode?: SubmissionMode | null
+}
+
+function readModeFromLocation(): SubmissionMode | null {
+  const fromHash = submissionModeSchema.safeParse(window.location.hash.slice(1))
+  if (fromHash.success) {
+    return fromHash.data
+  }
+  const fromQuery = submissionModeSchema.safeParse(
+    new URLSearchParams(window.location.search).get('mode')
+  )
+  return fromQuery.success ? fromQuery.data : null
+}
+
+function syncModeHistory(nextMode: SubmissionMode | null, replace = false): void {
+  const nextUrl = nextMode ? `/contribute#${nextMode}` : '/contribute'
+  if (`${window.location.pathname}${window.location.hash}` === nextUrl) {
+    return
+  }
+  if (replace) {
+    window.history.replaceState(null, '', nextUrl)
+  } else {
+    window.history.pushState(null, '', nextUrl)
+  }
 }
 
 function ContributeHeader() {
@@ -40,106 +67,9 @@ function ContributeHeader() {
   )
 }
 
-interface ContributeNoteFieldProps {
-  note: string
-  disabled: boolean
-  invalid: boolean
-  onChange: (value: string) => void
-}
-
-function ContributeNoteField({ note, disabled, invalid, onChange }: ContributeNoteFieldProps) {
+function useContributeForm(initialMode: SubmissionMode | null) {
   const { t } = useTranslation()
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <Label htmlFor="contribute-note" className="text-sm font-medium text-foreground">
-          {t('contribute.noteLabel')}
-        </Label>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {t('contribute.noteCounter', {
-            current: note.length,
-            max: SUBMISSION_MAX_NOTE_LENGTH
-          })}
-        </span>
-      </div>
-      <Textarea
-        id="contribute-note"
-        name="note"
-        rows={5}
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        maxLength={SUBMISSION_MAX_NOTE_LENGTH}
-        value={note}
-        onChange={(event) => {
-          onChange(event.target.value)
-        }}
-        placeholder={t('contribute.notePlaceholder')}
-        className="min-h-32 resize-y"
-      />
-    </div>
-  )
-}
-
-interface ContributorNameFieldProps {
-  value: string
-  disabled: boolean
-  onChange: (value: string) => void
-}
-
-function ContributorNameField({ value, disabled, onChange }: ContributorNameFieldProps) {
-  const { t } = useTranslation()
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor="contribute-name" className="text-sm font-medium text-foreground">
-        {t('contribute.contributorLabel')}
-      </Label>
-      <Input
-        id="contribute-name"
-        name="contributorName"
-        type="text"
-        disabled={disabled}
-        aria-describedby="contribute-name-hint"
-        maxLength={SUBMISSION_MAX_CONTRIBUTOR_NAME_LENGTH}
-        value={value}
-        onChange={(event) => {
-          onChange(event.target.value)
-        }}
-        placeholder={t('contribute.contributorPlaceholder')}
-      />
-      <span id="contribute-name-hint" className="text-xs text-muted-foreground">
-        {t('contribute.contributorHint')}
-      </span>
-    </div>
-  )
-}
-
-function ContributeErrorAlert({ message, nonce }: { message: string; nonce: number }) {
-  const { t } = useTranslation()
-  const alertRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (nonce > 0) {
-      alertRef.current?.scrollIntoView({ block: 'nearest' })
-      alertRef.current?.focus()
-    }
-  }, [nonce, message])
-
-  return (
-    <div ref={alertRef} tabIndex={-1} className="outline-none">
-      <Alert variant="destructive">
-        <AlertCircle aria-hidden="true" />
-        <AlertTitle>{t('contribute.errors.title')}</AlertTitle>
-        <AlertDescription>{message}</AlertDescription>
-      </Alert>
-    </div>
-  )
-}
-
-function useContributeForm() {
-  const { t } = useTranslation()
-  const [mode, setMode] = useState<SubmissionMode>('files')
+  const [mode, setMode] = useState<SubmissionMode | null>(initialMode)
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
   const [contributorName, setContributorName] = useState('')
@@ -151,14 +81,34 @@ function useContributeForm() {
   const showFiles = mode === 'files' || mode === 'both'
   const showNote = mode === 'note' || mode === 'both'
 
+  useEffect(() => {
+    function handleNavigation(): void {
+      setMode(readModeFromLocation())
+      setErrorMessage(null)
+    }
+    window.addEventListener('popstate', handleNavigation)
+    window.addEventListener('hashchange', handleNavigation)
+    return () => {
+      window.removeEventListener('popstate', handleNavigation)
+      window.removeEventListener('hashchange', handleNavigation)
+    }
+  }, [])
+
   function showError(message: string): void {
     setErrorMessage(message)
     setErrorNonce((count) => count + 1)
   }
 
-  function handleModeChange(nextMode: SubmissionMode): void {
+  function handleSelectMode(nextMode: SubmissionMode): void {
     setMode(nextMode)
     setErrorMessage(null)
+    syncModeHistory(nextMode)
+  }
+
+  function handleClearMode(): void {
+    setMode(null)
+    setErrorMessage(null)
+    syncModeHistory(null)
   }
 
   function handleAddFiles(incoming: File[]): void {
@@ -185,11 +135,16 @@ function useContributeForm() {
 
   function handleResetReceipt(): void {
     setReceipt(null)
+    setMode(null)
     setErrorMessage(null)
+    syncModeHistory(null, true)
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
+    if (!mode) {
+      return
+    }
     const validationError = validateModeInput(mode, files.length > 0, note.trim().length > 0)
     if (validationError) {
       showError(t(`contribute.errors.${validationError}`))
@@ -229,7 +184,8 @@ function useContributeForm() {
     showFiles,
     showNote,
     noteInvalid: Boolean(errorMessage) && showNote && note.trim().length === 0,
-    handleModeChange,
+    handleSelectMode,
+    handleClearMode,
     handleAddFiles,
     handleRemoveFile,
     handleNoteChange,
@@ -239,79 +195,81 @@ function useContributeForm() {
   }
 }
 
-function ContributeContent() {
+function ContributeContent({ initialMode }: { initialMode: SubmissionMode | null }) {
   const { t } = useTranslation()
-  const form = useContributeForm()
+  const form = useContributeForm(initialMode)
+
+  let body: ReactNode
+  if (form.receipt) {
+    body = (
+      <ContributionSuccessCard receipt={form.receipt} onSendAnother={form.handleResetReceipt} />
+    )
+  } else if (form.mode === null) {
+    body = <ContributionModeSelector onSelect={form.handleSelectMode} />
+  } else {
+    body = (
+      <form
+        onSubmit={form.handleSubmit}
+        noValidate
+        aria-label={t('contribute.formAria')}
+        className="flex flex-col gap-6 pt-2"
+      >
+        <ModeBackButton disabled={form.isSubmitting} onBack={form.handleClearMode} />
+
+        {form.errorMessage && (
+          <ContributeErrorAlert message={form.errorMessage} nonce={form.errorNonce} />
+        )}
+
+        {form.showFiles && (
+          <ContributionDropzone
+            files={form.files}
+            disabled={form.isSubmitting}
+            onAddFiles={form.handleAddFiles}
+            onRemoveFile={form.handleRemoveFile}
+          />
+        )}
+
+        {form.showNote && (
+          <ContributeNoteField
+            note={form.note}
+            disabled={form.isSubmitting}
+            invalid={form.noteInvalid}
+            onChange={form.handleNoteChange}
+          />
+        )}
+
+        <Separator />
+
+        <ContributorNameField
+          value={form.contributorName}
+          disabled={form.isSubmitting}
+          onChange={form.setContributorName}
+        />
+
+        <div className="flex items-center justify-end pt-1">
+          <Button type="submit" size="lg" disabled={form.isSubmitting} className="w-full sm:w-auto">
+            {form.isSubmitting ? t('contribute.submittingButton') : t('contribute.submitButton')}
+          </Button>
+        </div>
+      </form>
+    )
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
       <ContributeHeader />
-
-      {form.receipt ? (
-        <ContributionSuccessCard receipt={form.receipt} onSendAnother={form.handleResetReceipt} />
-      ) : (
-        <form
-          onSubmit={form.handleSubmit}
-          noValidate
-          aria-label={t('contribute.formAria')}
-          className="flex flex-col gap-6 pt-2"
-        >
-          <ContributionModeSelector
-            value={form.mode}
-            disabled={form.isSubmitting}
-            onChange={form.handleModeChange}
-          />
-
-          {form.errorMessage && (
-            <ContributeErrorAlert message={form.errorMessage} nonce={form.errorNonce} />
-          )}
-
-          {form.showFiles && (
-            <ContributionDropzone
-              files={form.files}
-              disabled={form.isSubmitting}
-              onAddFiles={form.handleAddFiles}
-              onRemoveFile={form.handleRemoveFile}
-            />
-          )}
-
-          {form.showNote && (
-            <ContributeNoteField
-              note={form.note}
-              disabled={form.isSubmitting}
-              invalid={form.noteInvalid}
-              onChange={form.handleNoteChange}
-            />
-          )}
-
-          <Separator />
-
-          <ContributorNameField
-            value={form.contributorName}
-            disabled={form.isSubmitting}
-            onChange={form.setContributorName}
-          />
-
-          <div className="flex items-center justify-end pt-1">
-            <Button
-              type="submit"
-              size="lg"
-              disabled={form.isSubmitting}
-              className="w-full sm:w-auto"
-            >
-              {form.isSubmitting ? t('contribute.submittingButton') : t('contribute.submitButton')}
-            </Button>
-          </div>
-        </form>
-      )}
+      {body}
     </div>
   )
 }
 
-export default function ContributeView({ initialLanguage }: ContributeViewProps) {
+export default function ContributeView({
+  initialLanguage,
+  initialMode = null
+}: ContributeViewProps) {
   return (
     <StudentIsland initialLanguage={initialLanguage}>
-      <ContributeContent />
+      <ContributeContent initialMode={initialMode} />
     </StudentIsland>
   )
 }

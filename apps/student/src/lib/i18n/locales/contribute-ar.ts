@@ -3,6 +3,7 @@ export const contributeAr = {
   subtitle: 'شارك ملفات الامتحانات، أو أرسل رابط Drive أو طلبًا، أو كليهما معًا — دون الحاجة لحساب.',
   formAria: 'نموذج المساهمة',
   modeLabel: 'ماذا تريد أن ترسل؟',
+  backToOptions: 'كل الخيارات',
   modes: {
     files: {
       label: 'ملفات فقط',
