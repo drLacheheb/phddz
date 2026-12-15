@@ -1037,48 +1037,15 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       requireActiveNav: true
     })
 
-    // 1. Empty submission shows clear validation error
+    // 1. Default "Files only" mode hides note field and requires at least one file
+    const modeGroup = page.getByRole('radiogroup', { name: 'What are you sharing?' })
+    await expect(modeGroup.getByRole('radio', { name: /Files only/i })).toBeChecked()
+    await expect(page.getByLabel('Notes, links, or request')).toHaveCount(0)
     await page.getByRole('button', { name: 'Send contribution' }).click()
-    await expect(page.getByRole('alert')).toContainText(
-      'Attach at least one file or enter a note or link before sending.'
-    )
+    await expect(page.getByRole('alert')).toContainText('Attach at least one file before sending.')
 
-    // 2. Unsupported .exe file is rejected cleanly without clearing the typed note
-    const noteInput = page.getByLabel('Notes, links, or request (optional)')
+    // 2. Multi-file upload (PDF + PNG + ZIP) in "Files only" mode
     const fileInput = page.locator('input[type="file"]')
-    await noteInput.fill('Keep this note safe while testing invalid files')
-    await fileInput.setInputFiles({
-      name: 'malware.exe',
-      mimeType: 'application/octet-stream',
-      buffer: Buffer.from([0x4d, 0x5a, 0x90, 0x00])
-    })
-    await expect(page.getByRole('alert')).toContainText('malware.exe')
-    await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
-
-    // 3. Server-side magic-byte rejection of spoofed PDF preserves the typed note (CON-7)
-    await fileInput.setInputFiles({
-      name: 'spoofed.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('not really a pdf document')
-    })
-    await page.getByRole('button', { name: 'Send contribution' }).click()
-    await expect(page.getByRole('alert')).toContainText('does not match a valid PDF document')
-    await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
-    await page.getByRole('button', { name: 'Remove spoofed.pdf' }).click()
-
-    // 4. Text / Google Drive link-only submission (zero files)
-    const privateSentinel = 'CON2_E2E_PRIVATE_DRIVE_LINK_9402'
-    await noteInput.fill(`https://drive.google.com/drive/folders/${privateSentinel}`)
-    await page.getByRole('button', { name: 'Send contribution' }).click()
-    await expect(page.getByRole('heading', { name: 'Contribution received' })).toBeVisible()
-    await expect(page.getByText('Anonymous')).toBeVisible()
-    await expect(page.getByText(privateSentinel)).toBeVisible()
-
-    // Reset form for multi-file upload
-    await page.getByRole('button', { name: 'Send another contribution' }).click()
-    await expect(page.getByRole('button', { name: 'Send contribution' })).toBeVisible()
-
-    // 5. Multi-file upload (PDF + PNG + ZIP) with zero note
     await fileInput.setInputFiles([
       { name: 'usthb_raw.pdf', mimeType: 'application/pdf', buffer: SAMPLE_PDF_BUFFER },
       { name: 'scan_page.png', mimeType: 'image/png', buffer: SAMPLE_PNG_BUFFER },
@@ -1092,8 +1059,52 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByText('scan_page.png')).toBeVisible()
     await expect(page.getByText('archive_pack.zip')).toBeVisible()
 
-    // 6. Combined files + note + optional contributor handle
+    // 3. Switch to "Text or link" mode: hides file dropzone, requires note, submits zero files
     await page.getByRole('button', { name: 'Send another contribution' }).click()
+    await modeGroup.getByRole('radio', { name: /Text or link/i }).click()
+    await expect(fileInput).toHaveCount(0)
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('alert')).toContainText(
+      'Enter a note, link, or request before sending.'
+    )
+
+    const privateSentinel = 'CON2_E2E_PRIVATE_DRIVE_LINK_9402'
+    const noteInput = page.getByLabel('Notes, links, or request')
+    await noteInput.fill(`https://drive.google.com/drive/folders/${privateSentinel}`)
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('heading', { name: 'Contribution received' })).toBeVisible()
+    await expect(page.getByText('Anonymous')).toBeVisible()
+    await expect(page.getByText(privateSentinel)).toBeVisible()
+
+    // 4. Switch to "Files & note" mode: enforces BOTH required, preserves typed note on error (CON-7)
+    await page.getByRole('button', { name: 'Send another contribution' }).click()
+    await modeGroup.getByRole('radio', { name: /Files & note/i }).click()
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('alert')).toContainText(
+      'Attach at least one file and enter a note or link before sending.'
+    )
+
+    await noteInput.fill('Keep this note safe while testing invalid files')
+    await fileInput.setInputFiles({
+      name: 'malware.exe',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from([0x4d, 0x5a, 0x90, 0x00])
+    })
+    await expect(page.getByRole('alert')).toContainText('malware.exe')
+    await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
+
+    // 5. Server-side magic-byte rejection of spoofed PDF preserves the typed note (CON-7)
+    await fileInput.setInputFiles({
+      name: 'spoofed.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('not really a pdf document')
+    })
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('alert')).toContainText('does not match a valid PDF document')
+    await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
+    await page.getByRole('button', { name: 'Remove spoofed.pdf' }).click()
+
+    // 6. Combined files + note + optional contributor handle
     await fileInput.setInputFiles({
       name: 'esi_2025.pdf',
       mimeType: 'application/pdf',

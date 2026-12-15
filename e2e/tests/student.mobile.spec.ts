@@ -332,8 +332,13 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
 
     await auditRouteAcrossViewports(page, `${STUDENT_URL}/contribute`, 'student /contribute')
 
-    // Interactive error alert, file attachment row, and success confirmation on narrow 360px
+    // Interactive mode switch, error alert, file attachment row, and success receipt on narrow 360px
     await page.setViewportSize({ width: 360, height: 800 })
+    const modeGroup = page.getByRole('radiogroup', { name: 'What are you sharing?' })
+    await modeGroup.getByRole('radio', { name: /Text or link/i }).tap()
+    await expectStrictMobileLayout(page, 'student /contribute [narrow-360, text mode]')
+
+    await modeGroup.getByRole('radio', { name: /Files & note/i }).tap()
     await page.getByRole('button', { name: 'Send contribution' }).tap()
     await expect(page.getByRole('alert')).toBeVisible()
     await expectStrictMobileLayout(page, 'student /contribute [narrow-360, validation alert]')
@@ -344,7 +349,7 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
       buffer: SAMPLE_PDF_BUFFER
     })
     await page
-      .getByLabel('Notes, links, or request (optional)')
+      .getByLabel('Notes, links, or request')
       .fill('Mobile contribution note from narrow 360px screen')
     await expectStrictMobileLayout(page, 'student /contribute [narrow-360, file attached]')
 
