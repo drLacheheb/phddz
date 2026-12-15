@@ -29,6 +29,7 @@ import {
   useDeleteCategoryItem,
   useRenameCategoryItem
 } from '../../hooks/use-categories'
+import CategoryEditSheet from '../components/category-edit-sheet'
 import CategoryListCard from '../components/category-list-card'
 
 const CATEGORY_KINDS: readonly CategoryKind[] = ['universities', 'materials', 'specialties']
@@ -147,67 +148,99 @@ function CategoryTabsBar({
   )
 }
 
-export default function CategoriesView() {
+function useCategoryViewActions(activeKind: CategoryKind) {
   const { t } = useTranslation()
-  const [activeKind, setActiveKind] = useState<CategoryKind>('universities')
-  const [newName, setNewName] = useState('')
-  const [formError, setFormError] = useState<string | null>(null)
-  const [pendingDelete, setPendingDelete] = useState<CategoryItemDto | null>(null)
-
-  const { data: catalog, isLoading, isError, refetch } = useCategoryCatalog()
   const createMutation = useCreateCategoryItem()
-  const renameMutation = useRenameCategoryItem()
+  const updateMutation = useRenameCategoryItem()
   const deleteMutation = useDeleteCategoryItem()
 
-  const activeItems = catalog ? catalog[activeKind] : []
-
-  async function handleAdd(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setFormError(null)
-    const trimmed = newName.trim()
+  async function addCategory(rawName: string): Promise<string | null> {
+    const trimmed = rawName.trim()
     if (trimmed.length === 0) {
-      setFormError(t('categories.enterNameFirst'))
-      return
+      return t('categories.enterNameFirst')
     }
     try {
       const created = await createMutation.mutateAsync({ kind: activeKind, name: trimmed })
-      setNewName('')
       toast.add({ type: 'success', title: t('categories.addedToast', { name: created.name }) })
+      return null
     } catch (error: unknown) {
-      setFormError(error instanceof Error ? error.message : t('categories.unableToAdd'))
+      return error instanceof Error ? error.message : t('categories.unableToAdd')
     }
   }
 
-  async function handleRename(id: string, nextName: string): Promise<boolean> {
+  async function saveCategory(
+    id: string,
+    nextName: string,
+    aliases: string[]
+  ): Promise<string | null> {
     try {
-      const updated = await renameMutation.mutateAsync({ kind: activeKind, id, name: nextName })
+      const updated = await updateMutation.mutateAsync({
+        kind: activeKind,
+        id,
+        name: nextName,
+        aliases
+      })
       toast.add({ type: 'success', title: t('categories.renamedToast', { name: updated.name }) })
-      return true
+      return null
     } catch (error: unknown) {
-      toast.add({
-        type: 'error',
-        title: error instanceof Error ? error.message : t('categories.unableToRename')
-      })
-      return false
+      return error instanceof Error ? error.message : t('categories.unableToRename')
     }
   }
 
-  async function handleConfirmDelete() {
-    if (!pendingDelete) {
-      return
-    }
+  async function deleteCategory(item: CategoryItemDto): Promise<boolean> {
     try {
-      await deleteMutation.mutateAsync({ kind: activeKind, id: pendingDelete.id })
-      toast.add({
-        type: 'success',
-        title: t('categories.deletedToast', { name: pendingDelete.name })
-      })
-      setPendingDelete(null)
+      await deleteMutation.mutateAsync({ kind: activeKind, id: item.id })
+      toast.add({ type: 'success', title: t('categories.deletedToast', { name: item.name }) })
+      return true
     } catch (error: unknown) {
       toast.add({
         type: 'error',
         title: error instanceof Error ? error.message : t('categories.unableToDelete')
       })
+      return false
+    }
+  }
+
+  return {
+    isAdding: createMutation.isPending,
+    isSaving: updateMutation.isPending,
+    isDeleting: deleteMutation.isPending,
+    addCategory,
+    saveCategory,
+    deleteCategory
+  }
+}
+
+export default function CategoriesView() {
+  const { t } = useTranslation()
+  const [activeKind, setActiveKind] = useState<CategoryKind>('universities')
+  const [newName, setNewName] = useState('')
+  const [formError, setFormError] = useState<string | null>(null)
+  const [editingItem, setEditingItem] = useState<CategoryItemDto | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<CategoryItemDto | null>(null)
+
+  const { data: catalog, isLoading, isError, refetch } = useCategoryCatalog()
+  const actions = useCategoryViewActions(activeKind)
+
+  const activeItems = catalog ? catalog[activeKind] : []
+  const resolvedEditingItem = editingItem
+    ? (activeItems.find((item) => item.id === editingItem.id) ?? editingItem)
+    : null
+
+  async function handleAdd(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError(null)
+    const error = await actions.addCategory(newName)
+    if (error) {
+      setFormError(error)
+      return
+    }
+    setNewName('')
+  }
+
+  async function handleConfirmDelete() {
+    if (pendingDelete && (await actions.deleteCategory(pendingDelete))) {
+      setPendingDelete(null)
     }
   }
 
@@ -224,6 +257,7 @@ export default function CategoriesView() {
           setActiveKind(value as CategoryKind)
           setFormError(null)
           setNewName('')
+          setEditingItem(null)
         }}
         className="gap-5"
       >
@@ -237,7 +271,7 @@ export default function CategoriesView() {
             })}
             placeholder={t(`categories.kinds.${activeKind}.placeholder`)}
             error={formError}
-            isPending={createMutation.isPending}
+            isPending={actions.isAdding}
             onChange={(nextValue) => {
               setNewName(nextValue)
               setFormError(null)
@@ -247,24 +281,34 @@ export default function CategoriesView() {
 
           <CategoryListCard
             items={activeItems}
+            selectedId={resolvedEditingItem?.id ?? null}
             isLoading={isLoading}
             isError={isError}
-            isSaving={renameMutation.isPending}
             emptyTitle={t(`categories.kinds.${activeKind}.emptyTitle`)}
             emptyDescription={t(`categories.kinds.${activeKind}.emptyDescription`)}
             onRetry={() => {
               void refetch()
             }}
-            onRename={handleRename}
+            onEdit={setEditingItem}
             onRequestDelete={setPendingDelete}
           />
         </TabsContent>
       </Tabs>
 
+      <CategoryEditSheet
+        item={resolvedEditingItem}
+        title={t(`categories.kinds.${activeKind}.editTitle`)}
+        isSaving={actions.isSaving}
+        onClose={() => {
+          setEditingItem(null)
+        }}
+        onSave={actions.saveCategory}
+      />
+
       <DeleteCategoryDialog
         item={pendingDelete}
         singularLabel={t(`categories.kinds.${activeKind}.singular`)}
-        isDeleting={deleteMutation.isPending}
+        isDeleting={actions.isDeleting}
         onClose={() => {
           setPendingDelete(null)
         }}

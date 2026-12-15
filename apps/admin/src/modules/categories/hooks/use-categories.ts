@@ -39,8 +39,21 @@ export function useRenameCategoryItem() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ kind, id, name }: { kind: CategoryKind; id: string; name: string }) =>
-      apiJsonRequest<CategoryItemDto>(`/api/admin/categories/${kind}/${id}`, 'PATCH', { name }),
+    mutationFn: ({
+      kind,
+      id,
+      name,
+      aliases
+    }: {
+      kind: CategoryKind
+      id: string
+      name: string
+      aliases?: string[] | undefined
+    }) =>
+      apiJsonRequest<CategoryItemDto>(`/api/admin/categories/${kind}/${id}`, 'PATCH', {
+        name,
+        ...(aliases !== undefined ? { aliases } : {})
+      }),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: categoryKeys.all }),

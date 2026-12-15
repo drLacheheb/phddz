@@ -72,13 +72,14 @@ export const ar = {
     addLabel: 'إضافة {{singular}}',
     enterNameFirst: 'أدخل اسمًا أولًا.',
     unableToAdd: 'تعذر إضافة العنصر.',
-    unableToRename: 'تعذر إعادة تسمية العنصر.',
+    unableToRename: 'تعذر تحديث العنصر.',
     unableToDelete: 'تعذر حذف العنصر.',
     addedToast: 'تمت إضافة "{{name}}"',
-    renamedToast: 'تمت إعادة التسمية إلى "{{name}}"',
+    renamedToast: 'تم تحديث "{{name}}"',
     deletedToast: 'تم حذف "{{name}}"',
-    rename: 'تعديل',
-    renameAria: 'إعادة تسمية {{name}}',
+    edit: 'تعديل',
+    editAria: 'تعديل {{name}}',
+    rename: 'تعديل الاسم',
     cancelRename: 'إلغاء التعديل',
     deleteAria: 'حذف {{name}}',
     cannotDeleteLinked: 'لا يمكن الحذف لارتباطه بأوراق امتحان منشورة',
@@ -90,11 +91,32 @@ export const ar = {
     linkedPaper_few: '{{count}} ورقات مرتبطة',
     linkedPaper_many: '{{count}} ورقة مرتبطة',
     linkedPaper_other: '{{count}} ورقة مرتبطة',
+    editSheet: {
+      nameLabel: 'الاسم',
+      renameHint: 'يؤدي تغيير الاسم إلى تحديث جميع الامتحانات وحزم الدروس المرتبطة تلقائيًا.',
+      aliasesLabel: 'مرادفات البحث',
+      aliasCount_zero: '0 مرادفات',
+      aliasCount_one: 'مرادف واحد',
+      aliasCount_two: 'مرادفان',
+      aliasCount_few: '{{count}} مرادفات',
+      aliasCount_many: '{{count}} مرادفًا',
+      aliasCount_other: '{{count}} مرادف',
+      aliasPlaceholder: 'أضف مرادفًا (مثل algo، algorithmique، الخوارزميات)...',
+      aliasHint:
+        'ساعد الطلبة في العثور على هذا التصنيف بمصطلحات فرنسية أو إنجليزية أو عربية أو مختصرات. اضغط Enter أو فاصلة للإضافة.',
+      aliasTooLong: 'يجب أن يكون كل مرادف {{max}} حرفًا أو أقل.',
+      aliasLimitReached: 'يمكنك إضافة حتى {{max}} مرادف بحث لكل تصنيف.',
+      removeAliasAria: 'إزالة المرادف {{alias}}',
+      searchableAs: 'قابل للبحث عبر',
+      saveChanges: 'حفظ التغييرات',
+      saving: 'جارٍ الحفظ...'
+    },
     kinds: {
       universities: {
         label: 'الجامعات',
         placeholder: 'أضف جامعة (مثل USTHB)...',
         singular: 'الجامعة',
+        editTitle: 'تعديل الجامعة',
         emptyTitle: 'لا توجد جامعات بعد',
         emptyDescription: 'أضف أول جامعة من الأعلى.'
       },
@@ -102,6 +124,7 @@ export const ar = {
         label: 'المقاييس',
         placeholder: 'أضف مقياس إعلام آلي (مثل الخوارزميات والتعقيد)...',
         singular: 'المقياس',
+        editTitle: 'تعديل المقياس',
         emptyTitle: 'لا توجد مقاييس بعد',
         emptyDescription: 'أضف أول مقياس من الأعلى.'
       },
@@ -109,6 +132,7 @@ export const ar = {
         label: 'التخصصات',
         placeholder: 'أضف تخصص دكتوراه (مثل الذكاء الاصطناعي)...',
         singular: 'التخصص',
+        editTitle: 'تعديل التخصص',
         emptyTitle: 'لا توجد تخصصات بعد',
         emptyDescription: 'أضف أول تخصص من الأعلى.'
       }

@@ -139,5 +139,11 @@ describe('admin i18n configuration', () => {
     expect(instance.t('submissions.fileCount', { count: 1 })).toBe('ملف واحد')
     expect(instance.t('submissions.fileCount', { count: 2 })).toBe('ملفان')
     expect(instance.t('submissions.fileCount', { count: 3 })).toBe('3 ملفات')
+
+    expect(instance.t('categories.editSheet.aliasCount', { count: 0 })).toBe('0 مرادفات')
+    expect(instance.t('categories.editSheet.aliasCount', { count: 1 })).toBe('مرادف واحد')
+    expect(instance.t('categories.editSheet.aliasCount', { count: 2 })).toBe('مرادفان')
+    expect(instance.t('categories.editSheet.aliasCount', { count: 4 })).toBe('4 مرادفات')
+    expect(instance.t('categories.editSheet.aliasCount', { count: 12 })).toBe('12 مرادفًا')
   })
 })

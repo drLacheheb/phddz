@@ -27,13 +27,13 @@ const SKELETON_ROWS = [0, 1, 2, 3, 4] as const
 
 interface CategoryListCardProps {
   items: CategoryItemDto[]
+  selectedId: string | null
   isLoading: boolean
   isError: boolean
-  isSaving: boolean
   emptyTitle: string
   emptyDescription: string
   onRetry: () => void
-  onRename: (id: string, nextName: string) => Promise<boolean>
+  onEdit: (item: CategoryItemDto) => void
   onRequestDelete: (item: CategoryItemDto) => void
 }
 
@@ -45,13 +45,13 @@ function CategoryListSkeleton({ loadingLabel }: { loadingLabel: string }) {
         {SKELETON_ROWS.map((row) => (
           <Fragment key={row}>
             {row > 0 && <ItemSeparator className="my-0" />}
-            <Item size="sm" className="rounded-none">
+            <Item size="sm" className="rounded-none px-4 py-3">
               <ItemContent>
                 <Skeleton className="h-4 w-44" />
               </ItemContent>
               <ItemActions>
                 <Skeleton className="h-5 w-24 rounded-full" />
-                <Skeleton className="h-6 w-16" />
+                <Skeleton className="h-6 w-14" />
                 <Skeleton className="size-6" />
               </ItemActions>
             </Item>
@@ -64,13 +64,13 @@ function CategoryListSkeleton({ loadingLabel }: { loadingLabel: string }) {
 
 export default function CategoryListCard({
   items,
+  selectedId,
   isLoading,
   isError,
-  isSaving,
   emptyTitle,
   emptyDescription,
   onRetry,
-  onRename,
+  onEdit,
   onRequestDelete
 }: CategoryListCardProps) {
   const { t } = useTranslation()
@@ -110,14 +110,14 @@ export default function CategoryListCard({
   }
 
   return (
-    <ItemGroup className="gap-0 rounded-md border overflow-hidden">
+    <ItemGroup className="gap-0 rounded-md border overflow-hidden bg-background">
       {items.map((item, index) => (
         <Fragment key={item.id}>
           {index > 0 && <ItemSeparator className="my-0" />}
           <CategoryRow
             item={item}
-            isSaving={isSaving}
-            onRename={onRename}
+            isSelected={item.id === selectedId}
+            onEdit={onEdit}
             onRequestDelete={onRequestDelete}
           />
         </Fragment>

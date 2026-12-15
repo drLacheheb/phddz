@@ -73,13 +73,14 @@ export const en = {
     addLabel: 'Add {{singular}}',
     enterNameFirst: 'Enter a name first.',
     unableToAdd: 'Unable to add item.',
-    unableToRename: 'Unable to rename item.',
+    unableToRename: 'Unable to update item.',
     unableToDelete: 'Unable to delete item.',
     addedToast: 'Added "{{name}}"',
-    renamedToast: 'Renamed to "{{name}}"',
+    renamedToast: 'Updated "{{name}}"',
     deletedToast: 'Deleted "{{name}}"',
+    edit: 'Edit',
+    editAria: 'Edit {{name}}',
     rename: 'Rename',
-    renameAria: 'Rename {{name}}',
     cancelRename: 'Cancel rename',
     deleteAria: 'Delete {{name}}',
     cannotDeleteLinked: 'Cannot delete while linked to published papers',
@@ -87,11 +88,28 @@ export const en = {
     deleteDialogDescription: 'This permanently removes "{{name}}" from categories.',
     linkedPaper_one: '1 linked paper',
     linkedPaper_other: '{{count}} linked papers',
+    editSheet: {
+      nameLabel: 'Name',
+      renameHint: 'Renaming updates all linked exams and course packs automatically.',
+      aliasesLabel: 'Search aliases',
+      aliasCount_one: '1 alias',
+      aliasCount_other: '{{count}} aliases',
+      aliasPlaceholder: 'Add alias (e.g. algo, algorithmique, الخوارزميات)...',
+      aliasHint:
+        'Help students find this with French, English, Arabic, or shorthand terms. Press Enter or comma to add.',
+      aliasTooLong: 'Each alias must be {{max}} characters or fewer.',
+      aliasLimitReached: 'You can add up to {{max}} search aliases per category.',
+      removeAliasAria: 'Remove alias {{alias}}',
+      searchableAs: 'Searchable as',
+      saveChanges: 'Save changes',
+      saving: 'Saving...'
+    },
     kinds: {
       universities: {
         label: 'Universities',
         placeholder: 'Add university (e.g. USTHB)...',
         singular: 'university',
+        editTitle: 'Edit University',
         emptyTitle: 'No universities yet',
         emptyDescription: 'Add your first university above.'
       },
@@ -99,6 +117,7 @@ export const en = {
         label: 'Materials',
         placeholder: 'Add CS material (e.g. Algorithms & Complexity)...',
         singular: 'material',
+        editTitle: 'Edit Material',
         emptyTitle: 'No materials yet',
         emptyDescription: 'Add your first material above.'
       },
@@ -106,6 +125,7 @@ export const en = {
         label: 'Specialties',
         placeholder: 'Add PhD specialty (e.g. Artificial Intelligence)...',
         singular: 'specialty',
+        editTitle: 'Edit Specialty',
         emptyTitle: 'No specialties yet',
         emptyDescription: 'Add your first specialty above.'
       }
