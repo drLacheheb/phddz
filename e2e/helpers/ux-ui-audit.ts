@@ -16,6 +16,7 @@ export type UxUiIssueCode =
   | 'COMPETING_PRIMARY_CTAS'
   | 'NESTED_BORDERS'
   | 'HORIZONTAL_OVERFLOW'
+  | 'UNINTENDED_SCROLLBAR'
   | 'DIR_LANG_MISMATCH'
 
 export interface UxUiIssue {
@@ -499,6 +500,23 @@ export async function collectUxUiIssues(
           book: 'Refactoring UI (Ch. 7)',
           selector: describeEl(box),
           message: `Container has ${String(ancestorDepth + 1)} nested full borders; use spacing or background shading instead of box-in-box borders.`
+        })
+      }
+    }
+
+    // 15. Unintended vertical scrollbar inside horizontal tablists / toolbars
+    const tablists = Array.from(document.querySelectorAll('[role="tablist"]')).filter((el) =>
+      isVisible(el)
+    )
+    for (const tablist of tablists) {
+      const style = getComputedStyle(tablist)
+      const scrollableY = style.overflowY === 'auto' || style.overflowY === 'scroll'
+      if (scrollableY && tablist.scrollHeight > tablist.clientHeight + 1) {
+        issues.push({
+          code: 'UNINTENDED_SCROLLBAR',
+          book: 'Every Layout (Axioms)',
+          selector: describeEl(tablist),
+          message: `Horizontal tablist triggers a vertical scrollbar (scrollHeight=${String(tablist.scrollHeight)}px > clientHeight=${String(tablist.clientHeight)}px).`
         })
       }
     }
