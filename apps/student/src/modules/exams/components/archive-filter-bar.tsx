@@ -25,6 +25,7 @@ import {
 import { hasActiveArchiveFilters, type PublicArchiveFilters } from '@/lib/exams'
 
 import CategoryFacetCombobox from './category-facet-combobox'
+import MaterialFacetCombobox from './material-facet-combobox'
 
 function CoeffToggle({
   value,
@@ -127,21 +128,18 @@ function YearFacetSelect({
   )
 }
 
-function MaterialFilterChips({
+function SelectedMaterialChips({
   materials,
   selectedIds,
-  hasActive,
-  onToggle,
-  onReset
+  onToggle
 }: {
   materials: PublicCategoryFacetDto[]
   selectedIds: string[]
-  hasActive: boolean
   onToggle: (materialId: string) => void
-  onReset: () => void
 }) {
   const { t } = useTranslation()
-  if (materials.length === 0 && !hasActive) {
+  const selectedMaterials = materials.filter((material) => selectedIds.includes(material.id))
+  if (selectedMaterials.length === 0) {
     return null
   }
 
@@ -151,35 +149,25 @@ function MaterialFilterChips({
       aria-label={t('archive.materialsAria')}
       className="flex flex-wrap items-center gap-1.5"
     >
-      {materials.map((material) => {
-        const isSelected = selectedIds.includes(material.id)
-        return (
-          <Badge
-            key={material.id}
-            variant={isSelected ? 'default' : 'secondary'}
-            className="gap-1.5"
-            render={
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => {
-                  onToggle(material.id)
-                }}
-              />
-            }
-          >
-            <span>{material.name}</span>
-            <span className="tabular-nums opacity-70">{material.count}</span>
-          </Badge>
-        )
-      })}
-
-      {hasActive && (
-        <Button type="button" size="sm" variant="ghost" onClick={onReset}>
-          <RotateCcw aria-hidden="true" />
-          <span>{t('common.reset')}</span>
-        </Button>
-      )}
+      {selectedMaterials.map((material) => (
+        <Badge
+          key={material.id}
+          variant="secondary"
+          className="gap-1.5"
+          render={
+            <button
+              type="button"
+              aria-label={t('archive.removeMaterialAria', { name: material.name })}
+              onClick={() => {
+                onToggle(material.id)
+              }}
+            />
+          }
+        >
+          <span>{material.name}</span>
+          <X aria-hidden="true" />
+        </Badge>
+      ))}
     </div>
   )
 }
@@ -262,6 +250,22 @@ export default function ArchiveFilterBar({
           />
         )}
 
+        {facets.materials.length > 0 && (
+          <MaterialFacetCombobox
+            selectedIds={filters.materialIds}
+            label={t('archive.materials')}
+            ariaLabel={t('archive.materialsAria')}
+            allLabel={t('courses.allMaterials')}
+            searchPlaceholder={t('courses.searchMaterialPlaceholder')}
+            emptyLabel={t('courses.noMaterialFound')}
+            options={facets.materials}
+            onToggle={onToggleMaterial}
+            onClear={() => {
+              onChange({ ...filters, materialIds: [] })
+            }}
+          />
+        )}
+
         <CoeffToggle
           value={filters.coeff}
           onChange={(coeff) => {
@@ -285,14 +289,19 @@ export default function ArchiveFilterBar({
             onChange({ ...filters, language })
           }}
         />
+
+        {hasActive && (
+          <Button type="button" size="sm" variant="ghost" onClick={onReset}>
+            <RotateCcw aria-hidden="true" />
+            <span>{t('common.reset')}</span>
+          </Button>
+        )}
       </div>
 
-      <MaterialFilterChips
+      <SelectedMaterialChips
         materials={facets.materials}
         selectedIds={filters.materialIds}
-        hasActive={hasActive}
         onToggle={onToggleMaterial}
-        onReset={onReset}
       />
     </section>
   )

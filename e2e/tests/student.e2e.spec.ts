@@ -270,13 +270,16 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     })
     await expectVisibleKeyboardFocus(page, 'student /exams (English LTR)')
 
-    // Multi-material filtering (Machine Learning + Deep Learning => only AI Coeff 3)
-    const materialGroup = page.getByRole('group', { name: 'Filter by material tags' })
-    await materialGroup.getByRole('button', { name: /Machine Learning/i }).click()
+    // Multi-material filtering via searchable Materials combobox (Machine Learning + Deep Learning => only AI Coeff 3)
+    await page.getByRole('combobox', { name: 'Filter by material tags' }).click()
+    await page.getByRole('option', { name: /Machine Learning/i }).click()
     await expect(page.getByText('2 of 3 papers')).toBeVisible()
-    await materialGroup.getByRole('button', { name: /Deep Learning/i }).click()
+    await page.getByRole('option', { name: /Deep Learning/i }).click()
     await expect(page.getByText('1 of 3 papers')).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/materialId=/)
+    await expect(page.getByRole('button', { name: 'Remove Machine Learning filter' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remove Deep Learning filter' })).toBeVisible()
 
     // Combine incompatible language filter to verify empty state and Reset button
     const langGroup = page.getByRole('group', { name: 'Filter by language' })

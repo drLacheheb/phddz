@@ -242,11 +242,18 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
 
     await auditRouteAcrossViewports(page, `${STUDENT_URL}/exams`, 'student /exams')
 
-    // Interactive filter & combobox open state on 360px
+    // Interactive filter & combobox open states on 360px
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole('combobox', { name: 'Filter by university' }).tap()
     await expectStrictMobileLayout(page, 'student /exams [narrow-360, university combobox open]')
     await page.keyboard.press('Escape')
+
+    await page.getByRole('combobox', { name: 'Filter by material tags' }).tap()
+    await expectStrictMobileLayout(page, 'student /exams [narrow-360, materials combobox open]')
+    await page.getByRole('option', { name: /Machine Learning/i }).tap()
+    await page.keyboard.press('Escape')
+    await expectStrictMobileLayout(page, 'student /exams [narrow-360, active material chip]')
+    await page.getByRole('button', { name: 'Remove Machine Learning filter' }).tap()
 
     const coeffGroup = page.getByRole('group', { name: 'Filter by coefficient' })
     await coeffGroup.getByRole('button', { name: 'Coeff 3', exact: true }).tap()
