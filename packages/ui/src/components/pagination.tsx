@@ -2,7 +2,7 @@ import { cn } from "cn"
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 import { type ComponentProps } from "react"
 
-import { Button } from "./button"
+import { type Button, buttonVariants } from "./button"
 
 function Pagination({ className, ...props }: ComponentProps<"nav">) {
   return (
@@ -45,19 +45,18 @@ function PaginationLink({
   ...props
 }: PaginationLinkProps) {
   return (
-    <Button
-      variant={isActive ? "outline" : "ghost"}
-      size={size}
-      className={cn(className)}
-      nativeButton={false}
-      render={
-        <a
-          aria-current={isActive ? "page" : undefined}
-          data-slot="pagination-link"
-          data-active={isActive}
-          {...props}
-        />
-      }
+    <a
+      aria-current={isActive ? "page" : undefined}
+      data-slot="pagination-link"
+      data-active={isActive}
+      className={cn(
+        buttonVariants({
+          variant: isActive ? "outline" : "ghost",
+          size,
+          className,
+        })
+      )}
+      {...props}
     />
   )
 }
@@ -71,11 +70,11 @@ function PaginationPrevious({
     <PaginationLink
       aria-label="Go to previous page"
       size="default"
-      className={cn("pl-2!", className)}
+      className={cn("min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:ps-2!", className)}
       {...props}
     >
-      <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
+      <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" aria-hidden="true" />
+      <span className="hidden sm:inline">{text}</span>
     </PaginationLink>
   )
 }
@@ -89,32 +88,32 @@ function PaginationNext({
     <PaginationLink
       aria-label="Go to next page"
       size="default"
-      className={cn("pr-2!", className)}
+      className={cn("min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:pe-2!", className)}
       {...props}
     >
-      <span className="hidden sm:block">{text}</span>
-      <ChevronRightIcon data-icon="inline-end" />
+      <span className="hidden sm:inline">{text}</span>
+      <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" aria-hidden="true" />
     </PaginationLink>
   )
 }
 
 function PaginationEllipsis({
   className,
+  label = "More pages",
   ...props
-}: ComponentProps<"span">) {
+}: ComponentProps<"span"> & { label?: string }) {
   return (
     <span
       aria-hidden
       data-slot="pagination-ellipsis"
       className={cn(
-        "flex size-7 items-center justify-center [&_svg:not([class*='size-'])]:size-3.5",
+        "flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-3.5",
         className
       )}
       {...props}
     >
-      <MoreHorizontalIcon
-      />
-      <span className="sr-only">More pages</span>
+      <MoreHorizontalIcon aria-hidden="true" />
+      <span className="sr-only">{label}</span>
     </span>
   )
 }

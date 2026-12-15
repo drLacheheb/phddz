@@ -31,3 +31,27 @@ export const sharedCommonAr = {
   switchToLight: 'التبديل إلى الوضع الفاتح',
   changeLanguage: 'تغيير اللغة'
 } as const
+
+export const sharedPaginationEn = {
+  navAria: 'Pagination',
+  previous: 'Previous',
+  next: 'Next',
+  previousAria: 'Go to previous page',
+  nextAria: 'Go to next page',
+  morePages: 'More pages',
+  pageOf: 'Page {{page}} of {{totalPages}}',
+  showingRange: 'Showing {{start}}–{{end}} of {{total}}',
+  goToPageAria: 'Go to page {{page}}'
+} as const
+
+export const sharedPaginationAr = {
+  navAria: 'ترقيم الصفحات',
+  previous: 'السابق',
+  next: 'التالي',
+  previousAria: 'الانتقال إلى الصفحة السابقة',
+  nextAria: 'الانتقال إلى الصفحة التالية',
+  morePages: 'المزيد من الصفحات',
+  pageOf: 'صفحة {{page}} من {{totalPages}}',
+  showingRange: 'عرض {{start}}–{{end}} من {{total}}',
+  goToPageAria: 'الانتقال إلى الصفحة {{page}}'
+} as const

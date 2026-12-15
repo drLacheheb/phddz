@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { submissionStatusSchema } from './common'
+import { paginationMetaSchema, paginationQueryFields } from './pagination'
 
 export const SUBMISSION_MODES = ['files', 'note', 'both'] as const
 export const SUBMISSION_MAX_FILES = 10
@@ -129,12 +130,14 @@ export const adminSubmissionStatusCountsSchema = z.object({
 
 export const adminSubmissionsListQuerySchema = z.object({
   status: submissionStatusSchema.optional(),
-  query: z.string().trim().max(200).optional()
+  query: z.string().trim().max(200).optional(),
+  ...paginationQueryFields
 })
 
 export const adminSubmissionsListResponseSchema = z.object({
   items: z.array(adminSubmissionItemSchema),
-  counts: adminSubmissionStatusCountsSchema
+  counts: adminSubmissionStatusCountsSchema,
+  pagination: paginationMetaSchema
 })
 
 export const updateAdminSubmissionBodySchema = z

@@ -7,6 +7,7 @@ import {
   semesterCodeSchema
 } from './common'
 import { publicCategoryFacetSchema, publicLanguageFacetSchema } from './exams'
+import { paginationMetaSchema, paginationQueryFields } from './pagination'
 
 export const COURSE_ACADEMIC_YEAR_MIN = 2010
 
@@ -118,7 +119,8 @@ export const coursePackFilterSchema = z.object({
   language: documentLanguageSchema.optional(),
   track: courseTrackSchema.optional(),
   hasCategory: courseSheetCategorySchema.optional(),
-  requiredCategories: z.array(courseSheetCategorySchema).optional()
+  requiredCategories: z.array(courseSheetCategorySchema).optional(),
+  ...paginationQueryFields
 })
 
 export const publicAcademicYearFacetSchema = z.object({
@@ -148,7 +150,15 @@ export const publicCoursePackFacetsSchema = z.object({
 
 export const publicCoursePackListResponseSchema = z.object({
   items: z.array(coursePackSchema),
-  facets: publicCoursePackFacetsSchema
+  facets: publicCoursePackFacetsSchema,
+  pagination: paginationMetaSchema
+})
+
+export const adminCoursePackListResponseSchema = z.object({
+  items: z.array(coursePackSchema),
+  pagination: paginationMetaSchema,
+  totalCount: z.number().int().nonnegative(),
+  availableAcademicYears: z.array(z.string())
 })
 
 export const courseSheetUpdateSchema = z.object({
@@ -173,3 +183,4 @@ export type PublicSemesterFacetDto = z.infer<typeof publicSemesterFacetSchema>
 export type PublicSheetCategoryFacetDto = z.infer<typeof publicSheetCategoryFacetSchema>
 export type PublicCoursePackFacetsDto = z.infer<typeof publicCoursePackFacetsSchema>
 export type PublicCoursePackListResponseDto = z.infer<typeof publicCoursePackListResponseSchema>
+export type AdminCoursePackListResponseDto = z.infer<typeof adminCoursePackListResponseSchema>

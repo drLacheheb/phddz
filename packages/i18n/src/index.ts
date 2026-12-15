@@ -2,7 +2,9 @@ export {
   sharedCommonAr,
   sharedCommonEn,
   sharedLanguagesAr,
-  sharedLanguagesEn
+  sharedLanguagesEn,
+  sharedPaginationAr,
+  sharedPaginationEn
 } from './common-locales'
 export { broadcastLanguageChange, createI18nInstance, type CreateI18nOptions } from './create-i18n'
 export {

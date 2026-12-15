@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { documentLanguageSchema, examCoefficientSchema } from './common'
+import { paginationMetaSchema, paginationQueryFields } from './pagination'
 
 export const EXAM_YEAR_MIN = 2017
 
@@ -78,7 +79,8 @@ export const examPaperFilterSchema = z.object({
   materialIds: z.array(z.string().trim().min(1)).optional(),
   year: examYearSchema.optional(),
   coeff: z.coerce.number().pipe(examCoefficientSchema).optional(),
-  language: documentLanguageSchema.optional()
+  language: documentLanguageSchema.optional(),
+  ...paginationQueryFields
 })
 
 export const publicCategoryFacetSchema = z.object({
@@ -114,7 +116,15 @@ export const publicExamFacetsSchema = z.object({
 
 export const publicExamListResponseSchema = z.object({
   items: z.array(examPaperSchema),
-  facets: publicExamFacetsSchema
+  facets: publicExamFacetsSchema,
+  pagination: paginationMetaSchema
+})
+
+export const adminExamListResponseSchema = z.object({
+  items: z.array(examPaperSchema),
+  pagination: paginationMetaSchema,
+  totalCount: z.number().int().nonnegative(),
+  availableYears: z.array(z.number().int())
 })
 
 export const publicExamDetailResponseSchema = z.object({
@@ -132,4 +142,5 @@ export type PublicCoeffFacetDto = z.infer<typeof publicCoeffFacetSchema>
 export type PublicLanguageFacetDto = z.infer<typeof publicLanguageFacetSchema>
 export type PublicExamFacetsDto = z.infer<typeof publicExamFacetsSchema>
 export type PublicExamListResponseDto = z.infer<typeof publicExamListResponseSchema>
+export type AdminExamListResponseDto = z.infer<typeof adminExamListResponseSchema>
 export type PublicExamDetailResponseDto = z.infer<typeof publicExamDetailResponseSchema>
