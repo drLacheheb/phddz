@@ -5,23 +5,16 @@ import {
   type CourseSheetCategory,
   type CourseSheetDto
 } from 'contracts'
-import { useLocale } from 'i18n'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, toast } from 'ui'
+
 import {
-  Button,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  toast
-} from 'ui'
+  ResponsiveDrawer,
+  ResponsiveDrawerDescription,
+  ResponsiveDrawerFooter,
+  ResponsiveDrawerTitle
+} from '@/modules/dashboard/ui/components/responsive-drawer'
 
 import {
   useAddCourseSheets,
@@ -195,55 +188,57 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-4">
-        <Tabs
-          value={activeCategory}
-          onValueChange={(value) => {
-            setActiveCategory(value as CourseSheetCategory)
-          }}
-          className="gap-4"
-        >
-          <TabsList
-            aria-label={t('courses.sheets.categoriesAria')}
-            className="grid w-full grid-cols-3"
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto md:overflow-hidden">
+        <div className="px-5 md:px-6 py-4 md:py-5 flex flex-col gap-4 md:flex-1 md:overflow-y-auto">
+          <Tabs
+            value={activeCategory}
+            onValueChange={(value) => {
+              setActiveCategory(value as CourseSheetCategory)
+            }}
+            className="gap-4"
           >
-            {COURSE_SHEET_CATEGORIES.map((category) => (
-              <TabsTrigger key={category} value={category} className="tabular-nums">
-                {t(`courses.sheets.tabs.${category}`)} ({String(counts[category])})
-              </TabsTrigger>
-            ))}
-          </TabsList>
+            <TabsList
+              aria-label={t('courses.sheets.categoriesAria')}
+              className="grid w-full grid-cols-3"
+            >
+              {COURSE_SHEET_CATEGORIES.map((category) => (
+                <TabsTrigger key={category} value={category} className="tabular-nums">
+                  {t(`courses.sheets.tabs.${category}`)} ({String(counts[category])})
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-          <TabsContent value={activeCategory} className="flex flex-col gap-4">
-            <SheetUploadDropzone
-              categoryLabel={categoryLabel}
-              isUploading={actions.isUploading}
-              onUploadFiles={actions.uploadFiles}
-            />
+            <TabsContent value={activeCategory} className="flex flex-col gap-4">
+              <SheetUploadDropzone
+                categoryLabel={categoryLabel}
+                isUploading={actions.isUploading}
+                onUploadFiles={actions.uploadFiles}
+              />
 
-            <SheetCategoryList
-              sheets={visibleSheets}
-              categoryLabel={categoryLabel}
-              isLoading={isLoading}
-              isError={isError}
-              isBusy={actions.isBusy}
-              onRetry={() => {
-                void refetch()
-              }}
-              onReorder={actions.reorder}
-              onRename={actions.rename}
-              onReplacePdf={actions.replacePdf}
-              onRequestDelete={setPendingDelete}
-            />
-          </TabsContent>
-        </Tabs>
+              <SheetCategoryList
+                sheets={visibleSheets}
+                categoryLabel={categoryLabel}
+                isLoading={isLoading}
+                isError={isError}
+                isBusy={actions.isBusy}
+                onRetry={() => {
+                  void refetch()
+                }}
+                onReorder={actions.reorder}
+                onRename={actions.rename}
+                onReplacePdf={actions.replacePdf}
+                onRequestDelete={setPendingDelete}
+              />
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <ResponsiveDrawerFooter>
+          <Button type="button" onClick={onClose}>
+            {t('common.done')}
+          </Button>
+        </ResponsiveDrawerFooter>
       </div>
-
-      <SheetFooter className="border-t px-6 py-4 flex-row justify-end">
-        <Button type="button" onClick={onClose}>
-          {t('common.done')}
-        </Button>
-      </SheetFooter>
 
       <DeleteSheetDialog
         sheet={pendingDelete}
@@ -259,37 +254,30 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
 
 export default function ManageSheetsSheet({ pack, onClose }: ManageSheetsSheetProps) {
   const { t } = useTranslation()
-  const { isRtl } = useLocale()
 
   return (
-    <Sheet
+    <ResponsiveDrawer
       open={pack !== null}
+      size="wide"
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
           onClose()
         }
       }}
-    >
-      <SheetContent
-        side={isRtl ? 'left' : 'right'}
-        closeLabel={t('common.close')}
-        className="w-full sm:max-w-sheet-wide p-0"
-      >
-        {pack && (
+      header={
+        pack && (
           <>
-            <SheetHeader className="px-6 pe-16 sm:pe-12 py-4 border-b">
-              <SheetTitle>
-                {t('courses.sheets.drawerTitle', { material: pack.materialName })}
-              </SheetTitle>
-              <SheetDescription className="tabular-nums">
-                <span dir="ltr">{formatCoursePackSubtitle(pack)}</span>
-              </SheetDescription>
-            </SheetHeader>
-
-            <ManageSheetsDrawerBody key={pack.id} pack={pack} onClose={onClose} />
+            <ResponsiveDrawerTitle>
+              {t('courses.sheets.drawerTitle', { material: pack.materialName })}
+            </ResponsiveDrawerTitle>
+            <ResponsiveDrawerDescription className="tabular-nums">
+              <span dir="ltr">{formatCoursePackSubtitle(pack)}</span>
+            </ResponsiveDrawerDescription>
           </>
-        )}
-      </SheetContent>
-    </Sheet>
+        )
+      }
+    >
+      {pack && <ManageSheetsDrawerBody key={pack.id} pack={pack} onClose={onClose} />}
+    </ResponsiveDrawer>
   )
 }

@@ -3,15 +3,13 @@ import { useLocale } from 'i18n'
 import { FolderX, Trash2 } from 'lucide-react'
 import { type SubmitEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button, SheetFooter } from 'ui'
+
 import {
-  Button,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle
-} from 'ui'
+  ResponsiveDrawer,
+  ResponsiveDrawerDescription,
+  ResponsiveDrawerTitle
+} from '@/modules/dashboard/ui/components/responsive-drawer'
 
 import { useReviewDrawerActions } from '../../hooks/use-review-drawer-actions'
 import {
@@ -59,8 +57,8 @@ function SubmissionReviewBody({
 
   return (
     <>
-      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto sm:overflow-hidden">
-        <div className="px-6 py-5 flex flex-col gap-6 sm:flex-1 sm:overflow-y-auto">
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto md:overflow-hidden">
+        <div className="px-5 md:px-6 py-4 md:py-5 flex flex-col gap-6 md:flex-1 md:overflow-y-auto">
           <StatusSegmentedControl
             value={submission.status}
             disabled={actions.isUpdating}
@@ -86,7 +84,7 @@ function SubmissionReviewBody({
           />
         </div>
 
-        <SheetFooter className="border-t px-6 py-4 gap-2 shrink-0">
+        <SheetFooter className="border-t px-5 md:px-6 py-4 gap-2 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button
               type="button"
@@ -171,21 +169,19 @@ function SubmissionReviewHeader({
       : t(timeDescriptor.key)
 
   return (
-    <SheetHeader className="px-6 pe-16 sm:pe-12 py-4 border-b gap-1">
-      <div className="flex flex-wrap items-baseline gap-2 min-w-0">
-        <SheetTitle dir="auto" className="text-base font-semibold truncate">
-          {contributorLabel}
-        </SheetTitle>
-        <SheetDescription className="text-xs tabular-nums shrink-0">
-          <time
-            dateTime={submission.createdAt}
-            title={formatFullTimestamp(submission.createdAt, language)}
-          >
-            {relativeTime}
-          </time>
-        </SheetDescription>
-      </div>
-    </SheetHeader>
+    <div className="flex flex-wrap items-baseline gap-2 min-w-0">
+      <ResponsiveDrawerTitle dir="auto" className="truncate">
+        {contributorLabel}
+      </ResponsiveDrawerTitle>
+      <ResponsiveDrawerDescription className="tabular-nums shrink-0">
+        <time
+          dateTime={submission.createdAt}
+          title={formatFullTimestamp(submission.createdAt, language)}
+        >
+          {relativeTime}
+        </time>
+      </ResponsiveDrawerDescription>
+    </div>
   )
 }
 
@@ -195,7 +191,6 @@ export default function SubmissionReviewSheet({
   onUpdated
 }: SubmissionReviewSheetProps) {
   const { t } = useTranslation()
-  const { isRtl } = useLocale()
   let contributorLabel = ''
   if (submission) {
     contributorLabel = isAnonymousContributor(submission.contributorName)
@@ -204,32 +199,29 @@ export default function SubmissionReviewSheet({
   }
 
   return (
-    <Sheet
+    <ResponsiveDrawer
       open={submission !== null}
+      size="wide"
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
           onClose()
         }
       }}
+      header={
+        submission && (
+          <SubmissionReviewHeader submission={submission} contributorLabel={contributorLabel} />
+        )
+      }
     >
-      <SheetContent
-        side={isRtl ? 'left' : 'right'}
-        closeLabel={t('common.close')}
-        className="data-[side=left]:w-full data-[side=right]:w-full data-[side=left]:sm:max-w-sheet-wide data-[side=right]:sm:max-w-sheet-wide p-0"
-      >
-        {submission && (
-          <>
-            <SubmissionReviewHeader submission={submission} contributorLabel={contributorLabel} />
-            <SubmissionReviewBody
-              key={submission.id}
-              submission={submission}
-              contributorLabel={contributorLabel}
-              onClose={onClose}
-              onUpdated={onUpdated}
-            />
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+      {submission && (
+        <SubmissionReviewBody
+          key={submission.id}
+          submission={submission}
+          contributorLabel={contributorLabel}
+          onClose={onClose}
+          onUpdated={onUpdated}
+        />
+      )}
+    </ResponsiveDrawer>
   )
 }

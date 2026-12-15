@@ -1,21 +1,14 @@
 import { CATEGORY_MAX_ALIAS_LENGTH, CATEGORY_MAX_ALIASES, type CategoryItemDto } from 'contracts'
-import { useLocale } from 'i18n'
 import { Plus, X } from 'lucide-react'
 import { type KeyboardEvent, type SubmitEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button, Field, FieldDescription, FieldError, FieldLabel, Input } from 'ui'
+
 import {
-  Button,
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  Input,
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle
-} from 'ui'
+  ResponsiveDrawer,
+  ResponsiveDrawerFooter,
+  ResponsiveDrawerTitle
+} from '@/modules/dashboard/ui/components/responsive-drawer'
 
 import {
   areAliasListsEqual,
@@ -203,9 +196,9 @@ function CategoryEditForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex-1 min-h-0 flex flex-col overflow-y-auto sm:overflow-hidden"
+      className="flex-1 min-h-0 flex flex-col overflow-y-auto md:overflow-hidden"
     >
-      <div className="px-6 py-5 flex flex-col gap-6 sm:flex-1 sm:overflow-y-auto">
+      <div className="px-5 md:px-6 py-4 md:py-5 flex flex-col gap-6 md:flex-1 md:overflow-y-auto">
         <Field>
           <FieldLabel htmlFor="category-edit-name">
             {t('categories.editSheet.nameLabel')}
@@ -243,14 +236,14 @@ function CategoryEditForm({
         />
       </div>
 
-      <SheetFooter className="border-t px-6 py-4 flex-row justify-end gap-2 shrink-0">
+      <ResponsiveDrawerFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
           {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={isSaving || !isDirty}>
           {isSaving ? t('categories.editSheet.saving') : t('categories.editSheet.saveChanges')}
         </Button>
-      </SheetFooter>
+      </ResponsiveDrawerFooter>
     </form>
   )
 }
@@ -262,39 +255,25 @@ export default function CategoryEditSheet({
   onClose,
   onSave
 }: CategoryEditSheetProps) {
-  const { t } = useTranslation()
-  const { isRtl } = useLocale()
-
   return (
-    <Sheet
+    <ResponsiveDrawer
       open={item !== null}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
           onClose()
         }
       }}
+      header={<ResponsiveDrawerTitle>{title}</ResponsiveDrawerTitle>}
     >
-      <SheetContent
-        side={isRtl ? 'left' : 'right'}
-        closeLabel={t('common.close')}
-        className="data-[side=left]:w-full data-[side=right]:w-full data-[side=left]:sm:max-w-sheet data-[side=right]:sm:max-w-sheet p-0"
-      >
-        {item && (
-          <>
-            <SheetHeader className="px-6 pe-16 sm:pe-12 py-4 border-b">
-              <SheetTitle className="text-base font-semibold">{title}</SheetTitle>
-            </SheetHeader>
-
-            <CategoryEditForm
-              key={item.id}
-              item={item}
-              isSaving={isSaving}
-              onClose={onClose}
-              onSave={onSave}
-            />
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+      {item && (
+        <CategoryEditForm
+          key={item.id}
+          item={item}
+          isSaving={isSaving}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      )}
+    </ResponsiveDrawer>
   )
 }

@@ -1,19 +1,13 @@
 import type { CategoryCatalogDto, CoursePackDetailDto, CoursePackDto } from 'contracts'
-import { useLocale } from 'i18n'
 import { type SubmitEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Button,
-  FieldError,
-  FieldGroup,
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  toast
-} from 'ui'
+import { Button, FieldError, FieldGroup, toast } from 'ui'
 
+import {
+  ResponsiveDrawer,
+  ResponsiveDrawerFooter,
+  ResponsiveDrawerTitle
+} from '@/modules/dashboard/ui/components/responsive-drawer'
 import { CategorySingleCombobox } from '@/modules/exams/ui/components/category-comboboxes'
 
 import { useCreateCoursePack, useUpdateCoursePack } from '../../hooks/use-courses'
@@ -103,8 +97,12 @@ function CoursePackFormBody({
   }
 
   return (
-    <form onSubmit={handleFormSubmit} noValidate className="flex flex-1 min-h-0 flex-col">
-      <div className="flex-1 @container overflow-y-auto px-6 py-5">
+    <form
+      onSubmit={handleFormSubmit}
+      noValidate
+      className="flex flex-1 min-h-0 flex-col overflow-y-auto md:overflow-hidden"
+    >
+      <div className="@container px-5 md:px-6 py-4 md:py-5 md:flex-1 md:overflow-y-auto">
         <FieldGroup>
           <CategorySingleCombobox
             id="course-university"
@@ -136,7 +134,7 @@ function CoursePackFormBody({
         </FieldGroup>
       </div>
 
-      <SheetFooter className="border-t px-6 py-4 flex-row flex-wrap justify-end">
+      <ResponsiveDrawerFooter>
         <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose}>
           {t('common.cancel')}
         </Button>
@@ -145,7 +143,7 @@ function CoursePackFormBody({
             ? t('courses.packSheet.createAndManage')
             : t('courses.packSheet.saveChanges')}
         </Button>
-      </SheetFooter>
+      </ResponsiveDrawerFooter>
     </form>
   )
 }
@@ -158,39 +156,31 @@ export default function CoursePackSheet({
   onCreated
 }: CoursePackSheetProps) {
   const { t } = useTranslation()
-  const { isRtl } = useLocale()
   const formKey = editingPack ? `edit-${editingPack.id}` : `create-${String(open)}`
 
   return (
-    <Sheet
+    <ResponsiveDrawer
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
           onClose()
         }
       }}
+      header={
+        <ResponsiveDrawerTitle>
+          {editingPack ? t('courses.packSheet.editTitle') : t('courses.packSheet.createTitle')}
+        </ResponsiveDrawerTitle>
+      }
     >
-      <SheetContent
-        side={isRtl ? 'left' : 'right'}
-        closeLabel={t('common.close')}
-        className="w-full sm:max-w-sheet p-0"
-      >
-        <SheetHeader className="px-6 pe-16 sm:pe-12 py-4 border-b">
-          <SheetTitle>
-            {editingPack ? t('courses.packSheet.editTitle') : t('courses.packSheet.createTitle')}
-          </SheetTitle>
-        </SheetHeader>
-
-        {open && (
-          <CoursePackFormBody
-            key={formKey}
-            editingPack={editingPack}
-            catalog={catalog}
-            onClose={onClose}
-            onCreated={onCreated}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
+      {open && (
+        <CoursePackFormBody
+          key={formKey}
+          editingPack={editingPack}
+          catalog={catalog}
+          onClose={onClose}
+          onCreated={onCreated}
+        />
+      )}
+    </ResponsiveDrawer>
   )
 }

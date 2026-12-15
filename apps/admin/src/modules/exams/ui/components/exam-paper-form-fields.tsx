@@ -164,7 +164,7 @@ export default function ExamPaperFormFields({
   const filenamePreview = deriveFilenamePreview(form, catalog)
 
   return (
-    <div className="flex-1 @container overflow-y-auto px-6 py-5">
+    <div className="@container px-5 md:px-6 py-4 md:py-5 md:flex-1 md:overflow-y-auto">
       <FieldGroup>
         <ExamPdfDropZone
           mode={mode}
