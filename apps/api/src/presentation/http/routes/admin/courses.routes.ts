@@ -133,7 +133,9 @@ function parseCoursePackFilters(raw: Record<string, string | undefined>) {
     academicYear: raw.academicYear,
     language: raw.language,
     track: raw.track,
-    hasCategory: raw.hasCategory
+    hasCategory: raw.hasCategory,
+    page: raw.page,
+    pageSize: raw.pageSize
   })
 }
 
@@ -144,8 +146,8 @@ function registerCoursePackReadRoutes(routes: Hono, deps: AdminCoursesRouteDeps)
       return c.json({ error: 'Invalid filter parameters' }, 400)
     }
     try {
-      const items = await deps.listCoursePacksUseCase.execute(parsed.data)
-      return c.json({ items })
+      const result = await deps.listCoursePacksUseCase.execute(parsed.data)
+      return c.json(result)
     } catch (error: unknown) {
       return respondWithDomainError(c, error)
     }

@@ -53,7 +53,9 @@ function parsePublicCourseFilters(c: Context) {
     academicYear: parseOptionalParam(raw.academicYear),
     language: parseOptionalParam(raw.language),
     track: parseOptionalParam(raw.track),
-    requiredCategories: parseRequiredCategories(c)
+    requiredCategories: parseRequiredCategories(c),
+    page: parseOptionalParam(raw.page),
+    pageSize: parseOptionalParam(raw.pageSize)
   })
 }
 

@@ -85,7 +85,10 @@ describe('Course Pack & Sheet Use Cases', () => {
 
     expect(updated.semester).toBe('S6')
     expect(updated.track).toBe('Ing')
-    expect((await h.listPacks.execute({ semester: 'S6' })).map((p) => p.id)).toEqual([created.id])
+    const listed = await h.listPacks.execute({ semester: 'S6' })
+    expect(listed.items.map((p) => p.id)).toEqual([created.id])
+    expect(listed.totalCount).toBe(1)
+    expect(listed.availableAcademicYears).toEqual(['2025/2026'])
     expect((await h.getPack.execute(created.id)).language).toBe('EN')
   })
 
@@ -252,5 +255,41 @@ describe('Course Pack & Sheet Use Cases', () => {
 
     await h.deletePack.execute(pack.id)
     expect(h.storage.listKeys('published').length).toBe(0)
+  })
+
+  it('paginates admin course packs while preserving totalCount and availableAcademicYears', async () => {
+    const h = await createTestHarness()
+    for (const [semester, academicYear] of [
+      ['S3', '2023/2024'],
+      ['S4', '2024/2025'],
+      ['S5', '2025/2026']
+    ] as const) {
+      await h.createPack.execute({
+        universityId: h.uni.id,
+        materialId: h.mat.id,
+        semester,
+        academicYear,
+        language: 'FR',
+        track: 'LMD'
+      })
+    }
+
+    const page2 = await h.listPacks.execute({ page: 2, pageSize: 2 })
+    expect(page2.items).toHaveLength(1)
+    expect(page2.totalCount).toBe(3)
+    expect(page2.availableAcademicYears).toEqual(['2025/2026', '2024/2025', '2023/2024'])
+    expect(page2.pagination).toEqual({
+      page: 2,
+      pageSize: 2,
+      totalItems: 3,
+      totalPages: 2,
+      hasPreviousPage: true,
+      hasNextPage: false
+    })
+
+    const filtered = await h.listPacks.execute({ semester: 'S5', page: 5, pageSize: 2 })
+    expect(filtered.items).toHaveLength(1)
+    expect(filtered.totalCount).toBe(3)
+    expect(filtered.pagination.page).toBe(1)
   })
 })

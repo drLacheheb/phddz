@@ -1,7 +1,26 @@
-import type { ExamPaperDto, ExamPaperFilterInput } from 'contracts'
+import { type AdminExamListResponseDto, type ExamPaperFilterInput, paginateItems } from 'contracts'
 
-import type { IExamPaperRepository } from '../../ports/IExamPaperRepository'
+import type { IExamPaperRepository, StoredExamPaperRecord } from '../../ports/IExamPaperRepository'
 import { toExamPaperDto } from './examPaperMapper'
+
+function hasActiveFilters(filters: ExamPaperFilterInput): boolean {
+  return (
+    Boolean(filters.query?.trim()) ||
+    Boolean(filters.universityId) ||
+    Boolean(filters.specialtyId) ||
+    Boolean(filters.materialId) ||
+    Boolean(filters.materialIds?.length) ||
+    filters.year !== undefined ||
+    filters.coeff !== undefined ||
+    filters.language !== undefined
+  )
+}
+
+function collectAvailableYears(records: readonly StoredExamPaperRecord[]): number[] {
+  return Array.from(new Set(records.map((record) => record.year))).sort(
+    (left, right) => right - left
+  )
+}
 
 export class ListExamPapersUseCase {
   private readonly examPaperRepository: IExamPaperRepository
@@ -10,8 +29,31 @@ export class ListExamPapersUseCase {
     this.examPaperRepository = examPaperRepository
   }
 
-  async execute(filters: ExamPaperFilterInput = {}): Promise<ExamPaperDto[]> {
-    const records = await this.examPaperRepository.list(filters)
-    return records.map(toExamPaperDto)
+  async execute(filters: ExamPaperFilterInput = {}): Promise<AdminExamListResponseDto> {
+    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
+
+    if (!hasActiveFilters(filters)) {
+      const allRecords = await this.examPaperRepository.list({})
+      const pageSlice = paginateItems(allRecords, pageRequest)
+      return {
+        items: pageSlice.items.map(toExamPaperDto),
+        pagination: pageSlice.pagination,
+        totalCount: allRecords.length,
+        availableYears: collectAvailableYears(allRecords)
+      }
+    }
+
+    const [filteredRecords, allRecords] = await Promise.all([
+      this.examPaperRepository.list(filters),
+      this.examPaperRepository.list({})
+    ])
+    const pageSlice = paginateItems(filteredRecords, pageRequest)
+
+    return {
+      items: pageSlice.items.map(toExamPaperDto),
+      pagination: pageSlice.pagination,
+      totalCount: allRecords.length,
+      availableYears: collectAvailableYears(allRecords)
+    }
   }
 }

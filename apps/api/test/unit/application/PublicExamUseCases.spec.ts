@@ -137,4 +137,26 @@ describe('Public PhD exam archive use cases', () => {
 
     await expect(getPublicExam.execute('missing-exam-id')).rejects.toThrow(DomainError)
   })
+
+  it('paginates public exams while keeping full archive facets and clamping out-of-range pages', async () => {
+    const { listPublicExams } = await seedPublishedArchive()
+
+    const page1 = await listPublicExams.execute({ page: 1, pageSize: 2 })
+    expect(page1.items).toHaveLength(2)
+    expect(page1.facets.totalPapers).toBe(3)
+    expect(page1.pagination).toEqual({
+      page: 1,
+      pageSize: 2,
+      totalItems: 3,
+      totalPages: 2,
+      hasPreviousPage: false,
+      hasNextPage: true
+    })
+
+    const clamped = await listPublicExams.execute({ page: 7, pageSize: 2 })
+    expect(clamped.items).toHaveLength(1)
+    expect(clamped.pagination.page).toBe(2)
+    expect(clamped.pagination.hasPreviousPage).toBe(true)
+    expect(clamped.pagination.hasNextPage).toBe(false)
+  })
 })

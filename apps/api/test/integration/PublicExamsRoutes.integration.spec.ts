@@ -106,6 +106,20 @@ describe('Public PhD exams HTTP routes (PGlite integration)', () => {
     const multiMatBody = (await multiMatRes.json()) as PublicExamListResponseDto
     expect(multiMatBody.items.map((item) => item.id)).toEqual([coeff3.id])
     expect(multiMatBody.facets.totalPapers).toBe(2)
+    expect(multiMatBody.pagination.totalItems).toBe(1)
+
+    const pagedRes = await ctx.app.request('/api/exams?page=2&pageSize=1')
+    expect(pagedRes.status).toBe(200)
+    const pagedBody = (await pagedRes.json()) as PublicExamListResponseDto
+    expect(pagedBody.items).toHaveLength(1)
+    expect(pagedBody.pagination).toEqual({
+      page: 2,
+      pageSize: 1,
+      totalItems: 2,
+      totalPages: 2,
+      hasPreviousPage: true,
+      hasNextPage: false
+    })
 
     const detailRes = await ctx.app.request(`/api/exams/${coeff3.id}`)
     expect(detailRes.status).toBe(200)
@@ -150,6 +164,9 @@ describe('Public PhD exams HTTP routes (PGlite integration)', () => {
 
     const badFilter = await ctx.app.request('/api/exams?year=2015')
     expect(badFilter.status).toBe(400)
+
+    const badPage = await ctx.app.request('/api/exams?page=0')
+    expect(badPage.status).toBe(400)
 
     const missingExam = await ctx.app.request('/api/exams/does-not-exist')
     expect(missingExam.status).toBe(404)

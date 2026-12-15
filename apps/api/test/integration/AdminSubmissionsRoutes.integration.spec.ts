@@ -216,6 +216,23 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     const listBody = (await listRes.json()) as AdminSubmissionsListResponseDto
     expect(listBody.items.map((item) => item.id)).toEqual([filesReceipt.id, noteReceipt.id])
     expect(listBody.counts).toEqual({ all: 2, new: 2, reviewed: 0, done: 0, archived: 0 })
+    expect(listBody.pagination.totalItems).toBe(2)
+
+    const pagedRes = await ctx.app.request('/api/admin/submissions?page=2&pageSize=1', {
+      headers: AUTH_HEADER
+    })
+    expect(pagedRes.status).toBe(200)
+    const pagedBody = (await pagedRes.json()) as AdminSubmissionsListResponseDto
+    expect(pagedBody.items.map((item) => item.id)).toEqual([noteReceipt.id])
+    expect(pagedBody.pagination).toMatchObject({
+      page: 2,
+      pageSize: 1,
+      totalItems: 2,
+      totalPages: 2
+    })
+    expect(
+      (await ctx.app.request('/api/admin/submissions?page=0', { headers: AUTH_HEADER })).status
+    ).toBe(400)
 
     // Download single raw file securely
     const firstFile = filesReceipt.files[0]

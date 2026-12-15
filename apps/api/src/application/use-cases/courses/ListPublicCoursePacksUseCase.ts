@@ -1,4 +1,8 @@
-import type { CoursePackFilterInput, PublicCoursePackListResponseDto } from 'contracts'
+import {
+  type CoursePackFilterInput,
+  paginateItems,
+  type PublicCoursePackListResponseDto
+} from 'contracts'
 
 import type { ICoursePackRepository } from '../../ports/ICoursePackRepository'
 import { buildPublicCourseFacets } from './buildPublicCourseFacets'
@@ -26,13 +30,17 @@ export class ListPublicCoursePacksUseCase {
   }
 
   async execute(filters: CoursePackFilterInput = {}): Promise<PublicCoursePackListResponseDto> {
+    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
+
     if (!hasActiveFilters(filters)) {
       const allNonEmpty = (await this.coursePackRepository.list({})).filter(
         (pack) => pack.counts.total > 0
       )
+      const pageSlice = paginateItems(allNonEmpty, pageRequest)
       return {
-        items: allNonEmpty.map(toCoursePackDto),
-        facets: buildPublicCourseFacets(allNonEmpty)
+        items: pageSlice.items.map(toCoursePackDto),
+        facets: buildPublicCourseFacets(allNonEmpty),
+        pagination: pageSlice.pagination
       }
     }
 
@@ -43,10 +51,12 @@ export class ListPublicCoursePacksUseCase {
 
     const nonEmptyFiltered = filtered.filter((pack) => pack.counts.total > 0)
     const nonEmptyAll = all.filter((pack) => pack.counts.total > 0)
+    const pageSlice = paginateItems(nonEmptyFiltered, pageRequest)
 
     return {
-      items: nonEmptyFiltered.map(toCoursePackDto),
-      facets: buildPublicCourseFacets(nonEmptyAll)
+      items: pageSlice.items.map(toCoursePackDto),
+      facets: buildPublicCourseFacets(nonEmptyAll),
+      pagination: pageSlice.pagination
     }
   }
 }

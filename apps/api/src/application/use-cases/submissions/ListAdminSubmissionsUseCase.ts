@@ -1,7 +1,8 @@
-import type {
-  AdminSubmissionsListQueryInput,
-  AdminSubmissionsListResponseDto,
-  AdminSubmissionStatusCountsDto
+import {
+  type AdminSubmissionsListQueryInput,
+  type AdminSubmissionsListResponseDto,
+  type AdminSubmissionStatusCountsDto,
+  paginateItems
 } from 'contracts'
 
 import { matchesSubmissionSearchQuery } from '../../../domain/submissions/submissionTriageValidation'
@@ -55,9 +56,12 @@ export class ListAdminSubmissionsUseCase {
       )
     })
 
+    const pageSlice = paginateItems(filtered, { page: filters.page, pageSize: filters.pageSize })
+
     return {
-      items: filtered.map(toAdminSubmissionItemDto),
-      counts
+      items: pageSlice.items.map(toAdminSubmissionItemDto),
+      counts,
+      pagination: pageSlice.pagination
     }
   }
 }

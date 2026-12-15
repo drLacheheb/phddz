@@ -66,6 +66,18 @@ describe('Admin submissions use cases', () => {
 
     const filteredByFilename = await h.list.execute({ query: 'page2.png' })
     expect(filteredByFilename.items.map((item) => item.id)).toEqual([second.id])
+
+    const paged = await h.list.execute({ page: 2, pageSize: 1 })
+    expect(paged.items.map((item) => item.id)).toEqual([first.id])
+    expect(paged.counts).toEqual({ all: 2, new: 1, reviewed: 0, done: 1, archived: 0 })
+    expect(paged.pagination).toEqual({
+      page: 2,
+      pageSize: 1,
+      totalItems: 2,
+      totalPages: 2,
+      hasPreviousPage: true,
+      hasNextPage: false
+    })
   })
 
   it('downloads single raw files and bundles all files into a ZIP archive', async () => {

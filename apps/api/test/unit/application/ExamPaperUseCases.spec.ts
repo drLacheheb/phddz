@@ -88,7 +88,7 @@ describe('PhD exam paper management', () => {
       })
     ).rejects.toThrow(DomainError)
 
-    expect(await listExams.execute()).toHaveLength(0)
+    expect((await listExams.execute()).items).toHaveLength(0)
   })
 
   it.each([2016, 2099])('rejects out of range year %i before storing a PDF', async (year) => {
@@ -107,7 +107,7 @@ describe('PhD exam paper management', () => {
       })
     ).rejects.toThrow(DomainError)
 
-    expect(await listExams.execute()).toHaveLength(0)
+    expect((await listExams.execute()).items).toHaveLength(0)
   })
 
   it('rolls back the stored PDF when saving exam metadata fails', async () => {
@@ -247,7 +247,47 @@ describe('PhD exam paper management', () => {
 
     await deleteExam.execute(published.id)
 
-    expect(await listExams.execute()).toHaveLength(0)
+    expect((await listExams.execute()).items).toHaveLength(0)
     expect(await storage.exists('published', storageKey)).toBe(false)
+  })
+
+  it('paginates admin exam listings with totalCount, availableYears, and page clamping', async () => {
+    const { createCategory, publishExam, listExams } = createExamFixture()
+    const { usthb, ai, ml } = await seedCoreCategories(createCategory)
+
+    for (const year of [2023, 2024, 2025]) {
+      await publishExam.execute({
+        universityId: usthb.id,
+        specialtyId: ai.id,
+        year,
+        coeff: 3,
+        language: 'FR',
+        materialIds: [ml.id],
+        file: {
+          fileName: `exam-${String(year)}.pdf`,
+          mimeType: 'application/pdf',
+          bytes: SAMPLE_PDF_V1
+        }
+      })
+    }
+
+    const page1 = await listExams.execute({ page: 1, pageSize: 2 })
+    expect(page1.items).toHaveLength(2)
+    expect(page1.totalCount).toBe(3)
+    expect(page1.availableYears).toEqual([2025, 2024, 2023])
+    expect(page1.pagination).toEqual({
+      page: 1,
+      pageSize: 2,
+      totalItems: 3,
+      totalPages: 2,
+      hasPreviousPage: false,
+      hasNextPage: true
+    })
+
+    const clamped = await listExams.execute({ page: 9, pageSize: 2 })
+    expect(clamped.items).toHaveLength(1)
+    expect(clamped.pagination.page).toBe(2)
+    expect(clamped.pagination.hasPreviousPage).toBe(true)
+    expect(clamped.pagination.hasNextPage).toBe(false)
   })
 })

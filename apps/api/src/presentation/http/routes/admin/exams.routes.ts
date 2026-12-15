@@ -84,25 +84,29 @@ async function parseExamMultipart(request: Request): Promise<{
   return { metadata: parsed.data, file }
 }
 
+function parseAdminExamFilters(rawQuery: Record<string, string | undefined>) {
+  return examPaperFilterSchema.safeParse({
+    query: rawQuery.query,
+    universityId: rawQuery.universityId,
+    specialtyId: rawQuery.specialtyId,
+    materialId: rawQuery.materialId,
+    year: rawQuery.year,
+    coeff: rawQuery.coeff,
+    page: rawQuery.page,
+    pageSize: rawQuery.pageSize
+  })
+}
+
 function registerExamReadRoutes(routes: Hono, deps: AdminExamsRouteDeps): void {
   routes.get('/', async (c) => {
-    const rawQuery = c.req.query()
-    const parsedFilters = examPaperFilterSchema.safeParse({
-      query: rawQuery.query ?? undefined,
-      universityId: rawQuery.universityId ?? undefined,
-      specialtyId: rawQuery.specialtyId ?? undefined,
-      materialId: rawQuery.materialId ?? undefined,
-      year: rawQuery.year ?? undefined,
-      coeff: rawQuery.coeff ?? undefined
-    })
-
+    const parsedFilters = parseAdminExamFilters(c.req.query())
     if (!parsedFilters.success) {
       return c.json({ error: 'Invalid filter parameters' }, 400)
     }
 
     try {
-      const items = await deps.listExamPapersUseCase.execute(parsedFilters.data)
-      return c.json({ items })
+      const result = await deps.listExamPapersUseCase.execute(parsedFilters.data)
+      return c.json(result)
     } catch (error: unknown) {
       return respondWithDomainError(c, error)
     }

@@ -155,4 +155,24 @@ describe('Public Course Pack Use Cases (US-3.2 & CON-6)', () => {
     })
     expect(s5WithCours.items).toHaveLength(0)
   })
+
+  it('paginates public course packs while preserving full archive facets', async () => {
+    const h = await setupSeededCatalog()
+
+    const page1 = await h.listPublic.execute({ page: 1, pageSize: 1 })
+    expect(page1.items).toHaveLength(1)
+    expect(page1.facets.totalPacks).toBe(2)
+    expect(page1.pagination).toEqual({
+      page: 1,
+      pageSize: 1,
+      totalItems: 2,
+      totalPages: 2,
+      hasPreviousPage: false,
+      hasNextPage: true
+    })
+
+    const clamped = await h.listPublic.execute({ page: 9, pageSize: 1 })
+    expect(clamped.items).toHaveLength(1)
+    expect(clamped.pagination.page).toBe(2)
+  })
 })

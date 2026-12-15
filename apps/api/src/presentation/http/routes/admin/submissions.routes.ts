@@ -30,14 +30,22 @@ async function readJsonBody(request: Request): Promise<unknown> {
   }
 }
 
+function parseNonEmptyParam(value: string | undefined): string | undefined {
+  return value && value.length > 0 ? value : undefined
+}
+
+function parseAdminSubmissionsQuery(rawQuery: Record<string, string | undefined>) {
+  return adminSubmissionsListQuerySchema.safeParse({
+    status: parseNonEmptyParam(rawQuery.status),
+    query: parseNonEmptyParam(rawQuery.query),
+    page: parseNonEmptyParam(rawQuery.page),
+    pageSize: parseNonEmptyParam(rawQuery.pageSize)
+  })
+}
+
 function registerSubmissionReadRoutes(routes: Hono, deps: AdminSubmissionsRouteDeps): void {
   routes.get('/', async (c) => {
-    const rawQuery = c.req.query()
-    const parsedQuery = adminSubmissionsListQuerySchema.safeParse({
-      status: rawQuery.status && rawQuery.status.length > 0 ? rawQuery.status : undefined,
-      query: rawQuery.query && rawQuery.query.length > 0 ? rawQuery.query : undefined
-    })
-
+    const parsedQuery = parseAdminSubmissionsQuery(c.req.query())
     if (!parsedQuery.success) {
       return c.json({ error: 'Invalid filter parameters' }, 400)
     }

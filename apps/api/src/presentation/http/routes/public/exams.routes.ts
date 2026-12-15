@@ -48,7 +48,9 @@ function registerPublicListRoute(routes: Hono, deps: PublicExamsRouteDeps): void
       materialIds: parseMaterialIdQueries(c),
       year: parseOptionalParam(rawQuery.year),
       coeff: parseOptionalParam(rawQuery.coeff),
-      language: parseOptionalParam(rawQuery.language)
+      language: parseOptionalParam(rawQuery.language),
+      page: parseOptionalParam(rawQuery.page),
+      pageSize: parseOptionalParam(rawQuery.pageSize)
     })
 
     if (!parsedFilters.success) {

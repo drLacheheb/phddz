@@ -1,4 +1,4 @@
-import type { ExamPaperFilterInput, PublicExamListResponseDto } from 'contracts'
+import { type ExamPaperFilterInput, paginateItems, type PublicExamListResponseDto } from 'contracts'
 
 import type { IExamPaperRepository } from '../../ports/IExamPaperRepository'
 import { buildPublicExamFacets } from './buildPublicExamFacets'
@@ -25,11 +25,15 @@ export class ListPublicExamPapersUseCase {
   }
 
   async execute(filters: ExamPaperFilterInput = {}): Promise<PublicExamListResponseDto> {
+    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
+
     if (!hasActiveFilters(filters)) {
       const allRecords = await this.examPaperRepository.list({})
+      const pageSlice = paginateItems(allRecords, pageRequest)
       return {
-        items: allRecords.map(toExamPaperDto),
-        facets: buildPublicExamFacets(allRecords)
+        items: pageSlice.items.map(toExamPaperDto),
+        facets: buildPublicExamFacets(allRecords),
+        pagination: pageSlice.pagination
       }
     }
 
@@ -37,10 +41,12 @@ export class ListPublicExamPapersUseCase {
       this.examPaperRepository.list(filters),
       this.examPaperRepository.list({})
     ])
+    const pageSlice = paginateItems(filteredRecords, pageRequest)
 
     return {
-      items: filteredRecords.map(toExamPaperDto),
-      facets: buildPublicExamFacets(allRecords)
+      items: pageSlice.items.map(toExamPaperDto),
+      facets: buildPublicExamFacets(allRecords),
+      pagination: pageSlice.pagination
     }
   }
 }
