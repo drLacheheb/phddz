@@ -7,6 +7,7 @@ const ADMIN_NAME = 'PhDDZ Curator'
 const ADMIN_EMAIL = 'curator@phddz.org'
 const ADMIN_PASSWORD = 'strongpassword123'
 const SAMPLE_PDF_BUFFER = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+const SAMPLE_PNG_BUFFER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])
 
 async function signInAsAdmin(page: Page): Promise<void> {
   await page.goto('/login')
@@ -321,6 +322,246 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(deleteDialog.getByText('Delete course pack?')).toBeVisible()
     await deleteDialog.getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByText('No course packs yet')).toBeVisible()
+  })
+
+  test('reviews, downloads, triages, purges, and deletes submissions in Admin Inbox across Light/Dark and Arabic RTL', async ({
+    page,
+    playwright
+  }) => {
+    await restoreAdminSession(page)
+
+    // Seed a published catalog exam PDF so we can prove CON-1 (purge/delete never touches published storage)
+    const catalogRes = await page.request.get('/api/admin/categories')
+    const catalog = (await catalogRes.json()) as {
+      universities: { id: string }[]
+      specialties: { id: string }[]
+      materials: { id: string }[]
+    }
+    const publishedExamRes = await page.request.post('/api/admin/exams', {
+      multipart: {
+        universityId: catalog.universities[0]?.id ?? '',
+        specialtyId: catalog.specialties[0]?.id ?? '',
+        year: '2025',
+        coeff: '3',
+        language: 'FR',
+        materialIds: JSON.stringify([catalog.materials[0]?.id ?? '']),
+        file: {
+          name: 'Published_Catalog_Check.pdf',
+          mimeType: 'application/pdf',
+          buffer: SAMPLE_PDF_BUFFER
+        }
+      }
+    })
+    expect(publishedExamRes.status()).toBe(201)
+    const publishedExam = (await publishedExamRes.json()) as { id: string }
+
+    try {
+      // Submit 3 anonymous contributions via the public endpoint (including a 2-file submission)
+      const anonContext = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' })
+      const noteSubRes = await anonContext.post('/api/submissions', {
+        data: {
+          mode: 'note',
+          note: 'Drive archive link: https://drive.google.com/drive/folders/constantine-2024'
+        }
+      })
+      expect(noteSubRes.status()).toBe(201)
+
+      const multiFileForm = new FormData()
+      multiFileForm.append('mode', 'both')
+      multiFileForm.append('contributorName', '@amina_esi')
+      multiFileForm.append(
+        'note',
+        'USTHB 2025 AI exam scans + https://drive.google.com/drive/folders/usthb-2025-ai'
+      )
+      multiFileForm.append(
+        'files',
+        new File([SAMPLE_PDF_BUFFER], 'USTHB_2025_AI_Coeff1.pdf', { type: 'application/pdf' })
+      )
+      multiFileForm.append(
+        'files',
+        new File([SAMPLE_PNG_BUFFER], 'USTHB_2025_AI_Page2.png', { type: 'image/png' })
+      )
+      const filesSubRes = await fetch('http://127.0.0.1:4173/api/submissions', {
+        method: 'POST',
+        body: multiFileForm
+      })
+      expect(filesSubRes.status).toBe(201)
+      const createdSubmission = (await filesSubRes.json()) as {
+        id: string
+        files: { id: string }[]
+      }
+      const rawFileId = createdSubmission.files[0]?.id ?? ''
+
+      const thirdSubRes = await anonContext.post('/api/submissions', {
+        multipart: {
+          mode: 'both',
+          contributorName: '@karim_usthb',
+          note: 'Scan file ready for Typst',
+          files: {
+            name: 'Scan_Page1.png',
+            mimeType: 'image/png',
+            buffer: SAMPLE_PNG_BUFFER
+          }
+        }
+      })
+      expect(thirdSubRes.status()).toBe(201)
+
+      // Unauthenticated requests to Admin Inbox endpoints must return 401 (CON-2)
+      expect((await anonContext.get('/api/admin/submissions')).status()).toBe(401)
+      expect(
+        (
+          await anonContext.get(`/api/admin/submissions/${createdSubmission.id}/files/${rawFileId}`)
+        ).status()
+      ).toBe(401)
+      await anonContext.dispose()
+
+      // Open Admin Inbox from sidebar and verify live New badge + newest-first triage list
+      const inboxNavLink = page.getByRole('link', { name: /Inbox/i })
+      await inboxNavLink.click()
+      await expect(page).toHaveURL(/\/submissions/)
+      await expect(page.getByRole('heading', { name: 'Submissions Inbox' })).toBeVisible()
+      await expect(page.getByText('3 submissions')).toBeVisible()
+      await expect(inboxNavLink).toContainText('3')
+
+      // Search by contributor/filename and clear
+      await page.getByLabel('Search submissions').fill('USTHB_2025_AI_Coeff1.pdf')
+      await expect(page.getByText('@amina_esi')).toBeVisible()
+      await expect(page.getByText('@karim_usthb')).toBeHidden()
+      await page.getByRole('button', { name: 'Clear search' }).click()
+      await expect(page.getByText('@karim_usthb')).toBeVisible()
+
+      // Audit populated /submissions in Light & Dark themes + UX/UI compliance
+      await expectAccessibleInBothThemes(page, '/submissions (populated)')
+      await expectUxUiCompliance(page, 'admin /submissions (populated)', { requireActiveNav: true })
+      await expectVisibleKeyboardFocus(page, 'admin /submissions (populated)')
+
+      // Open Review Drawer for @amina_esi
+      await page.getByRole('button', { name: 'Review submission from @amina_esi' }).click()
+      const drawer = page.getByRole('dialog', { name: '@amina_esi' })
+      await expect(drawer).toBeVisible()
+      await expect(drawer).toHaveAttribute('data-side', 'right')
+      await expect(
+        drawer.getByRole('link', {
+          name: 'drive.google.com/drive/folders/usthb-2025-ai',
+          exact: true
+        })
+      ).toBeVisible()
+      await expect(drawer.getByText('Attached Raw Files (2)')).toBeVisible()
+      await expect(drawer.getByRole('link', { name: 'Download all' })).toBeVisible()
+      await expect(drawer.getByText('USTHB_2025_AI_Coeff1.pdf')).toBeVisible()
+
+      // Verify authenticated raw file & ZIP downloads succeed with safe attachment headers
+      const downloadRes = await page.request.get(
+        `/api/admin/submissions/${createdSubmission.id}/files/${rawFileId}`
+      )
+      expect(downloadRes.status()).toBe(200)
+      expect(downloadRes.headers()['content-disposition']).toBe(
+        'attachment; filename="USTHB_2025_AI_Coeff1.pdf"'
+      )
+      expect(await downloadRes.body()).toEqual(SAMPLE_PDF_BUFFER)
+
+      const zipRes = await page.request.get(
+        `/api/admin/submissions/${createdSubmission.id}/files/archive`
+      )
+      expect(zipRes.status()).toBe(200)
+      expect(zipRes.headers()['content-type']).toBe('application/zip')
+      expect((await zipRes.body()).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
+
+      // Audit open Review Drawer in WCAG + UX/UI compliance
+      await expectAccessible(page, '/submissions Review Drawer')
+      await expectUxUiCompliance(page, 'admin /submissions Review Drawer')
+
+      // Update status to Done and save private internal curator note
+      await drawer.getByRole('button', { name: 'Done', exact: true }).click()
+      await expect(drawer.getByRole('button', { name: 'Done', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      await drawer
+        .getByLabel('Internal curator note')
+        .fill('Coeff 1 verified; ready for Typst transcription.')
+      await drawer.getByRole('button', { name: 'Save note' }).click()
+      await expect(drawer.getByRole('button', { name: 'Save note' })).toBeDisabled()
+
+      // Reload and verify status & internal curator note persist
+      await page.reload()
+      await expect(page.getByRole('heading', { name: 'Submissions Inbox' })).toBeVisible()
+      await page.getByRole('tab', { name: /Done \(1\)/ }).click()
+      await page.getByRole('button', { name: 'Review submission from @amina_esi' }).click()
+      const reloadedDrawer = page.getByRole('dialog', { name: '@amina_esi' })
+      await expect(
+        reloadedDrawer.getByRole('button', { name: 'Done', exact: true })
+      ).toHaveAttribute('aria-pressed', 'true')
+      await expect(reloadedDrawer.getByLabel('Internal curator note')).toHaveValue(
+        'Coeff 1 verified; ready for Typst transcription.'
+      )
+
+      // Purge raw files via AlertDialog confirmation and verify CON-1 (published exam untouched)
+      await reloadedDrawer.getByRole('button', { name: 'Purge raw files' }).click()
+      const purgeDialog = page.getByRole('alertdialog')
+      await expect(purgeDialog.getByText('Purge raw inbox files?')).toBeVisible()
+      await purgeDialog.getByRole('button', { name: 'Purge files' }).click()
+      await expect(
+        reloadedDrawer.getByText('Raw files were permanently purged from inbox storage.')
+      ).toBeVisible()
+      await expect(reloadedDrawer.getByRole('button', { name: 'Purge raw files' })).toBeDisabled()
+
+      expect(
+        (
+          await page.request.get(
+            `/api/admin/submissions/${createdSubmission.id}/files/${rawFileId}`
+          )
+        ).status()
+      ).toBe(404)
+      const publishedPdfAfterPurge = await page.request.get(
+        `/api/admin/exams/${publishedExam.id}/file`
+      )
+      expect(publishedPdfAfterPurge.status()).toBe(200)
+      expect(await publishedPdfAfterPurge.body()).toEqual(SAMPLE_PDF_BUFFER)
+
+      // Close drawer and verify Arabic RTL layout + drawer flipping left + WCAG
+      await page.keyboard.press('Escape')
+      await expect(reloadedDrawer).toBeHidden()
+      await page.getByRole('tab', { name: /All \(3\)/ }).click()
+
+      await page.getByRole('button', { name: 'Change language' }).click()
+      await page.getByRole('menuitem', { name: 'Arabic' }).click()
+      await expect(page.getByRole('heading', { name: 'صندوق المساهمات' })).toBeVisible()
+      await expect(page.getByText('3 مساهمات')).toBeVisible()
+      await expectAccessibleInBothThemes(page, '/submissions (Arabic RTL)')
+      await expectUxUiCompliance(page, 'admin /submissions (Arabic RTL)', {
+        requireActiveNav: true
+      })
+
+      await page.getByRole('button', { name: 'مراجعة مساهمة @amina_esi' }).click()
+      const arabicDrawer = page.getByRole('dialog', { name: '@amina_esi' })
+      await expect(arabicDrawer).toHaveAttribute('data-side', 'left')
+      await page.keyboard.press('Escape')
+      await expect(arabicDrawer).toBeHidden()
+
+      // Switch back to English and delete all 3 test submissions + temporary published exam
+      await page.getByRole('button', { name: 'تغيير اللغة' }).click()
+      await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
+      await expect(page.getByRole('heading', { name: 'Submissions Inbox' })).toBeVisible()
+
+      for (const label of ['@karim_usthb', '@amina_esi', 'Anonymous']) {
+        await page.getByRole('button', { name: `Review submission from ${label}` }).click()
+        const activeDrawer = page.getByRole('dialog', { name: label })
+        await activeDrawer.getByRole('button', { name: 'Delete submission' }).click()
+        const confirmDelete = page.getByRole('alertdialog')
+        await confirmDelete.getByRole('button', { name: 'Delete' }).click()
+        await expect(activeDrawer).toBeHidden()
+      }
+
+      await expect(page.getByText('No submissions yet')).toBeVisible()
+
+      // Clean up temporary published exam PDF (still intact after deleting all submissions!)
+      expect((await page.request.get(`/api/admin/exams/${publishedExam.id}/file`)).status()).toBe(
+        200
+      )
+    } finally {
+      await page.request.delete(`/api/admin/exams/${publishedExam.id}`)
+    }
   })
 
   test('signs out to /login, verifies locked /setup redirect, and passes WCAG in both themes', async ({

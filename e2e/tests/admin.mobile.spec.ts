@@ -201,4 +201,59 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
 
     await context.close()
   })
+
+  test('passes strict mobile layout on /submissions and open Review Drawer', async ({
+    browser
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    })
+    await context.addCookies(adminCookies)
+    const page = await context.newPage()
+
+    // Ensure at least one rich submission with Drive link + file exists for mobile drawer audit
+    const seedRes = await page.request.post('/api/submissions', {
+      multipart: {
+        mode: 'both',
+        contributorName: '@mobile_audit',
+        note: 'Mobile drawer audit note + https://drive.google.com/drive/folders/mobile-audit-2025',
+        files: {
+          name: 'Mobile_Audit_Exam.pdf',
+          mimeType: 'application/pdf',
+          buffer: Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+        }
+      }
+    })
+    expect(seedRes.status()).toBe(201)
+    const seeded = (await seedRes.json()) as { id: string }
+
+    await auditAdminRouteOnMobile(page, '/submissions', 'admin /submissions')
+
+    // Audit open Review Drawer on narrow 360px viewport in EN LTR and AR RTL
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('button', { name: 'Review submission from @mobile_audit' }).tap()
+    const drawer = page.getByRole('dialog', { name: '@mobile_audit' })
+    await expect(drawer).toBeVisible()
+    await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, Review Drawer EN]')
+    await expectUxUiCompliance(page, 'admin /submissions [narrow-360, Review Drawer EN]')
+    await page.keyboard.press('Escape')
+    await expect(drawer).toBeHidden()
+
+    await switchAdminMobileLanguage(page, 'ar')
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('button', { name: 'مراجعة مساهمة @mobile_audit' }).tap()
+    const arDrawer = page.getByRole('dialog', { name: '@mobile_audit' })
+    await expect(arDrawer).toBeVisible()
+    await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, Review Drawer AR]')
+    await expectUxUiCompliance(page, 'admin /submissions [narrow-360, Review Drawer AR]')
+    await page.keyboard.press('Escape')
+    await expect(arDrawer).toBeHidden()
+    await switchAdminMobileLanguage(page, 'en')
+
+    // Clean up seeded mobile test submission
+    expect((await page.request.delete(`/api/admin/submissions/${seeded.id}`)).status()).toBe(200)
+    await context.close()
+  })
 })
