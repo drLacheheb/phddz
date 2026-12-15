@@ -50,8 +50,9 @@ async function listBucketFiles(
   }
 }
 
-function postSingleFile(app: Hono, file: File) {
+function postSingleFile(app: Hono, file: File, mode = 'files') {
   const form = new FormData()
+  form.append('mode', mode)
   form.append('files', file)
   return app.request('/api/submissions', { method: 'POST', body: form })
 }
@@ -149,6 +150,7 @@ describe('Public submissions HTTP routes (PGlite integration)', () => {
   it('accepts multi-file multipart uploads with zero note and stores files only in inbox', async () => {
     const ctx = buildTestContext(pg, tempStorageDir)
     const formData = new FormData()
+    formData.append('mode', 'files')
     formData.append('files', new File([SAMPLE_PDF], 'usthb_2025.pdf', { type: 'application/pdf' }))
     formData.append('files', new File([SAMPLE_PNG], 'page2.png', { type: 'image/png' }))
     formData.append('files', new File([SAMPLE_ZIP], 'archive.zip', { type: 'application/zip' }))
@@ -183,6 +185,7 @@ describe('Public submissions HTTP routes (PGlite integration)', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        mode: 'note',
         note: 'Google Drive link: https://drive.google.com/drive/folders/phd-exams-2025'
       })
     })
@@ -193,6 +196,7 @@ describe('Public submissions HTTP routes (PGlite integration)', () => {
     expect(jsonReceipt.note).toContain('drive.google.com')
 
     const formData = new FormData()
+    formData.append('mode', 'note')
     formData.append('contributorName', '@karim_constantine')
     formData.append('note', 'Request: Please add Constantine 2 2023 Distributed Systems exam')
     const multipartRes = await ctx.app.request('/api/submissions', {
@@ -209,6 +213,7 @@ describe('Public submissions HTTP routes (PGlite integration)', () => {
   it('accepts combined files, note, and contributor handle under a single submission entry', async () => {
     const ctx = buildTestContext(pg, tempStorageDir)
     const formData = new FormData()
+    formData.append('mode', 'both')
     formData.append('contributorName', 'Nadia (USTHB)')
     formData.append('note', 'Scanned 2025 AI exam with solution draft')
     formData.append('files', new File([SAMPLE_PDF], 'ai_2025.pdf', { type: 'application/pdf' }))
@@ -235,7 +240,7 @@ describe('Public submissions HTTP routes (PGlite integration)', () => {
     const emptyRes = await ctx.app.request('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ note: '   ' })
+      body: JSON.stringify({ mode: 'note', note: '   ' })
     })
     expect(emptyRes.status).toBe(400)
 
@@ -277,7 +282,7 @@ describe('Public submissions HTTP routes (PGlite integration)', () => {
           'Content-Type': 'application/json',
           'X-Forwarded-For': ip
         },
-        body: JSON.stringify({ note: `Submission ${label}` })
+        body: JSON.stringify({ mode: 'note', note: `Submission ${label}` })
       })
 
     expect((await sendFromIp('203.0.113.10', '1')).status).toBe(201)
@@ -299,6 +304,7 @@ describe('Public submissions HTTP routes (PGlite integration)', () => {
     const ctx = buildTestContext(pg, tempStorageDir)
     const token = 'PRIVATE_INBOX_CON2_SENTINEL_9981'
     const formData = new FormData()
+    formData.append('mode', 'both')
     formData.append('contributorName', 'SecretSender')
     formData.append('note', `Please review ${token}`)
     formData.append('files', new File([SAMPLE_PDF], `${token}.pdf`, { type: 'application/pdf' }))

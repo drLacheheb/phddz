@@ -8,7 +8,8 @@ import {
 import { describe, expect, it } from 'vitest'
 
 import {
-  assertSubmissionHasContent,
+  assertSubmissionMatchesMode,
+  assertValidSubmissionMode,
   DomainError,
   normalizeContributorName,
   normalizeSubmissionNote,
@@ -262,22 +263,48 @@ describe('Submission metadata and content rules', () => {
     expect(sanitizeSubmissionFilename('   ')).toBe('attachment')
   })
 
-  it('requires at least a note or one validated file', () => {
-    expect(() => {
-      assertSubmissionHasContent(null, [])
-    }).toThrow(DomainError)
-
-    expect(() => {
-      assertSubmissionHasContent('Please add USTHB 2024 AI exam', [])
-    }).not.toThrow()
-
+  it('enforces strict contribution mode invariants across files, note, and both', () => {
     const validFile = validateSubmissionFile({
       fileName: 'exam.pdf',
       mimeType: 'application/pdf',
       bytes: VALID_PDF
     })
+
     expect(() => {
-      assertSubmissionHasContent(null, [validFile])
+      assertValidSubmissionMode('invalid')
+    }).toThrow(DomainError)
+
+    expect(() => {
+      assertSubmissionMatchesMode('files', null, [validFile])
     }).not.toThrow()
+    expect(() => {
+      assertSubmissionMatchesMode('files', null, [])
+    }).toThrow(DomainError)
+    expect(() => {
+      assertSubmissionMatchesMode('files', 'Unexpected note', [validFile])
+    }).toThrow(DomainError)
+
+    expect(() => {
+      assertSubmissionMatchesMode('note', 'Please add USTHB 2024 AI exam', [])
+    }).not.toThrow()
+    expect(() => {
+      assertSubmissionMatchesMode('note', null, [])
+    }).toThrow(DomainError)
+    expect(() => {
+      assertSubmissionMatchesMode('note', 'Link with file', [validFile])
+    }).toThrow(DomainError)
+
+    expect(() => {
+      assertSubmissionMatchesMode('both', 'Exam + context', [validFile])
+    }).not.toThrow()
+    expect(() => {
+      assertSubmissionMatchesMode('both', null, [])
+    }).toThrow(DomainError)
+    expect(() => {
+      assertSubmissionMatchesMode('both', 'Only note', [])
+    }).toThrow(DomainError)
+    expect(() => {
+      assertSubmissionMatchesMode('both', null, [validFile])
+    }).toThrow(DomainError)
   })
 })

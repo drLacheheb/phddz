@@ -33,6 +33,7 @@ describe('SubmitContributionUseCase', () => {
     const useCase = new SubmitContributionUseCase(repo, storage)
 
     const receipt = await useCase.execute({
+      mode: 'files',
       files: [
         { fileName: 'usthb_2025.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF },
         { fileName: 'page2.png', mimeType: 'image/png', bytes: SAMPLE_PNG }
@@ -62,6 +63,7 @@ describe('SubmitContributionUseCase', () => {
     const useCase = new SubmitContributionUseCase(repo, storage)
 
     const receipt = await useCase.execute({
+      mode: 'note',
       note: 'Google Drive folder: https://drive.google.com/drive/folders/example-2025',
       files: []
     })
@@ -82,6 +84,7 @@ describe('SubmitContributionUseCase', () => {
     const useCase = new SubmitContributionUseCase(repo, storage)
 
     const receipt = await useCase.execute({
+      mode: 'both',
       contributorName: '@sara_esi',
       note: 'ESI 2024 AI exam + notes',
       files: [{ fileName: 'esi_2024.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF }]
@@ -94,12 +97,31 @@ describe('SubmitContributionUseCase', () => {
     expect(storage.listKeys('inbox')).toHaveLength(1)
   })
 
-  it('rejects empty submissions without writing to storage or the database', async () => {
+  it('rejects empty and mode-mismatched submissions without writing to storage or the database', async () => {
     const repo = new FakeSubmissionRepository()
     const storage = new FakeFileStorageGateway()
     const useCase = new SubmitContributionUseCase(repo, storage)
 
-    await expect(useCase.execute({ note: '   ', files: [] })).rejects.toThrow(DomainError)
+    await expect(useCase.execute({ mode: 'note', note: '   ', files: [] })).rejects.toThrow(
+      DomainError
+    )
+    await expect(
+      useCase.execute({
+        mode: 'note',
+        note: 'Should fail because file attached',
+        files: [{ fileName: 'a.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF }]
+      })
+    ).rejects.toThrow(DomainError)
+    await expect(
+      useCase.execute({
+        mode: 'files',
+        note: 'Disallowed note in files mode',
+        files: [{ fileName: 'a.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF }]
+      })
+    ).rejects.toThrow(DomainError)
+    await expect(
+      useCase.execute({ mode: 'both', note: 'Missing file', files: [] })
+    ).rejects.toThrow(DomainError)
     expect(repo.listAll()).toHaveLength(0)
     expect(storage.listKeys('inbox')).toHaveLength(0)
   })
@@ -112,6 +134,7 @@ describe('SubmitContributionUseCase', () => {
 
     await expect(
       useCase.execute({
+        mode: 'both',
         note: 'Should roll back files',
         files: [
           { fileName: 'one.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF },
@@ -131,6 +154,7 @@ describe('SubmitContributionUseCase', () => {
 
     await expect(
       useCase.execute({
+        mode: 'files',
         files: [
           { fileName: 'first.pdf', mimeType: 'application/pdf', bytes: SAMPLE_PDF },
           { fileName: 'second.png', mimeType: 'image/png', bytes: SAMPLE_PNG }
