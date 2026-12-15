@@ -1,0 +1,101 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type {
+  AdminSubmissionItemDto,
+  AdminSubmissionsListQueryInput,
+  AdminSubmissionsListResponseDto,
+  PurgeSubmissionFilesResponseDto,
+  SubmissionStatus
+} from 'contracts'
+
+import { apiJsonRequest, apiRequest } from '@/lib/api-client'
+
+export const submissionKeys = {
+  all: ['admin', 'submissions'] as const,
+  list: (filters: AdminSubmissionsListQueryInput) =>
+    ['admin', 'submissions', 'list', filters] as const
+}
+
+function buildSubmissionQueryString(filters: AdminSubmissionsListQueryInput): string {
+  const params = new URLSearchParams()
+  if (filters.status) {
+    params.set('status', filters.status)
+  }
+  if (filters.query && filters.query.trim().length > 0) {
+    params.set('query', filters.query.trim())
+  }
+  const encoded = params.toString()
+  return encoded.length > 0 ? `?${encoded}` : ''
+}
+
+export function useSubmissions(filters: AdminSubmissionsListQueryInput) {
+  return useQuery({
+    queryKey: submissionKeys.list(filters),
+    queryFn: () =>
+      apiRequest<AdminSubmissionsListResponseDto>(
+        `/api/admin/submissions${buildSubmissionQueryString(filters)}`
+      ),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true
+  })
+}
+
+export function useNewSubmissionsCount() {
+  return useQuery({
+    queryKey: submissionKeys.list({}),
+    queryFn: () => apiRequest<AdminSubmissionsListResponseDto>('/api/admin/submissions'),
+    select: (data) => data.counts.new,
+    staleTime: 0,
+    refetchOnWindowFocus: true
+  })
+}
+
+export function useUpdateSubmission() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      status,
+      adminNote
+    }: {
+      id: string
+      status?: SubmissionStatus | undefined
+      adminNote?: string | null | undefined
+    }) =>
+      apiJsonRequest<AdminSubmissionItemDto>(`/api/admin/submissions/${id}`, 'PATCH', {
+        ...(status !== undefined ? { status } : {}),
+        ...(adminNote !== undefined ? { adminNote } : {})
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: submissionKeys.all })
+    }
+  })
+}
+
+export function usePurgeSubmissionFiles() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiJsonRequest<PurgeSubmissionFilesResponseDto>(
+        `/api/admin/submissions/${id}/files`,
+        'DELETE'
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: submissionKeys.all })
+    }
+  })
+}
+
+export function useDeleteSubmission() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiJsonRequest<{ deleted: true }>(`/api/admin/submissions/${id}`, 'DELETE'),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: submissionKeys.all })
+    }
+  })
+}

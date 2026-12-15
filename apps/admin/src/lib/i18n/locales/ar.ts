@@ -1,6 +1,7 @@
 import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
 
 import { coursesAr } from './courses-ar'
+import { submissionsAr } from './submissions-ar'
 
 export const ar = {
   common: {
@@ -21,7 +22,8 @@ export const ar = {
     primaryAria: 'التنقل الرئيسي',
     phdExams: 'امتحانات الدكتوراه',
     courses: 'الدروس',
-    categories: 'التصنيفات'
+    categories: 'التصنيفات',
+    inbox: 'الوارد'
   },
   auth: {
     workspaceSubtitle: 'مساحة إدارة خاصة',
@@ -212,5 +214,6 @@ export const ar = {
       materialsRequired: 'اختر مقياسًا واحدًا على الأقل.'
     }
   },
-  courses: coursesAr
+  courses: coursesAr,
+  submissions: submissionsAr
 } as const

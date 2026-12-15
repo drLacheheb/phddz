@@ -129,5 +129,15 @@ describe('admin i18n configuration', () => {
     expect(instance.t('courses.packCount', { count: 2 })).toBe('حزمتان')
     expect(instance.t('courses.packCount', { count: 5 })).toBe('5 حزم')
     expect(instance.t('courses.packCount', { count: 14 })).toBe('14 حزمة')
+
+    expect(instance.t('submissions.submissionCount', { count: 0 })).toBe('0 مساهمات')
+    expect(instance.t('submissions.submissionCount', { count: 1 })).toBe('مساهمة واحدة')
+    expect(instance.t('submissions.submissionCount', { count: 2 })).toBe('مساهمتان')
+    expect(instance.t('submissions.submissionCount', { count: 4 })).toBe('4 مساهمات')
+    expect(instance.t('submissions.submissionCount', { count: 12 })).toBe('12 مساهمة')
+
+    expect(instance.t('submissions.fileCount', { count: 1 })).toBe('ملف واحد')
+    expect(instance.t('submissions.fileCount', { count: 2 })).toBe('ملفان')
+    expect(instance.t('submissions.fileCount', { count: 3 })).toBe('3 ملفات')
   })
 })

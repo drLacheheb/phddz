@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { useLocale } from 'i18n'
-import { BookOpen, FileText, FolderTree, LogOut } from 'lucide-react'
+import { BookOpen, FileText, FolderTree, Inbox, LogOut } from 'lucide-react'
 import { type CSSProperties, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -25,6 +25,7 @@ import {
 } from 'ui'
 
 import { authClient } from '@/lib/auth-client'
+import { useNewSubmissionsCount } from '@/modules/submissions/hooks/use-submissions'
 
 import LanguageSwitcherButton from '../components/language-switcher-button'
 import ThemeToggleButton from '../components/theme-toggle-button'
@@ -34,7 +35,8 @@ const routeApi = getRouteApi('/_authenticated')
 const NAV_ITEMS = [
   { to: '/exams', labelKey: 'nav.phdExams', icon: FileText },
   { to: '/courses', labelKey: 'nav.courses', icon: BookOpen },
-  { to: '/categories', labelKey: 'nav.categories', icon: FolderTree }
+  { to: '/categories', labelKey: 'nav.categories', icon: FolderTree },
+  { to: '/submissions', labelKey: 'nav.inbox', icon: Inbox }
 ] as const
 
 const SIDEBAR_STYLE = {
@@ -44,6 +46,7 @@ const SIDEBAR_STYLE = {
 function AdminSidebarNav({ pathname }: { pathname: string }) {
   const { t } = useTranslation()
   const { setOpenMobile } = useSidebar()
+  const { data: newSubmissionsCount = 0 } = useNewSubmissionsCount()
 
   return (
     <nav aria-label={t('nav.primaryAria')}>
@@ -64,6 +67,11 @@ function AdminSidebarNav({ pathname }: { pathname: string }) {
             >
               <Icon aria-hidden="true" />
               <span>{t(labelKey)}</span>
+              {to === '/submissions' && newSubmissionsCount > 0 && (
+                <span className="ms-auto inline-flex items-center justify-center rounded-full border bg-background px-1.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
+                  {String(newSubmissionsCount)}
+                </span>
+              )}
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}

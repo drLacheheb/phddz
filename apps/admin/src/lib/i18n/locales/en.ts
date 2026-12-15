@@ -1,6 +1,7 @@
 import { sharedCommonEn, sharedLanguagesEn } from 'i18n'
 
 import { coursesEn } from './courses-en'
+import { submissionsEn } from './submissions-en'
 
 export const en = {
   common: {
@@ -21,7 +22,8 @@ export const en = {
     primaryAria: 'Primary navigation',
     phdExams: 'PhD Exams',
     courses: 'Courses',
-    categories: 'Categories'
+    categories: 'Categories',
+    inbox: 'Inbox'
   },
   auth: {
     workspaceSubtitle: 'Private Admin Workspace',
@@ -201,5 +203,6 @@ export const en = {
       materialsRequired: 'Select at least one material.'
     }
   },
-  courses: coursesEn
+  courses: coursesEn,
+  submissions: submissionsEn
 } as const
