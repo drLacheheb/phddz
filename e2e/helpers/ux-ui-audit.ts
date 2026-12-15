@@ -101,13 +101,13 @@ export async function collectUxUiIssues(
     const isInsideOverlay = (el: Element): boolean =>
       Boolean(
         el.closest(
-          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="sheet-content"]'
+          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="sheet-content"], [data-slot="drawer-popup"]'
         )
       )
 
     const activeOverlays = Array.from(
       document.querySelectorAll(
-        '[role="dialog"], [role="alertdialog"], [data-slot="sheet-content"]'
+        '[role="dialog"], [role="alertdialog"], [data-slot="sheet-content"], [data-slot="drawer-popup"]'
       )
     ).filter((el) => isVisible(el))
     const hasModalOverlay = activeOverlays.length > 0
@@ -412,7 +412,7 @@ export async function collectUxUiIssues(
     // 13. Single Primary CTA per action container (Refactoring UI Ch. 2)
     const actionContainers = Array.from(
       document.querySelectorAll(
-        '[data-slot="sheet-footer"], [data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="card-footer"], [data-slot="empty-content"], [data-slot="item-actions"]'
+        '[data-slot="sheet-footer"], [data-slot="drawer-footer"], [data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="card-footer"], [data-slot="empty-content"], [data-slot="item-actions"]'
       )
     ).filter((el) => isVisible(el) && (!hasModalOverlay || isInsideOverlay(el)))
     for (const container of actionContainers) {
@@ -465,7 +465,8 @@ export async function collectUxUiIssues(
         slot === 'separator' ||
         slot === 'item-separator' ||
         slot === 'sidebar' ||
-        slot === 'sheet-content'
+        slot === 'sheet-content' ||
+        slot === 'drawer-popup'
       ) {
         return false
       }

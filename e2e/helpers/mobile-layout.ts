@@ -16,6 +16,7 @@ export type MobileLayoutIssueCode =
   | 'CARD_ALIGNMENT'
   | 'EDGE_GUTTER'
   | 'RTL_MIRRORING'
+  | 'CRAMPED_MOBILE_DRAWER'
 
 export interface MobileLayoutIssue {
   code: MobileLayoutIssueCode
@@ -153,14 +154,14 @@ export async function collectMobileLayoutIssues(
     const isInsideOverlayLayer = (el: Element): boolean => {
       return Boolean(
         el.closest(
-          '[role="dialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="sheet-content"], [data-slot="tooltip-content"]'
+          '[role="dialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="sheet-content"], [data-slot="drawer-popup"], [data-slot="tooltip-content"]'
         )
       )
     }
 
     const activeOverlays = Array.from(
       document.querySelectorAll(
-        '[role="dialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="sheet-content"]'
+        '[role="dialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="sheet-content"], [data-slot="drawer-popup"]'
       )
     ).filter((el) => isVisibleElement(el))
 
@@ -646,6 +647,40 @@ export async function collectMobileLayoutIssues(
             })
           }
         }
+      }
+    }
+
+    // 11. Mobile Form/Detail Drawers must be full-width bottom sheets (never cramped side strips)
+    const mobileFormDrawers = Array.from(
+      document.querySelectorAll(
+        '[data-slot="sheet-content"]:not([data-sidebar="sidebar"]):not([data-nav-drawer="true"]), [data-slot="drawer-popup"]'
+      )
+    ).filter((el) => isVisibleElement(el))
+
+    for (const drawer of mobileFormDrawers) {
+      const side = drawer.getAttribute('data-side')
+      const rect = drawer.getBoundingClientRect()
+      if (side !== 'bottom') {
+        issues.push({
+          code: 'CRAMPED_MOBILE_DRAWER',
+          selector: describeEl(drawer),
+          message: `Form/detail drawer opened on side="${side ?? 'unknown'}" on a ${String(viewportWidth)}px mobile viewport; use a full-width bottom drawer on mobile.`
+        })
+      }
+      if (rect.width < viewportWidth - 2) {
+        issues.push({
+          code: 'CRAMPED_MOBILE_DRAWER',
+          selector: describeEl(drawer),
+          message: `Mobile drawer width is ${String(Math.round(rect.width))}px (< ${String(viewportWidth)}px viewport width); form drawers must use full width on mobile.`,
+          details: { width: Math.round(rect.width), viewportWidth }
+        })
+      }
+      if (Math.abs(rect.bottom - viewportHeight) > 4 || rect.top < -1) {
+        issues.push({
+          code: 'CRAMPED_MOBILE_DRAWER',
+          selector: describeEl(drawer),
+          message: `Mobile bottom drawer bounds [${String(Math.round(rect.top))}..${String(Math.round(rect.bottom))}] are not anchored flush to viewport bottom (${String(viewportHeight)}px).`
+        })
       }
     }
 

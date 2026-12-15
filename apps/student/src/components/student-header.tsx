@@ -147,6 +147,7 @@ function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
         <Menu aria-hidden="true" />
       </SheetTrigger>
       <SheetContent
+        data-nav-drawer="true"
         side={isRtl ? 'left' : 'right'}
         closeLabel={t('common.close')}
         className="w-72 p-0"

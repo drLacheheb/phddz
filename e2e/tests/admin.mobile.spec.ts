@@ -116,13 +116,14 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
 
     await auditAdminRouteOnMobile(page, '/exams', 'admin /exams')
 
-    // Audit Publish Exam sheet on narrow 360px screen + Escape dismissal
+    // Audit Publish Exam bottom drawer on narrow 360px screen + Escape dismissal
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole('button', { name: 'Publish Exam' }).first().tap()
     const sheet = page.getByRole('dialog', { name: 'Publish Exam Paper' })
     await expect(sheet).toBeVisible()
-    await expectStrictMobileLayout(page, 'admin /exams [narrow-360, Publish Exam sheet]')
-    await expectUxUiCompliance(page, 'admin /exams [narrow-360, Publish Exam sheet]')
+    await expect(sheet).toHaveAttribute('data-side', 'bottom')
+    await expectStrictMobileLayout(page, 'admin /exams [narrow-360, Publish Exam drawer]')
+    await expectUxUiCompliance(page, 'admin /exams [narrow-360, Publish Exam drawer]')
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
 
@@ -161,6 +162,7 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
       await firstEditButton.tap()
       const editDrawer = page.getByRole('dialog', { name: 'Edit Material' })
       await expect(editDrawer).toBeVisible()
+      await expect(editDrawer).toHaveAttribute('data-side', 'bottom')
       await expectStrictMobileLayout(page, 'admin /categories [narrow-360, Edit Material drawer]')
       await expectUxUiCompliance(page, 'admin /categories [narrow-360, Edit Material drawer]')
       await page.keyboard.press('Escape')
@@ -183,22 +185,24 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
 
     await auditAdminRouteOnMobile(page, '/courses', 'admin /courses')
 
-    // Audit New Course Pack sheet on 360px
+    // Audit New Course Pack bottom drawer on 360px
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole('button', { name: 'New Course Pack' }).first().tap()
     const packSheet = page.getByRole('dialog', { name: 'New Course Pack' })
     await expect(packSheet).toBeVisible()
-    await expectStrictMobileLayout(page, 'admin /courses [narrow-360, New Course Pack sheet]')
-    await expectUxUiCompliance(page, 'admin /courses [narrow-360, New Course Pack sheet]')
+    await expect(packSheet).toHaveAttribute('data-side', 'bottom')
+    await expectStrictMobileLayout(page, 'admin /courses [narrow-360, New Course Pack drawer]')
+    await expectUxUiCompliance(page, 'admin /courses [narrow-360, New Course Pack drawer]')
     await page.keyboard.press('Escape')
     await expect(packSheet).toBeHidden()
 
-    // Audit Manage Sheets drawer with seeded course pack sheets on 360px
+    // Audit Manage Sheets bottom drawer with seeded course pack sheets on 360px
     const manageButton = page.getByRole('button', { name: 'Manage Sheets' }).first()
     if (await manageButton.isVisible().catch(() => false)) {
       await manageButton.tap()
       const sheetsDrawer = page.getByRole('dialog', { name: /Manage Sheets:/i })
       await expect(sheetsDrawer).toBeVisible()
+      await expect(sheetsDrawer).toHaveAttribute('data-side', 'bottom')
       await expectStrictMobileLayout(page, 'admin /courses [narrow-360, Manage Sheets drawer]')
       await expectUxUiCompliance(page, 'admin /courses [narrow-360, Manage Sheets drawer]')
       await page.keyboard.press('Escape')
@@ -237,11 +241,12 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
 
     await auditAdminRouteOnMobile(page, '/submissions', 'admin /submissions')
 
-    // Audit open Review Drawer on narrow 360px viewport in EN LTR and AR RTL
+    // Audit open Review bottom drawer on narrow 360px viewport in EN LTR and AR RTL
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole('button', { name: 'Review submission from @mobile_audit' }).tap()
     const drawer = page.getByRole('dialog', { name: '@mobile_audit' })
     await expect(drawer).toBeVisible()
+    await expect(drawer).toHaveAttribute('data-side', 'bottom')
     await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, Review Drawer EN]')
     await expectUxUiCompliance(page, 'admin /submissions [narrow-360, Review Drawer EN]')
     await page.keyboard.press('Escape')
@@ -252,6 +257,7 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
     await page.getByRole('button', { name: 'مراجعة مساهمة @mobile_audit' }).tap()
     const arDrawer = page.getByRole('dialog', { name: '@mobile_audit' })
     await expect(arDrawer).toBeVisible()
+    await expect(arDrawer).toHaveAttribute('data-side', 'bottom')
     await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, Review Drawer AR]')
     await expectUxUiCompliance(page, 'admin /submissions [narrow-360, Review Drawer AR]')
     await page.keyboard.press('Escape')
