@@ -1,4 +1,9 @@
-export { cleanCategoryName, normalizeCategoryKey } from './categories/normalizeCategoryName'
+export {
+  cleanCategoryAlias,
+  cleanCategoryName,
+  normalizeCategoryAliases,
+  normalizeCategoryKey
+} from './categories/normalizeCategoryName'
 export { assertValidAcademicYear } from './courses/academicYearValidation'
 export {
   buildCourseSheetDownloadFilename,

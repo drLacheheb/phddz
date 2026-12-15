@@ -15,14 +15,17 @@ import type {
   StoredCoursePackRecord,
   StoredCourseSheetRecord
 } from '../../application/ports/ICoursePackRepository'
+import { normalizeSearchText, tokenizeSearchQuery } from '../../domain/search/searchMatching'
 import { coursePacks } from '../db/schema'
 
 export interface JoinedCoursePackRow {
   id: string
   universityId: string
   universityName: string
+  universityAliases: string[]
   materialId: string
   materialName: string
+  materialAliases: string[]
   semester: string
   academicYear: string
   language: string
@@ -147,27 +150,29 @@ function matchesRequiredCategories(
 
 export function matchesCoursePackFilter(
   record: StoredCoursePackRecord,
-  filters: CoursePackFilterInput
+  filters: CoursePackFilterInput,
+  extraSearchTerms: readonly string[] = []
 ): boolean {
   if (!matchesRequiredCategories(record, filters)) {
     return false
   }
 
-  const query = filters.query?.trim().toLowerCase()
-  if (!query) {
+  const terms = tokenizeSearchQuery(filters.query ?? '')
+  if (terms.length === 0) {
     return true
   }
 
-  const haystack = [
-    record.materialName,
-    record.universityName,
-    record.semester,
-    record.academicYear,
-    record.language,
-    record.track ?? ''
-  ]
-    .join(' ')
-    .toLowerCase()
+  const haystack = normalizeSearchText(
+    [
+      record.materialName,
+      record.universityName,
+      record.semester,
+      record.academicYear,
+      record.language,
+      record.track ?? '',
+      ...extraSearchTerms
+    ].join(' ')
+  )
 
-  return haystack.includes(query)
+  return terms.every((term) => haystack.includes(term))
 }

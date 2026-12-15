@@ -50,7 +50,8 @@ function registerCreateCategoryRoute(routes: Hono, deps: AdminCategoriesRouteDep
     try {
       const created = await deps.createCategoryItemUseCase.execute({
         kind,
-        name: parsedBody.data.name
+        name: parsedBody.data.name,
+        aliases: parsedBody.data.aliases
       })
       return c.json(created, 201)
     } catch (error: unknown) {
@@ -76,7 +77,8 @@ function registerRenameCategoryRoute(routes: Hono, deps: AdminCategoriesRouteDep
       const updated = await deps.renameCategoryItemUseCase.execute({
         kind,
         id: c.req.param('id'),
-        name: parsedBody.data.name
+        name: parsedBody.data.name,
+        aliases: parsedBody.data.aliases
       })
       return c.json(updated)
     } catch (error: unknown) {

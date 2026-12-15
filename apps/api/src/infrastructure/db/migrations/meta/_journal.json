@@ -22,6 +22,13 @@
       "when": 1797270372050,
       "tag": "0002_wonderful_justice",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797354111604,
+      "tag": "0003_far_klaw",
+      "breakpoints": true
     }
   ]
 }

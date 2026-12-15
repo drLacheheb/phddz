@@ -5,7 +5,9 @@ import {
   CreateCategoryItemUseCase,
   CreateCoursePackUseCase,
   GetPublicDiscoveryUseCase,
+  ListPublicMaterialsUseCase,
   PublishExamPaperUseCase,
+  RenameCategoryItemUseCase,
   SearchPublicArchiveUseCase
 } from '../../../src/application/use-cases'
 import { FakeCategoryRepository } from '../../mocks/FakeCategoryRepository'
@@ -26,12 +28,24 @@ async function createSeededFixture() {
   const createPack = new CreateCoursePackUseCase(packs, categories)
   const addSheets = new AddCourseSheetsUseCase(packs, storage)
 
-  const usthb = await createCategory.execute({ kind: 'universities', name: 'USTHB' })
+  const usthb = await createCategory.execute({
+    kind: 'universities',
+    name: 'USTHB',
+    aliases: ['Bab Ezzouar', 'Houari Boumediene']
+  })
   const esi = await createCategory.execute({ kind: 'universities', name: 'ESI Algiers' })
   const oran = await createCategory.execute({ kind: 'universities', name: 'Oran 1' })
-  const ai = await createCategory.execute({ kind: 'specialties', name: 'Artificial Intelligence' })
+  const ai = await createCategory.execute({
+    kind: 'specialties',
+    name: 'Artificial Intelligence',
+    aliases: ['IA', 'AI']
+  })
   const net = await createCategory.execute({ kind: 'specialties', name: 'Réseaux & Sécurité' })
-  const ml = await createCategory.execute({ kind: 'materials', name: 'Machine Learning' })
+  const ml = await createCategory.execute({
+    kind: 'materials',
+    name: 'Machine Learning',
+    aliases: ['ML', 'apprentissage automatique', 'تعلم الآلة']
+  })
   const comp = await createCategory.execute({ kind: 'materials', name: 'Compilation' })
   const emptyMat = await createCategory.execute({ kind: 'materials', name: 'Empty Material' })
 
@@ -78,7 +92,10 @@ async function createSeededFixture() {
   })
 
   return {
+    ids: { usthb: usthb.id, ml: ml.id },
+    renameCategory: new RenameCategoryItemUseCase(categories),
     getDiscovery: new GetPublicDiscoveryUseCase(categories, exams, packs),
+    listMaterials: new ListPublicMaterialsUseCase(categories, exams, packs),
     searchArchive: new SearchPublicArchiveUseCase(categories, exams, packs)
   }
 }
@@ -125,5 +142,43 @@ describe('Public search and discovery use cases', () => {
     expect(none.exams).toHaveLength(0)
     expect(none.coursePacks).toHaveLength(0)
     expect(none.materials).toHaveLength(0)
+  })
+
+  it('matches bilingual & shorthand search aliases and stops matching once an alias is removed', async () => {
+    const { ids, renameCategory, searchArchive, listMaterials } = await createSeededFixture()
+
+    const byShorthand = await searchArchive.execute('Bab Ezzouar IA 2025')
+    expect(byShorthand.exams[0]).toMatchObject({
+      universityName: 'USTHB',
+      specialtyName: 'Artificial Intelligence'
+    })
+
+    const byFrenchPack = await searchArchive.execute('Houari Boumediene S5')
+    expect(byFrenchPack.coursePacks[0]).toMatchObject({
+      universityName: 'USTHB',
+      materialName: 'Compilation'
+    })
+
+    const byArabicMaterial = await searchArchive.execute('تعلم الآلة')
+    expect(byArabicMaterial.materials.map((item) => item.name)).toEqual(['Machine Learning'])
+    expect(byArabicMaterial.exams.length).toBe(2)
+
+    const directoryByAlias = await listMaterials.execute({ query: 'apprentissage' })
+    expect(directoryByAlias.items.map((item) => item.name)).toEqual(['Machine Learning'])
+
+    // Remove the "Bab Ezzouar" alias and confirm search stops matching it while canonical USTHB works
+    await renameCategory.execute({
+      kind: 'universities',
+      id: ids.usthb,
+      name: 'USTHB',
+      aliases: ['Houari Boumediene']
+    })
+
+    const removedAlias = await searchArchive.execute('Bab Ezzouar')
+    expect(removedAlias.exams).toHaveLength(0)
+    expect(removedAlias.coursePacks).toHaveLength(0)
+
+    const canonicalStillMatches = await searchArchive.execute('USTHB')
+    expect(canonicalStillMatches.exams[0]?.universityName).toBe('USTHB')
   })
 })

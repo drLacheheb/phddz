@@ -2,6 +2,7 @@ import type { CategoryItemDto, CategoryKind } from 'contracts'
 
 import {
   cleanCategoryName,
+  normalizeCategoryAliases,
   normalizeCategoryKey
 } from '../../../domain/categories/normalizeCategoryName'
 import { DomainError } from '../../../domain/errors/DomainError'
@@ -11,6 +12,7 @@ export interface RenameCategoryItemCommand {
   kind: CategoryKind
   id: string
   name: string
+  aliases?: string[] | undefined
 }
 
 export class RenameCategoryItemUseCase {
@@ -29,6 +31,7 @@ export class RenameCategoryItemUseCase {
 
     const name = cleanCategoryName(command.name)
     const normalizedName = normalizeCategoryKey(name)
+    const aliases = normalizeCategoryAliases(command.aliases ?? current.aliases, name)
     const duplicate = await this.categoryRepository.findByNormalizedName(
       command.kind,
       normalizedName
@@ -42,6 +45,7 @@ export class RenameCategoryItemUseCase {
       id: current.id,
       name,
       normalizedName,
+      aliases,
       now: new Date()
     })
 

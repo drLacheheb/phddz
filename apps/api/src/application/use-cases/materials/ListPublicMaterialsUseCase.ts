@@ -4,6 +4,7 @@ import type {
   PublicMaterialSummaryDto
 } from 'contracts'
 
+import { normalizeSearchText, tokenizeSearchQuery } from '../../../domain'
 import type { ICategoryRepository } from '../../ports/ICategoryRepository'
 import type { ICoursePackRepository } from '../../ports/ICoursePackRepository'
 import type { IExamPaperRepository } from '../../ports/IExamPaperRepository'
@@ -11,11 +12,15 @@ import { buildMaterialSummaries } from './buildMaterialSummaries'
 
 function matchesFilters(
   material: PublicMaterialSummaryDto,
+  aliases: readonly string[],
   filters: PublicMaterialListFilterInput
 ): boolean {
-  const query = filters.query?.trim().toLowerCase() ?? ''
-  if (query && !material.name.toLowerCase().includes(query)) {
-    return false
+  const terms = tokenizeSearchQuery(filters.query ?? '')
+  if (terms.length > 0) {
+    const haystack = normalizeSearchText([material.name, ...aliases].join(' '))
+    if (!terms.every((term) => haystack.includes(term))) {
+      return false
+    }
   }
   if (filters.only === 'exams') {
     return material.examCount > 0
@@ -50,10 +55,13 @@ export class ListPublicMaterialsUseCase {
       this.coursePackRepository.list({})
     ])
 
+    const aliasesById = new Map(catalog.materials.map((item) => [item.id, item.aliases]))
     const summaries = buildMaterialSummaries(catalog.materials, { exams, coursePacks })
 
     return {
-      items: summaries.filter((material) => matchesFilters(material, filters)),
+      items: summaries.filter((material) =>
+        matchesFilters(material, aliasesById.get(material.id) ?? [], filters)
+      ),
       totalMaterials: summaries.length
     }
   }

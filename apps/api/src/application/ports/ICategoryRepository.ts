@@ -4,6 +4,7 @@ export interface CreateCategoryRecordInput {
   id: string
   name: string
   normalizedName: string
+  aliases?: string[] | undefined
   now: Date
 }
 
@@ -11,6 +12,7 @@ export interface RenameCategoryRecordInput {
   id: string
   name: string
   normalizedName: string
+  aliases?: string[] | undefined
   now: Date
 }
 

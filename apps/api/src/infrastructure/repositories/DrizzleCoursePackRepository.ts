@@ -30,8 +30,10 @@ function basePackQuery(database: AppDatabase) {
       id: coursePacks.id,
       universityId: coursePacks.universityId,
       universityName: universities.name,
+      universityAliases: universities.aliases,
       materialId: coursePacks.materialId,
       materialName: materials.name,
+      materialAliases: materials.aliases,
       semester: coursePacks.semester,
       academicYear: coursePacks.academicYear,
       language: coursePacks.language,
@@ -114,8 +116,14 @@ export class DrizzleCoursePackRepository implements ICoursePackRepository {
     )
 
     return rows
-      .map((row) => toStoredPackRecord(row, countsMap.get(row.id) ?? createEmptyCounts()))
-      .filter((record) => matchesCoursePackFilter(record, filters))
+      .map((row) => ({
+        row,
+        record: toStoredPackRecord(row, countsMap.get(row.id) ?? createEmptyCounts())
+      }))
+      .filter(({ row, record }) =>
+        matchesCoursePackFilter(record, filters, [...row.universityAliases, ...row.materialAliases])
+      )
+      .map(({ record }) => record)
   }
 
   async findById(id: string): Promise<StoredCoursePackDetailRecord | null> {

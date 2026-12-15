@@ -85,4 +85,70 @@ describe('Category management', () => {
     const catalog = await listCatalog.execute()
     expect(catalog.materials).toHaveLength(0)
   })
+
+  it('normalizes, deduplicates, updates, and removes search aliases cleanly', async () => {
+    const { createItem, renameItem } = createCategoryFixture()
+    const material = await createItem.execute({
+      kind: 'materials',
+      name: 'Algorithms & Complexity',
+      aliases: [
+        '  algo ',
+        'ALGO',
+        'algorithmique',
+        'Algorithms & Complexity',
+        '  ',
+        'complexité',
+        'الخوارزميات'
+      ]
+    })
+
+    expect(material.aliases).toEqual(['algo', 'algorithmique', 'complexité', 'الخوارزميات'])
+
+    // Renaming without sending aliases preserves existing aliases (while filtering canonical collisions)
+    const renamed = await renameItem.execute({
+      kind: 'materials',
+      id: material.id,
+      name: 'Algorithmique'
+    })
+    expect(renamed.name).toBe('Algorithmique')
+    expect(renamed.aliases).toEqual(['algo', 'complexité', 'الخوارزميات'])
+
+    // Explicitly updating aliases replaces and normalizes them
+    const updated = await renameItem.execute({
+      kind: 'materials',
+      id: material.id,
+      name: 'Algorithms & Complexity',
+      aliases: ['ASD', ' asd ', 'algo']
+    })
+    expect(updated.aliases).toEqual(['ASD', 'algo'])
+
+    // Removing all aliases clears them cleanly
+    const cleared = await renameItem.execute({
+      kind: 'materials',
+      id: material.id,
+      name: 'Algorithms & Complexity',
+      aliases: []
+    })
+    expect(cleared.aliases).toEqual([])
+  })
+
+  it('rejects overly long aliases or exceeding the maximum alias count', async () => {
+    const { createItem } = createCategoryFixture()
+
+    await expect(
+      createItem.execute({
+        kind: 'universities',
+        name: 'USTHB',
+        aliases: ['a'.repeat(81)]
+      })
+    ).rejects.toThrow(DomainError)
+
+    await expect(
+      createItem.execute({
+        kind: 'universities',
+        name: 'USTHB',
+        aliases: Array.from({ length: 26 }, (_, index) => `alias-${String(index)}`)
+      })
+    ).rejects.toThrow(DomainError)
+  })
 })

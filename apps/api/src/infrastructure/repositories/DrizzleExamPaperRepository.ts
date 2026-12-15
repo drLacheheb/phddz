@@ -1,10 +1,5 @@
-import type {
-  DocumentLanguage,
-  ExamCoefficient,
-  ExamPaperFilterInput,
-  ExamPaperMaterialDto
-} from 'contracts'
-import { and, asc, desc, eq, inArray, type SQL } from 'drizzle-orm'
+import type { ExamPaperFilterInput } from 'contracts'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 
 import type {
   CreateExamPaperRecordInput,
@@ -14,35 +9,18 @@ import type {
 } from '../../application/ports/IExamPaperRepository'
 import type { AppDatabase } from '../db'
 import { examPaperMaterials, examPapers, materials, specialties, universities } from '../db/schema'
-
-interface JoinedExamRow {
-  id: string
-  universityId: string
-  universityName: string
-  specialtyId: string
-  specialtyName: string
-  year: number
-  coeff: number
-  language: string
-  storageKey: string
-  fileSizeBytes: number
-  createdAt: Date
-  updatedAt: Date
-}
-
-function toCoeff(value: number): ExamCoefficient {
-  return value === 1 ? 1 : 3
-}
-
-function toLanguage(value: string): DocumentLanguage {
-  return value === 'EN' ? 'EN' : 'FR'
-}
+import {
+  type AttachedExamMaterial,
+  buildExamSqlConditions,
+  matchesExamSearchAndMaterial,
+  toStoredExamRecord
+} from './examPaperRepositoryHelpers'
 
 async function loadMaterialsMap(
   database: AppDatabase,
   examIds: string[]
-): Promise<Map<string, ExamPaperMaterialDto[]>> {
-  const result = new Map<string, ExamPaperMaterialDto[]>()
+): Promise<Map<string, AttachedExamMaterial[]>> {
+  const result = new Map<string, AttachedExamMaterial[]>()
   if (examIds.length === 0) {
     return result
   }
@@ -51,7 +29,8 @@ async function loadMaterialsMap(
     .select({
       examPaperId: examPaperMaterials.examPaperId,
       materialId: materials.id,
-      materialName: materials.name
+      materialName: materials.name,
+      materialAliases: materials.aliases
     })
     .from(examPaperMaterials)
     .innerJoin(materials, eq(examPaperMaterials.materialId, materials.id))
@@ -60,99 +39,15 @@ async function loadMaterialsMap(
 
   for (const row of rows) {
     const list = result.get(row.examPaperId) ?? []
-    list.push({ id: row.materialId, name: row.materialName })
+    list.push({
+      id: row.materialId,
+      name: row.materialName,
+      aliases: Array.isArray(row.materialAliases) ? row.materialAliases : []
+    })
     result.set(row.examPaperId, list)
   }
 
   return result
-}
-
-function toStoredRecord(
-  row: JoinedExamRow,
-  attachedMaterials: ExamPaperMaterialDto[]
-): StoredExamPaperRecord {
-  return {
-    id: row.id,
-    universityId: row.universityId,
-    universityName: row.universityName,
-    specialtyId: row.specialtyId,
-    specialtyName: row.specialtyName,
-    year: row.year,
-    coeff: toCoeff(row.coeff),
-    language: toLanguage(row.language),
-    materials: attachedMaterials,
-    storageKey: row.storageKey,
-    fileSizeBytes: row.fileSizeBytes,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt
-  }
-}
-
-function buildSqlConditions(filters: ExamPaperFilterInput): SQL[] {
-  const conditions: SQL[] = []
-  if (filters.universityId) {
-    conditions.push(eq(examPapers.universityId, filters.universityId))
-  }
-  if (filters.specialtyId) {
-    conditions.push(eq(examPapers.specialtyId, filters.specialtyId))
-  }
-  if (filters.year !== undefined) {
-    conditions.push(eq(examPapers.year, filters.year))
-  }
-  if (filters.coeff !== undefined) {
-    conditions.push(eq(examPapers.coeff, filters.coeff))
-  }
-  if (filters.language) {
-    conditions.push(eq(examPapers.language, filters.language))
-  }
-  return conditions
-}
-
-function collectRequiredMaterialIds(filters: ExamPaperFilterInput): string[] {
-  const required = new Set<string>()
-  if (filters.materialId) {
-    required.add(filters.materialId)
-  }
-  for (const materialId of filters.materialIds ?? []) {
-    required.add(materialId)
-  }
-  return Array.from(required)
-}
-
-function matchesMaterials(record: StoredExamPaperRecord, requiredMaterialIds: string[]): boolean {
-  if (requiredMaterialIds.length === 0) {
-    return true
-  }
-  const recordMaterialIds = new Set(record.materials.map((material) => material.id))
-  return requiredMaterialIds.every((materialId) => recordMaterialIds.has(materialId))
-}
-
-function matchesSearchAndMaterial(
-  record: StoredExamPaperRecord,
-  filters: ExamPaperFilterInput
-): boolean {
-  if (!matchesMaterials(record, collectRequiredMaterialIds(filters))) {
-    return false
-  }
-
-  const query = filters.query?.trim().toLowerCase()
-  if (!query) {
-    return true
-  }
-
-  const haystack = [
-    record.specialtyName,
-    record.universityName,
-    String(record.year),
-    record.language,
-    `c${String(record.coeff)}`,
-    `coeff ${String(record.coeff)}`,
-    ...record.materials.map((material) => material.name)
-  ]
-    .join(' ')
-    .toLowerCase()
-
-  return haystack.includes(query)
 }
 
 function baseExamQuery(database: AppDatabase) {
@@ -161,8 +56,10 @@ function baseExamQuery(database: AppDatabase) {
       id: examPapers.id,
       universityId: examPapers.universityId,
       universityName: universities.name,
+      universityAliases: universities.aliases,
       specialtyId: examPapers.specialtyId,
       specialtyName: specialties.name,
+      specialtyAliases: specialties.aliases,
       year: examPapers.year,
       coeff: examPapers.coeff,
       language: examPapers.language,
@@ -184,7 +81,7 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
   }
 
   async list(filters: ExamPaperFilterInput): Promise<StoredExamPaperRecord[]> {
-    const conditions = buildSqlConditions(filters)
+    const conditions = buildExamSqlConditions(filters)
     const query = baseExamQuery(this.database)
     const rows =
       conditions.length > 0
@@ -198,8 +95,8 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
       rows.map((row) => row.id)
     )
     return rows
-      .map((row) => toStoredRecord(row, materialsMap.get(row.id) ?? []))
-      .filter((record) => matchesSearchAndMaterial(record, filters))
+      .filter((row) => matchesExamSearchAndMaterial(row, materialsMap.get(row.id) ?? [], filters))
+      .map((row) => toStoredExamRecord(row, materialsMap.get(row.id) ?? []))
   }
 
   async findById(id: string): Promise<StoredExamPaperRecord | null> {
@@ -210,7 +107,7 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
     }
 
     const materialsMap = await loadMaterialsMap(this.database, [row.id])
-    return toStoredRecord(row, materialsMap.get(row.id) ?? [])
+    return toStoredExamRecord(row, materialsMap.get(row.id) ?? [])
   }
 
   async create(input: CreateExamPaperRecordInput): Promise<StoredExamPaperRecord> {

@@ -10,6 +10,7 @@ interface StoredCategoryRecord {
   id: string
   name: string
   normalizedName: string
+  aliases: string[]
   createdAt: Date
   updatedAt: Date
 }
@@ -35,6 +36,7 @@ export class FakeCategoryRepository implements ICategoryRepository {
     return {
       id: record.id,
       name: record.name,
+      aliases: record.aliases,
       linkedPapersCount: this.linkedCounts[kind].get(record.id) ?? 0,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString()
@@ -88,6 +90,7 @@ export class FakeCategoryRepository implements ICategoryRepository {
       id: input.id,
       name: input.name,
       normalizedName: input.normalizedName,
+      aliases: input.aliases ?? [],
       createdAt: input.now,
       updatedAt: input.now
     }
@@ -105,6 +108,7 @@ export class FakeCategoryRepository implements ICategoryRepository {
       ...existing,
       name: input.name,
       normalizedName: input.normalizedName,
+      aliases: input.aliases ?? existing.aliases,
       updatedAt: input.now
     }
     this.records[kind].set(updated.id, updated)

@@ -1,4 +1,4 @@
-import type { PublicSearchResponseDto } from 'contracts'
+import type { CategoryCatalogDto, PublicSearchResponseDto } from 'contracts'
 
 import { rankSearchMatches, tokenizeSearchQuery } from '../../../domain'
 import type { ICategoryRepository } from '../../ports/ICategoryRepository'
@@ -11,25 +11,46 @@ import { toCoursePackDto } from '../courses/coursePackMapper'
 import { toExamPaperDto } from '../exams/examPaperMapper'
 import { buildMaterialSummaries } from '../materials/buildMaterialSummaries'
 
-function examSearchCandidate(exam: StoredExamPaperRecord) {
+interface CategoryAliasLookup {
+  universities: Map<string, readonly string[]>
+  materials: Map<string, readonly string[]>
+  specialties: Map<string, readonly string[]>
+}
+
+function buildAliasLookup(catalog: CategoryCatalogDto): CategoryAliasLookup {
+  return {
+    universities: new Map(catalog.universities.map((item) => [item.id, item.aliases])),
+    materials: new Map(catalog.materials.map((item) => [item.id, item.aliases])),
+    specialties: new Map(catalog.specialties.map((item) => [item.id, item.aliases]))
+  }
+}
+
+function examSearchCandidate(exam: StoredExamPaperRecord, aliases: CategoryAliasLookup) {
   return {
     fields: [
       exam.universityName,
+      ...(aliases.universities.get(exam.universityId) ?? []),
       exam.specialtyName,
+      ...(aliases.specialties.get(exam.specialtyId) ?? []),
       String(exam.year),
       `coeff ${String(exam.coeff)}`,
       exam.language,
-      ...exam.materials.map((material) => material.name)
+      ...exam.materials.flatMap((material) => [
+        material.name,
+        ...(aliases.materials.get(material.id) ?? [])
+      ])
     ],
     timestamp: exam.updatedAt
   }
 }
 
-function packSearchCandidate(pack: StoredCoursePackRecord) {
+function packSearchCandidate(pack: StoredCoursePackRecord, aliases: CategoryAliasLookup) {
   return {
     fields: [
       pack.universityName,
+      ...(aliases.universities.get(pack.universityId) ?? []),
       pack.materialName,
+      ...(aliases.materials.get(pack.materialId) ?? []),
       pack.semester,
       pack.academicYear,
       pack.language,
@@ -66,6 +87,7 @@ export class SearchPublicArchiveUseCase {
       this.examPaperRepository.list({}),
       this.coursePackRepository.list({})
     ])
+    const aliases = buildAliasLookup(catalog)
     const nonEmptyPacks = coursePacks.filter((pack) => pack.counts.total > 0)
     const activeMaterials = buildMaterialSummaries(catalog.materials, {
       exams,
@@ -74,12 +96,14 @@ export class SearchPublicArchiveUseCase {
 
     return {
       query,
-      exams: rankSearchMatches(exams, terms, examSearchCandidate).map(toExamPaperDto),
-      coursePacks: rankSearchMatches(nonEmptyPacks, terms, packSearchCandidate).map(
-        toCoursePackDto
+      exams: rankSearchMatches(exams, terms, (exam) => examSearchCandidate(exam, aliases)).map(
+        toExamPaperDto
       ),
+      coursePacks: rankSearchMatches(nonEmptyPacks, terms, (pack) =>
+        packSearchCandidate(pack, aliases)
+      ).map(toCoursePackDto),
       materials: rankSearchMatches(activeMaterials, terms, (material) => ({
-        fields: [material.name],
+        fields: [material.name, ...(aliases.materials.get(material.id) ?? [])],
         timestamp: new Date(material.updatedAt)
       }))
     }

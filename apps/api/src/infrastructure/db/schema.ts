@@ -1,4 +1,13 @@
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp
+} from 'drizzle-orm/pg-core'
 
 // Core Better Auth tables (admin provisioned in V1; role column ready for future tiers)
 export const users = pgTable('users', {
@@ -52,11 +61,12 @@ export const verifications = pgTable('verifications', {
   updatedAt: timestamp('updated_at')
 })
 
-// Canonical Categories (US-1.2)
+// Canonical Categories (US-1.2, US-1.3)
 export const universities = pgTable('universities', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   normalizedName: text('normalized_name').notNull().unique(),
+  aliases: jsonb('aliases').$type<string[]>().default([]).notNull(),
   createdAt: timestamp('created_at').notNull(),
   updatedAt: timestamp('updated_at').notNull()
 })
@@ -65,6 +75,7 @@ export const materials = pgTable('materials', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   normalizedName: text('normalized_name').notNull().unique(),
+  aliases: jsonb('aliases').$type<string[]>().default([]).notNull(),
   createdAt: timestamp('created_at').notNull(),
   updatedAt: timestamp('updated_at').notNull()
 })
@@ -73,6 +84,7 @@ export const specialties = pgTable('specialties', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   normalizedName: text('normalized_name').notNull().unique(),
+  aliases: jsonb('aliases').$type<string[]>().default([]).notNull(),
   createdAt: timestamp('created_at').notNull(),
   updatedAt: timestamp('updated_at').notNull()
 })

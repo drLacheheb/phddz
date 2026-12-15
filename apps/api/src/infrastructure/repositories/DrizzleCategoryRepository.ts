@@ -41,6 +41,7 @@ interface RawCategoryRow {
   id: string
   name: string
   normalizedName: string
+  aliases: string[]
   createdAt: Date
   updatedAt: Date
 }
@@ -60,6 +61,7 @@ function toCategoryItemDto(row: RawCategoryRow, linkedPapersCount: number): Cate
   return {
     id: row.id,
     name: row.name,
+    aliases: Array.isArray(row.aliases) ? row.aliases : [],
     linkedPapersCount,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString()
@@ -225,11 +227,13 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
 
   async create(kind: CategoryKind, input: CreateCategoryRecordInput): Promise<CategoryItemDto> {
     const table = getCategoryTable(kind)
+    const aliases = input.aliases ?? []
     try {
       await this.database.insert(table).values({
         id: input.id,
         name: input.name,
         normalizedName: input.normalizedName,
+        aliases,
         createdAt: input.now,
         updatedAt: input.now
       })
@@ -243,6 +247,7 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
     return {
       id: input.id,
       name: input.name,
+      aliases,
       linkedPapersCount: 0,
       createdAt: input.now.toISOString(),
       updatedAt: input.now.toISOString()
@@ -260,6 +265,7 @@ export class DrizzleCategoryRepository implements ICategoryRepository {
         .set({
           name: input.name,
           normalizedName: input.normalizedName,
+          ...(input.aliases !== undefined ? { aliases: input.aliases } : {}),
           updatedAt: input.now
         })
         .where(eq(table.id, input.id))
