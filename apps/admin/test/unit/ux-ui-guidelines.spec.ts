@@ -29,6 +29,8 @@ const ACTIVE_UI_PRIMITIVES = [
   'input-group.tsx',
   'item.tsx',
   'label.tsx',
+  'pagination.tsx',
+  'pagination-bar.tsx',
   'select.tsx',
   'separator.tsx',
   'sheet.tsx',
