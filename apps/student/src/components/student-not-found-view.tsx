@@ -24,7 +24,7 @@ function StudentNotFoundContent() {
 
   return (
     <div className="max-w-site mx-auto px-4 sm:px-6 py-12 sm:py-16">
-      <Empty className="border border-border max-w-xl mx-auto">
+      <Empty className="py-12 max-w-xl mx-auto">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <Compass aria-hidden="true" />

@@ -104,7 +104,7 @@ function MaterialEmptyState({
 }: Pick<MaterialCardGridProps, 'hasActiveFilters' | 'onResetFilters'>) {
   const { t } = useTranslation()
   return (
-    <Empty className="border py-12">
+    <Empty className="py-16">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Library aria-hidden="true" />

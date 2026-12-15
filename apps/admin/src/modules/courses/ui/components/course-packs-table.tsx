@@ -243,7 +243,7 @@ export default function CoursePacksTable({
 
   if (!isLoading && packs.length === 0) {
     return (
-      <Empty className="border py-12">
+      <Empty className="py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <BookOpen aria-hidden="true" />

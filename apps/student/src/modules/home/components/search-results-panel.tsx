@@ -97,7 +97,7 @@ function SearchResultsBody({
 
   if (scope !== 'all' && !showExams && !showCourses) {
     return (
-      <div className="rounded-lg border border-border p-6 text-center flex flex-col items-center gap-3">
+      <div className="py-10 text-center flex flex-col items-center gap-3">
         <p className="text-sm text-muted-foreground">{t('home.search.emptyScopedTitle')}</p>
         <Button type="button" variant="outline" onClick={onResetScope}>
           {t('home.search.showAllResults')}

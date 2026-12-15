@@ -141,7 +141,7 @@ export function SheetCategoryList({
 
   if (sheets.length === 0) {
     return (
-      <Empty className="border py-8">
+      <Empty className="py-10">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FileText aria-hidden="true" />

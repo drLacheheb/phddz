@@ -97,7 +97,7 @@ export default function CategoryListCard({
 
   if (items.length === 0) {
     return (
-      <Empty className="border py-10">
+      <Empty className="py-12">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FolderTree aria-hidden="true" />

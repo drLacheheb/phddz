@@ -58,7 +58,7 @@ export function SearchSkeleton({ label }: { label: string }) {
 export function SearchEmptyResults({ onClearSearch }: { onClearSearch: () => void }) {
   const { t } = useTranslation()
   return (
-    <Empty className="border py-10">
+    <Empty className="py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <SearchX aria-hidden="true" />

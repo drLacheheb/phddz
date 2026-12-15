@@ -254,7 +254,7 @@ function ContributeContent() {
           onSubmit={form.handleSubmit}
           noValidate
           aria-label={t('contribute.formAria')}
-          className="rounded-lg border border-border bg-card p-5 sm:p-6 flex flex-col gap-5"
+          className="flex flex-col gap-6 pt-2"
         >
           <ContributionModeSelector
             value={form.mode}

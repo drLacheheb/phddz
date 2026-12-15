@@ -7,7 +7,7 @@ export default function NotFoundView() {
 
   return (
     <main className="min-h-svh flex items-center justify-center p-6">
-      <Empty className="max-w-sm border">
+      <Empty className="max-w-sm">
         <EmptyHeader>
           <EmptyTitle render={<h1 />} className="text-xl font-semibold tracking-tight">
             {t('errors.notFoundTitle')}

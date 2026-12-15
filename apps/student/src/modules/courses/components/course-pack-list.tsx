@@ -158,7 +158,7 @@ export default function CoursePackList({
 
   if (items.length === 0) {
     return (
-      <Empty className="border py-12">
+      <Empty className="py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <BookOpen aria-hidden="true" />

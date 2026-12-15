@@ -25,7 +25,7 @@ export default function ContributionSuccessCard({
       role="status"
       aria-live="polite"
       aria-labelledby="contribution-success-title"
-      className="rounded-lg border border-border bg-card p-5 sm:p-6 flex flex-col gap-5"
+      className="flex flex-col gap-6 pt-2"
     >
       <div className="flex items-start gap-3">
         <div className="size-10 rounded-full bg-muted flex items-center justify-center shrink-0 text-foreground">

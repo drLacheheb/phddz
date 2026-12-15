@@ -34,7 +34,7 @@ function MissingMaterialView() {
   const { t } = useTranslation()
   return (
     <div className="max-w-site mx-auto px-4 sm:px-6 py-10">
-      <Empty className="border border-border">
+      <Empty className="py-16 max-w-xl mx-auto">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FileX2 aria-hidden="true" />

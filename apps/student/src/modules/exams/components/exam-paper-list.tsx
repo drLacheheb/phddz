@@ -176,7 +176,7 @@ export default function ExamPaperList({
 
   if (items.length === 0) {
     return (
-      <Empty className="border py-12">
+      <Empty className="py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FileText aria-hidden="true" />
