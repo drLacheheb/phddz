@@ -117,7 +117,9 @@ export const ar = {
     year: 'السنة',
     yearAria: 'تصفية حسب السنة الجامعية',
     allYears: 'كل السنوات',
+    semester: 'السداسي',
     semesterAria: 'تصفية حسب السداسي',
+    allSemesters: 'كل السداسيات',
     resourceTypesAria: 'تصفية حسب نوع الملفات',
     hasCategory: {
       cours: 'يتضمن دروسًا',

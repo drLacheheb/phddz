@@ -101,7 +101,9 @@ export const en = {
     year: 'Year',
     yearAria: 'Filter by academic year',
     allYears: 'All years',
+    semester: 'Semester',
     semesterAria: 'Filter by semester',
+    allSemesters: 'All semesters',
     resourceTypesAria: 'Filter by resource type',
     hasCategory: {
       cours: 'Has Cours',

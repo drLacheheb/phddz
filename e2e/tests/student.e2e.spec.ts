@@ -416,8 +416,8 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     })
 
     // Filter by Semester = S5 and Has TP => only USTHB Compilation pack matches
-    const semesterGroup = page.getByRole('group', { name: 'Filter by semester' })
-    await semesterGroup.getByRole('button', { name: 'S5', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Filter by semester' }).click()
+    await page.getByRole('option', { name: /^S5\b/ }).click()
     const resourceGroup = page.getByRole('group', { name: 'Filter by resource type' })
     await resourceGroup.getByRole('button', { name: 'Has TP', exact: true }).click()
     await expect(page.getByText('1 of 3 packs')).toBeVisible()

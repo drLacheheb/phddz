@@ -4,6 +4,7 @@ import {
   type DocumentLanguage,
   type PublicAcademicYearFacetDto,
   type PublicCoursePackFacetsDto,
+  type PublicSemesterFacetDto,
   SEMESTER_CODES,
   type SemesterCode
 } from 'contracts'
@@ -97,59 +98,51 @@ function LanguageToggle({
   )
 }
 
-function SemesterPillBar({
+function isSemesterCode(value: string): value is SemesterCode {
+  return (SEMESTER_CODES as readonly string[]).includes(value)
+}
+
+function SemesterFacetSelect({
   value,
+  semesters,
   onChange
 }: {
   value: '' | SemesterCode
+  semesters: PublicSemesterFacetDto[]
   onChange: (next: '' | SemesterCode) => void
 }) {
   const { t } = useTranslation()
+  const activeLabel = value || t('courses.semester')
+  const options =
+    value && !semesters.some((item) => item.semester === value)
+      ? [...semesters, { semester: value, count: 0 }].sort(
+          (left, right) =>
+            SEMESTER_CODES.indexOf(left.semester) - SEMESTER_CODES.indexOf(right.semester)
+        )
+      : semesters
 
   return (
-    <div
-      role="group"
-      aria-label={t('courses.semesterAria')}
-      className="flex flex-wrap items-center gap-1.5"
+    <Select
+      value={value || 'all'}
+      onValueChange={(next) => {
+        onChange(next && isSemesterCode(next) ? next : '')
+      }}
     >
-      <Badge
-        variant={value === '' ? 'default' : 'outline'}
-        className="rounded-full px-2.5 tabular-nums"
-        render={
-          <button
-            type="button"
-            aria-pressed={value === ''}
-            onClick={() => {
-              onChange('')
-            }}
-          />
-        }
+      <SelectTrigger
+        aria-label={value ? `${t('courses.semesterAria')}: ${value}` : t('courses.semesterAria')}
+        className="tabular-nums"
       >
-        {t('common.all')}
-      </Badge>
-      {SEMESTER_CODES.map((code) => {
-        const isSelected = value === code
-        return (
-          <Badge
-            key={code}
-            variant={isSelected ? 'default' : 'outline'}
-            className="rounded-full px-2.5 tabular-nums"
-            dir="ltr"
-            render={
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => {
-                  onChange(isSelected ? '' : code)
-                }}
-              />
-            }
-          >
-            {code}
-          </Badge>
-        )
-      })}
-    </div>
+        <SelectValue>{activeLabel}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="start" className="tabular-nums">
+        <SelectItem value="all">{t('courses.allSemesters')}</SelectItem>
+        {options.map((item) => (
+          <SelectItem key={item.semester} value={item.semester}>
+            {item.semester} ({String(item.count)})
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -281,6 +274,16 @@ export default function CourseFilterBar({
           />
         )}
 
+        {(facets.semesters.length > 0 || filters.semester !== '') && (
+          <SemesterFacetSelect
+            value={filters.semester}
+            semesters={facets.semesters}
+            onChange={(semester) => {
+              onChange({ ...filters, semester })
+            }}
+          />
+        )}
+
         {facets.academicYears.length > 0 && (
           <AcademicYearFacetSelect
             value={filters.academicYear}
@@ -298,13 +301,6 @@ export default function CourseFilterBar({
           }}
         />
       </div>
-
-      <SemesterPillBar
-        value={filters.semester}
-        onChange={(semester) => {
-          onChange({ ...filters, semester })
-        }}
-      />
 
       <ResourceCategoryChips
         selectedCategories={filters.requiredCategories}

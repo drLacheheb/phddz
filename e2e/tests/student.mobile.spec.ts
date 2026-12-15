@@ -274,12 +274,11 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
 
     await auditRouteAcrossViewports(page, `${STUDENT_URL}/courses`, 'student /courses')
 
-    // Interactive semester filter on 360px
+    // Interactive semester filter dropdown on 360px
     await page.setViewportSize({ width: 360, height: 800 })
-    await page
-      .getByRole('group', { name: 'Filter by semester' })
-      .getByRole('button', { name: 'S5' })
-      .tap()
+    await page.getByRole('combobox', { name: 'Filter by semester' }).tap()
+    await expectStrictMobileLayout(page, 'student /courses [narrow-360, semester dropdown open]')
+    await page.getByRole('option', { name: /^S5\b/ }).tap()
     await expectStrictMobileLayout(page, 'student /courses?semester=S5 [narrow-360, filtered]')
 
     // Course pack detail page
