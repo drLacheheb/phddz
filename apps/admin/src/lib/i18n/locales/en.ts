@@ -1,4 +1,4 @@
-import { sharedCommonEn, sharedLanguagesEn } from 'i18n'
+import { sharedCommonEn, sharedLanguagesEn, sharedPaginationEn } from 'i18n'
 
 import { coursesEn } from './courses-en'
 import { submissionsEn } from './submissions-en'
@@ -18,6 +18,7 @@ export const en = {
     verifyingSession: 'Verifying admin session...'
   },
   languages: sharedLanguagesEn,
+  pagination: sharedPaginationEn,
   nav: {
     primaryAria: 'Primary navigation',
     phdExams: 'PhD Exams',

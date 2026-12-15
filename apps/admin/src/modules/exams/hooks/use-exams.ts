@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
+  AdminExamListResponseDto,
   DocumentLanguage,
   ExamCoefficient,
   ExamPaperDto,
@@ -8,6 +9,12 @@ import type {
 
 import { apiJsonRequest, apiRequest } from '@/lib/api-client'
 import { categoryKeys, examKeys } from '@/modules/categories/hooks/use-categories'
+import {
+  encodeOptionalSearchParams,
+  toOptionalPageParam,
+  toOptionalPositiveParam,
+  trimToUndefined
+} from '@/modules/dashboard/lib/search-params'
 
 export interface SaveExamPaperPayload {
   universityId: string
@@ -20,27 +27,16 @@ export interface SaveExamPaperPayload {
 }
 
 function buildFilterSearchParams(filters: ExamPaperFilterInput): string {
-  const params = new URLSearchParams()
-  if (filters.query && filters.query.trim().length > 0) {
-    params.set('query', filters.query.trim())
-  }
-  if (filters.universityId) {
-    params.set('universityId', filters.universityId)
-  }
-  if (filters.specialtyId) {
-    params.set('specialtyId', filters.specialtyId)
-  }
-  if (filters.materialId) {
-    params.set('materialId', filters.materialId)
-  }
-  if (filters.year !== undefined) {
-    params.set('year', String(filters.year))
-  }
-  if (filters.coeff !== undefined) {
-    params.set('coeff', String(filters.coeff))
-  }
-  const encoded = params.toString()
-  return encoded.length > 0 ? `?${encoded}` : ''
+  return encodeOptionalSearchParams([
+    ['query', trimToUndefined(filters.query)],
+    ['universityId', filters.universityId],
+    ['specialtyId', filters.specialtyId],
+    ['materialId', filters.materialId],
+    ['year', toOptionalPositiveParam(filters.year)],
+    ['coeff', toOptionalPositiveParam(filters.coeff)],
+    ['page', toOptionalPageParam(filters.page)],
+    ['pageSize', toOptionalPositiveParam(filters.pageSize)]
+  ])
 }
 
 function buildExamFormData(payload: SaveExamPaperPayload): FormData {
@@ -71,12 +67,9 @@ export function formatFileSize(bytes: number): string {
 export function useExamPapers(filters: ExamPaperFilterInput) {
   return useQuery({
     queryKey: [...examKeys.all, filters],
-    queryFn: async () => {
-      const response = await apiRequest<{ items: ExamPaperDto[] }>(
-        `/api/admin/exams${buildFilterSearchParams(filters)}`
-      )
-      return response.items
-    }
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      apiRequest<AdminExamListResponseDto>(`/api/admin/exams${buildFilterSearchParams(filters)}`)
   })
 }
 

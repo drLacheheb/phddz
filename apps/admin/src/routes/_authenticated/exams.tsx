@@ -12,7 +12,8 @@ const examsSearchSchema = z.object({
     .refine((value) => /^\d{4}$/.test(value) && isValidExamYear(Number(value)))
     .optional()
     .catch(undefined),
-  coeff: z.enum(['1', '3']).optional().catch(undefined)
+  coeff: z.enum(['1', '3']).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).optional().catch(undefined)
 })
 
 export const Route = createFileRoute('/_authenticated/exams')({

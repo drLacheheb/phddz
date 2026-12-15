@@ -1,4 +1,4 @@
-import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
+import { sharedCommonAr, sharedLanguagesAr, sharedPaginationAr } from 'i18n'
 
 import { coursesAr } from './courses-ar'
 import { submissionsAr } from './submissions-ar'
@@ -18,6 +18,7 @@ export const ar = {
     verifyingSession: 'جارٍ التحقق من جلسة المشرف...'
   },
   languages: sharedLanguagesAr,
+  pagination: sharedPaginationAr,
   nav: {
     primaryAria: 'التنقل الرئيسي',
     phdExams: 'امتحانات الدكتوراه',

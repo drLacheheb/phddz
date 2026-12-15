@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
+  AdminCoursePackListResponseDto,
   CoursePackDetailDto,
-  CoursePackDto,
   CoursePackFilterInput,
   CoursePackMetadataInput,
   CourseSheetCategory,
@@ -10,37 +10,33 @@ import type {
 
 import { apiJsonRequest, apiRequest } from '@/lib/api-client'
 import { categoryKeys, courseKeys } from '@/modules/categories/hooks/use-categories'
+import {
+  encodeOptionalSearchParams,
+  toOptionalPageParam,
+  toOptionalPositiveParam,
+  trimToUndefined
+} from '@/modules/dashboard/lib/search-params'
 
 function buildCourseFilterSearchParams(filters: CoursePackFilterInput): string {
-  const params = new URLSearchParams()
-  if (filters.query && filters.query.trim().length > 0) {
-    params.set('query', filters.query.trim())
-  }
-  if (filters.universityId) {
-    params.set('universityId', filters.universityId)
-  }
-  if (filters.materialId) {
-    params.set('materialId', filters.materialId)
-  }
-  if (filters.semester) {
-    params.set('semester', filters.semester)
-  }
-  if (filters.academicYear) {
-    params.set('academicYear', filters.academicYear)
-  }
-  const encoded = params.toString()
-  return encoded.length > 0 ? `?${encoded}` : ''
+  return encodeOptionalSearchParams([
+    ['query', trimToUndefined(filters.query)],
+    ['universityId', filters.universityId],
+    ['materialId', filters.materialId],
+    ['semester', filters.semester],
+    ['academicYear', filters.academicYear],
+    ['page', toOptionalPageParam(filters.page)],
+    ['pageSize', toOptionalPositiveParam(filters.pageSize)]
+  ])
 }
 
 export function useCoursePacks(filters: CoursePackFilterInput) {
   return useQuery({
     queryKey: [...courseKeys.all, filters],
-    queryFn: async () => {
-      const response = await apiRequest<{ items: CoursePackDto[] }>(
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      apiRequest<AdminCoursePackListResponseDto>(
         `/api/admin/courses${buildCourseFilterSearchParams(filters)}`
       )
-      return response.items
-    }
   })
 }
 

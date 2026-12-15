@@ -1,6 +1,6 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { AdminSubmissionsListQueryInput, SubmissionStatus } from 'contracts'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 export type SubmissionStatusFilter = 'all' | SubmissionStatus
 
@@ -14,12 +14,14 @@ const SEARCH_DEBOUNCE_MS = 200
 
 function toApiFilters(
   status: SubmissionStatusFilter,
-  query: string
+  query: string,
+  page: number
 ): AdminSubmissionsListQueryInput {
   const trimmed = query.trim()
   return {
     ...(status !== 'all' ? { status } : {}),
-    ...(trimmed.length > 0 ? { query: trimmed } : {})
+    ...(trimmed.length > 0 ? { query: trimmed } : {}),
+    ...(page > 1 ? { page } : {})
   }
 }
 
@@ -53,34 +55,56 @@ function useDebouncedSearchDraft(
   return { query: draft ?? urlQuery, setQuery, clearDraft }
 }
 
+function useSubmissionFilterActions(clearDraft: () => void) {
+  const navigate = useNavigate({ from: '/submissions' })
+  const setPage = useCallback(
+    (nextPage: number, replace = false) => {
+      void navigate({
+        search: (previous) => ({ ...previous, page: nextPage > 1 ? nextPage : undefined }),
+        replace
+      })
+    },
+    [navigate]
+  )
+  const setStatus = (nextStatus: SubmissionStatusFilter) => {
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        status: nextStatus === 'all' ? undefined : nextStatus,
+        page: undefined
+      }),
+      replace: true
+    })
+  }
+  const resetFilters = () => {
+    clearDraft()
+    void navigate({ search: {}, replace: true })
+  }
+  return { setPage, setStatus, resetFilters }
+}
+
 export function useSubmissionFilters() {
   const search = routeApi.useSearch()
   const navigate = useNavigate({ from: '/submissions' })
   const urlQuery = search.query ?? ''
   const status: SubmissionStatusFilter = search.status ?? 'all'
-
+  const page = search.page ?? 1
   const { query, setQuery, clearDraft } = useDebouncedSearchDraft(urlQuery, (nextQuery) => {
-    void navigate({ search: (previous) => ({ ...previous, query: nextQuery }), replace: true })
-  })
-
-  const displayFilters = useMemo<SubmissionFilterState>(() => ({ status, query }), [status, query])
-  const apiFilters = useMemo(() => toApiFilters(status, urlQuery), [status, urlQuery])
-  const hasActiveFilters = status !== 'all' || query.trim().length > 0
-
-  function setStatus(nextStatus: SubmissionStatusFilter) {
     void navigate({
-      search: (previous) => ({
-        ...previous,
-        status: nextStatus === 'all' ? undefined : nextStatus
-      }),
+      search: (previous) => ({ ...previous, query: nextQuery, page: undefined }),
       replace: true
     })
-  }
+  })
+  const displayFilters = useMemo<SubmissionFilterState>(() => ({ status, query }), [status, query])
+  const apiFilters = useMemo(() => toApiFilters(status, urlQuery, page), [status, urlQuery, page])
+  const actions = useSubmissionFilterActions(clearDraft)
 
-  function resetFilters() {
-    clearDraft()
-    void navigate({ search: {}, replace: true })
+  return {
+    displayFilters,
+    apiFilters,
+    page,
+    hasActiveFilters: status !== 'all' || query.trim().length > 0,
+    setQuery,
+    ...actions
   }
-
-  return { displayFilters, apiFilters, hasActiveFilters, setStatus, setQuery, resetFilters }
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   AdminSubmissionItemDto,
   AdminSubmissionsListQueryInput,
@@ -23,6 +23,12 @@ function buildSubmissionQueryString(filters: AdminSubmissionsListQueryInput): st
   if (filters.query && filters.query.trim().length > 0) {
     params.set('query', filters.query.trim())
   }
+  if (filters.page !== undefined && filters.page > 1) {
+    params.set('page', String(filters.page))
+  }
+  if (filters.pageSize !== undefined) {
+    params.set('pageSize', String(filters.pageSize))
+  }
   const encoded = params.toString()
   return encoded.length > 0 ? `?${encoded}` : ''
 }
@@ -30,6 +36,7 @@ function buildSubmissionQueryString(filters: AdminSubmissionsListQueryInput): st
 export function useSubmissions(filters: AdminSubmissionsListQueryInput) {
   return useQuery({
     queryKey: submissionKeys.list(filters),
+    placeholderData: keepPreviousData,
     queryFn: () =>
       apiRequest<AdminSubmissionsListResponseDto>(
         `/api/admin/submissions${buildSubmissionQueryString(filters)}`

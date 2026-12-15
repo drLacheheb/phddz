@@ -1,6 +1,6 @@
-import type { ExamPaperDto } from 'contracts'
+import { createEmptyPagination, type ExamPaperDto } from 'contracts'
 import { Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertDialog,
@@ -16,6 +16,8 @@ import {
 } from 'ui'
 
 import { useCategoryCatalog } from '@/modules/categories/hooks/use-categories'
+import { useClampPage } from '@/modules/dashboard/hooks/use-clamp-page'
+import AdminPagination from '@/modules/dashboard/ui/components/admin-pagination'
 
 import { useExamFilters } from '../../hooks/use-exam-filters'
 import { useDeleteExamPaper, useExamPapers } from '../../hooks/use-exams'
@@ -63,30 +65,12 @@ function DeleteExamDialog({
   )
 }
 
-export default function ExamsView() {
+function useDeleteExamAction() {
   const { t } = useTranslation()
-  const { displayFilters, apiFilters, hasActiveFilters, updateFilters, resetFilters } =
-    useExamFilters()
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const [editingExam, setEditingExam] = useState<ExamPaperDto | null>(null)
+  const deleteMutation = useDeleteExamPaper()
   const [pendingDelete, setPendingDelete] = useState<ExamPaperDto | null>(null)
 
-  const { data: exams = [], isLoading, isError, refetch } = useExamPapers(apiFilters)
-  const { data: allExams = [] } = useExamPapers({})
-  const { data: catalog } = useCategoryCatalog()
-  const deleteMutation = useDeleteExamPaper()
-
-  const availableYears = useMemo(() => {
-    const uniqueYears = Array.from(new Set(allExams.map((exam) => exam.year)))
-    return uniqueYears.sort((left, right) => right - left)
-  }, [allExams])
-
-  const papersLabel =
-    hasActiveFilters && allExams.length > 0
-      ? t('exams.paperCountFiltered', { shown: exams.length, count: allExams.length })
-      : t('exams.paperCount', { count: exams.length })
-
-  async function handleConfirmDelete() {
+  async function confirmDelete() {
     if (!pendingDelete) {
       return
     }
@@ -105,6 +89,72 @@ export default function ExamsView() {
     }
   }
 
+  return {
+    pendingDelete,
+    isDeleting: deleteMutation.isPending,
+    requestDelete: setPendingDelete,
+    clearDelete: () => {
+      setPendingDelete(null)
+    },
+    confirmDelete
+  }
+}
+
+const EMPTY_EXAM_LIST = {
+  items: [] as ExamPaperDto[],
+  availableYears: [] as number[],
+  totalCount: 0,
+  pagination: createEmptyPagination()
+}
+
+function useExamListViewState() {
+  const filters = useExamFilters()
+  const { setPage } = filters
+  const query = useExamPapers(filters.apiFilters)
+  const clampPage = useCallback(
+    (nextPage: number) => {
+      setPage(nextPage, true)
+    },
+    [setPage]
+  )
+  const resolvedPage = query.isPlaceholderData ? undefined : query.data?.pagination.page
+  useClampPage(resolvedPage, filters.page, clampPage)
+
+  const list = query.data ?? EMPTY_EXAM_LIST
+  return {
+    ...filters,
+    exams: list.items,
+    availableYears: list.availableYears,
+    totalCount: list.totalCount,
+    pagination: list.pagination,
+    showPagination: !query.isLoading && !query.isError,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: query.refetch
+  }
+}
+
+export default function ExamsView() {
+  const { t } = useTranslation()
+  const state = useExamListViewState()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [editingExam, setEditingExam] = useState<ExamPaperDto | null>(null)
+  const deleteAction = useDeleteExamAction()
+  const { data: catalog } = useCategoryCatalog()
+
+  const papersLabel =
+    state.hasActiveFilters && state.totalCount > 0
+      ? t('exams.paperCountFiltered', {
+          shown: state.pagination.totalItems,
+          count: state.totalCount
+        })
+      : t('exams.paperCount', { count: state.pagination.totalItems })
+
+  const openPublishSheet = () => {
+    setEditingExam(null)
+    setSheetOpen(true)
+  }
+
   return (
     <div className="px-6 md:px-8 py-6 flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -113,46 +163,45 @@ export default function ExamsView() {
           <span className="text-xs text-muted-foreground tabular-nums">{papersLabel}</span>
         </div>
 
-        <Button
-          type="button"
-          size="lg"
-          onClick={() => {
-            setEditingExam(null)
-            setSheetOpen(true)
-          }}
-        >
+        <Button type="button" size="lg" onClick={openPublishSheet}>
           <Plus aria-hidden="true" />
           <span>{t('exams.publishExam')}</span>
         </Button>
       </header>
 
       <ExamFiltersBar
-        filters={displayFilters}
+        filters={state.displayFilters}
         universities={catalog?.universities ?? []}
-        years={availableYears}
-        onChange={updateFilters}
-        onReset={resetFilters}
+        years={state.availableYears}
+        onChange={state.updateFilters}
+        onReset={state.resetFilters}
       />
 
       <ExamsTable
-        exams={exams}
-        isLoading={isLoading}
-        isError={isError}
-        hasActiveFilters={hasActiveFilters}
+        exams={state.exams}
+        isLoading={state.isLoading}
+        isError={state.isError}
+        hasActiveFilters={state.hasActiveFilters}
         onRetry={() => {
-          void refetch()
+          void state.refetch()
         }}
-        onResetFilters={resetFilters}
-        onPublish={() => {
-          setEditingExam(null)
-          setSheetOpen(true)
-        }}
+        onResetFilters={state.resetFilters}
+        onPublish={openPublishSheet}
         onEdit={(exam) => {
           setEditingExam(exam)
           setSheetOpen(true)
         }}
-        onRequestDelete={setPendingDelete}
+        onRequestDelete={deleteAction.requestDelete}
       />
+
+      {state.showPagination && (
+        <AdminPagination
+          pagination={state.pagination}
+          onPageChange={(nextPage) => {
+            state.setPage(nextPage)
+          }}
+        />
+      )}
 
       <ExamPaperSheet
         open={sheetOpen}
@@ -165,12 +214,10 @@ export default function ExamsView() {
       />
 
       <DeleteExamDialog
-        exam={pendingDelete}
-        isDeleting={deleteMutation.isPending}
-        onClose={() => {
-          setPendingDelete(null)
-        }}
-        onConfirm={handleConfirmDelete}
+        exam={deleteAction.pendingDelete}
+        isDeleting={deleteAction.isDeleting}
+        onClose={deleteAction.clearDelete}
+        onConfirm={deleteAction.confirmDelete}
       />
     </div>
   )

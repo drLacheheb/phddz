@@ -12,7 +12,8 @@ const coursesSearchSchema = z.object({
     .string()
     .refine((value) => isValidAcademicYear(value))
     .optional()
-    .catch(undefined)
+    .catch(undefined),
+  page: z.coerce.number().int().min(1).optional().catch(undefined)
 })
 
 export const Route = createFileRoute('/_authenticated/courses')({

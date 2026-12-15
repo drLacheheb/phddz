@@ -1,6 +1,6 @@
-import type { CoursePackDto } from 'contracts'
+import { type CoursePackDto, createEmptyPagination } from 'contracts'
 import { Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AlertDialog,
@@ -16,6 +16,8 @@ import {
 } from 'ui'
 
 import { useCategoryCatalog } from '@/modules/categories/hooks/use-categories'
+import { useClampPage } from '@/modules/dashboard/hooks/use-clamp-page'
+import AdminPagination from '@/modules/dashboard/ui/components/admin-pagination'
 
 import { useCourseFilters } from '../../hooks/use-course-filters'
 import { useCoursePacks, useDeleteCoursePack } from '../../hooks/use-courses'
@@ -90,46 +92,19 @@ function CoursesPageHeader({
   )
 }
 
-export default function CoursesView() {
+function useDeleteCoursePackAction(onDeletedPack: (packId: string) => void) {
   const { t } = useTranslation()
-  const { displayFilters, apiFilters, hasActiveFilters, updateFilters, resetFilters } =
-    useCourseFilters()
-  const [packSheetOpen, setPackSheetOpen] = useState(false)
-  const [editingPack, setEditingPack] = useState<CoursePackDto | null>(null)
-  const [selectedPack, setSelectedPack] = useState<CoursePackDto | null>(null)
+  const deleteMutation = useDeleteCoursePack()
   const [pendingDelete, setPendingDelete] = useState<CoursePackDto | null>(null)
 
-  const { data: packs = [], isLoading, isError, refetch } = useCoursePacks(apiFilters)
-  const { data: allPacks = [] } = useCoursePacks({})
-  const { data: catalog } = useCategoryCatalog()
-  const deleteMutation = useDeleteCoursePack()
-
-  const availableYears = useMemo(() => {
-    const uniqueYears = Array.from(new Set(allPacks.map((pack) => pack.academicYear)))
-    return uniqueYears.sort((left, right) => right.localeCompare(left))
-  }, [allPacks])
-
-  const managingPack = useMemo(() => {
-    if (!selectedPack) {
-      return null
-    }
-    return (
-      allPacks.find((pack) => pack.id === selectedPack.id) ??
-      packs.find((pack) => pack.id === selectedPack.id) ??
-      selectedPack
-    )
-  }, [allPacks, packs, selectedPack])
-
-  async function handleConfirmDelete() {
+  async function confirmDelete() {
     if (!pendingDelete) {
       return
     }
     const label = formatCoursePackLabel(pendingDelete)
     try {
       await deleteMutation.mutateAsync(pendingDelete.id)
-      if (selectedPack?.id === pendingDelete.id) {
-        setSelectedPack(null)
-      }
+      onDeletedPack(pendingDelete.id)
       toast.add({ type: 'success', title: t('courses.deletedToast', { label }) })
       setPendingDelete(null)
     } catch (error: unknown) {
@@ -140,52 +115,123 @@ export default function CoursesView() {
     }
   }
 
+  return {
+    pendingDelete,
+    isDeleting: deleteMutation.isPending,
+    requestDelete: setPendingDelete,
+    clearDelete: () => {
+      setPendingDelete(null)
+    },
+    confirmDelete
+  }
+}
+
+const EMPTY_COURSE_LIST = {
+  items: [] as CoursePackDto[],
+  availableAcademicYears: [] as string[],
+  totalCount: 0,
+  pagination: createEmptyPagination()
+}
+
+function useCourseListViewState() {
+  const filters = useCourseFilters()
+  const { setPage } = filters
+  const query = useCoursePacks(filters.apiFilters)
+  const clampPage = useCallback(
+    (nextPage: number) => {
+      setPage(nextPage, true)
+    },
+    [setPage]
+  )
+  const resolvedPage = query.isPlaceholderData ? undefined : query.data?.pagination.page
+  useClampPage(resolvedPage, filters.page, clampPage)
+
+  const list = query.data ?? EMPTY_COURSE_LIST
+  return {
+    ...filters,
+    packs: list.items,
+    availableYears: list.availableAcademicYears,
+    totalCount: list.totalCount,
+    pagination: list.pagination,
+    showPagination: !query.isLoading && !query.isError,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: query.refetch
+  }
+}
+
+export default function CoursesView() {
+  const { t } = useTranslation()
+  const state = useCourseListViewState()
+  const [packSheetOpen, setPackSheetOpen] = useState(false)
+  const [editingPack, setEditingPack] = useState<CoursePackDto | null>(null)
+  const [selectedPack, setSelectedPack] = useState<CoursePackDto | null>(null)
+  const { data: catalog } = useCategoryCatalog()
+
+  const deleteAction = useDeleteCoursePackAction((deletedId) => {
+    setSelectedPack((current) => (current?.id === deletedId ? null : current))
+  })
+
+  const managingPack = useMemo(
+    () =>
+      selectedPack
+        ? (state.packs.find((pack) => pack.id === selectedPack.id) ?? selectedPack)
+        : null,
+    [state.packs, selectedPack]
+  )
+
   const packsLabel =
-    hasActiveFilters && allPacks.length > 0
-      ? t('courses.packCountFiltered', { shown: packs.length, count: allPacks.length })
-      : t('courses.packCount', { count: packs.length })
+    state.hasActiveFilters && state.totalCount > 0
+      ? t('courses.packCountFiltered', {
+          shown: state.pagination.totalItems,
+          count: state.totalCount
+        })
+      : t('courses.packCount', { count: state.pagination.totalItems })
+
+  const openNewPackSheet = () => {
+    setEditingPack(null)
+    setPackSheetOpen(true)
+  }
 
   return (
     <div className="px-6 md:px-8 py-6 flex flex-col gap-4">
-      <CoursesPageHeader
-        packsLabel={packsLabel}
-        onCreatePack={() => {
-          setEditingPack(null)
-          setPackSheetOpen(true)
-        }}
-      />
+      <CoursesPageHeader packsLabel={packsLabel} onCreatePack={openNewPackSheet} />
 
       <CourseFiltersBar
-        filters={displayFilters}
+        filters={state.displayFilters}
         universities={catalog?.universities ?? []}
-        academicYears={availableYears}
-        onChange={updateFilters}
-        onReset={resetFilters}
+        academicYears={state.availableYears}
+        onChange={state.updateFilters}
+        onReset={state.resetFilters}
       />
 
       <CoursePacksTable
-        packs={packs}
+        packs={state.packs}
         activePackId={selectedPack?.id ?? null}
-        isLoading={isLoading}
-        isError={isError}
-        hasActiveFilters={hasActiveFilters}
+        isLoading={state.isLoading}
+        isError={state.isError}
+        hasActiveFilters={state.hasActiveFilters}
         onRetry={() => {
-          void refetch()
+          void state.refetch()
         }}
-        onResetFilters={resetFilters}
-        onCreatePack={() => {
-          setEditingPack(null)
-          setPackSheetOpen(true)
-        }}
-        onManageSheets={(pack) => {
-          setSelectedPack(pack)
-        }}
+        onResetFilters={state.resetFilters}
+        onCreatePack={openNewPackSheet}
+        onManageSheets={setSelectedPack}
         onEdit={(pack) => {
           setEditingPack(pack)
           setPackSheetOpen(true)
         }}
-        onRequestDelete={setPendingDelete}
+        onRequestDelete={deleteAction.requestDelete}
       />
+
+      {state.showPagination && (
+        <AdminPagination
+          pagination={state.pagination}
+          onPageChange={(nextPage) => {
+            state.setPage(nextPage)
+          }}
+        />
+      )}
 
       <CoursePackSheet
         open={packSheetOpen}
@@ -210,12 +256,10 @@ export default function CoursesView() {
       />
 
       <DeleteCoursePackDialog
-        pack={pendingDelete}
-        isDeleting={deleteMutation.isPending}
-        onClose={() => {
-          setPendingDelete(null)
-        }}
-        onConfirm={handleConfirmDelete}
+        pack={deleteAction.pendingDelete}
+        isDeleting={deleteAction.isDeleting}
+        onClose={deleteAction.clearDelete}
+        onConfirm={deleteAction.confirmDelete}
       />
     </div>
   )
