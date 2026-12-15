@@ -196,6 +196,31 @@ describe('UX & UI book static guardrails (Refactoring UI, Every Layout, Krug, No
     expect(violations).toEqual([])
   })
 
+  it('keeps Empty states borderless (no box/dashed-border wireframes when there are no rows)', () => {
+    const emptyTagPattern = /<Empty\b[^>]*>/gs
+    const emptyBorderPattern = /(?:^|[\s"'`])border(?:-[a-z]+)?(?=$|[\s"'`])/
+    const violations: string[] = []
+    for (const file of [
+      ...appFiles,
+      path.join(REPO_ROOT, 'packages/ui/src/components/empty.tsx')
+    ]) {
+      const content = readFileSync(file, 'utf8')
+      if (file.endsWith('empty.tsx')) {
+        if (content.includes('border-dashed')) {
+          violations.push(`${relPath(file)}: Empty primitive must not include border-dashed`)
+        }
+        continue
+      }
+      for (const match of content.matchAll(emptyTagPattern)) {
+        if (emptyBorderPattern.test(match[0])) {
+          const lineNumber = content.slice(0, match.index).split('\n').length
+          violations.push(`${relPath(file)}:${String(lineNumber)} <Empty> should remain borderless`)
+        }
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
   it('keeps complete student i18n key parity, placeholder parity, and glossary discipline', () => {
     const enEntries = collectLocaleEntries(studentEn)
     const arEntries = collectLocaleEntries(studentAr)
