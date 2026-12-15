@@ -26,7 +26,8 @@ export {
   tokenizeSearchQuery
 } from './search/searchMatching'
 export {
-  assertSubmissionHasContent,
+  assertSubmissionMatchesMode,
+  assertValidSubmissionMode,
   normalizeContributorName,
   normalizeSubmissionNote,
   sanitizeSubmissionFilename,

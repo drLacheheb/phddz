@@ -1,7 +1,10 @@
 import {
   SUBMISSION_MAX_FILE_SIZE_BYTES,
   SUBMISSION_MAX_FILES,
+  SUBMISSION_MAX_JSON_REQUEST_BYTES,
+  SUBMISSION_MAX_REQUEST_BYTES,
   SUBMISSION_MAX_TOTAL_SIZE_BYTES,
+  submissionMultipartFieldsSchema,
   textOnlySubmissionBodySchema
 } from 'contracts'
 import { Hono } from 'hono'
@@ -17,7 +20,7 @@ import {
   type SubmissionRateLimitOptions
 } from '../../middlewares/submission-rate-limit'
 
-const MAX_REQUEST_CONTENT_LENGTH_BYTES = SUBMISSION_MAX_TOTAL_SIZE_BYTES + 5 * 1024 * 1024
+const ALLOWED_MULTIPART_KEYS = new Set(['mode', 'contributorName', 'note', 'files', 'file'])
 const DEFAULT_RATE_LIMIT: SubmissionRateLimitOptions = {
   maxRequests: 10,
   windowMs: 15 * 60 * 1000
@@ -28,27 +31,91 @@ export interface PublicSubmissionsRouteDeps {
   rateLimit?: SubmissionRateLimitOptions
 }
 
-function assertContentLengthWithinLimit(request: Request): void {
+function assertContentLengthWithinLimit(request: Request, maxBytes: number): void {
   const rawLength = request.headers.get('content-length')
   if (!rawLength) {
     return
   }
   const parsed = Number(rawLength)
-  if (Number.isFinite(parsed) && parsed > MAX_REQUEST_CONTENT_LENGTH_BYTES) {
+  if (Number.isFinite(parsed) && parsed > maxBytes) {
     throw new DomainError('PAYLOAD_TOO_LARGE', 'Total upload size exceeds the 50 MB limit')
   }
 }
 
-function readOptionalFormString(formData: FormData, key: string): string | null {
-  const entry = formData.get(key)
-  return typeof entry === 'string' ? entry : null
+function concatChunks(chunks: readonly Uint8Array[], totalBytes: number): Uint8Array<ArrayBuffer> {
+  const merged = new Uint8Array(new ArrayBuffer(totalBytes))
+  let offset = 0
+  for (const chunk of chunks) {
+    merged.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return merged
+}
+
+async function readBoundedRequestBytes(
+  request: Request,
+  maxBytes: number
+): Promise<Uint8Array<ArrayBuffer>> {
+  assertContentLengthWithinLimit(request, maxBytes)
+  if (!request.body) {
+    return new Uint8Array(new ArrayBuffer(0))
+  }
+
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) {
+      break
+    }
+    totalBytes += value.byteLength
+    if (totalBytes > maxBytes) {
+      await reader.cancel().catch(() => undefined)
+      throw new DomainError('PAYLOAD_TOO_LARGE', 'Total upload size exceeds the 50 MB limit')
+    }
+    chunks.push(value)
+  }
+
+  return concatChunks(chunks, totalBytes)
+}
+
+function assertAllowedMultipartKeys(formData: FormData): void {
+  for (const key of formData.keys()) {
+    if (!ALLOWED_MULTIPART_KEYS.has(key)) {
+      throw new DomainError('VALIDATION', `Unexpected form field "${key}"`)
+    }
+  }
+}
+
+function readStrictFormString(formData: FormData, key: string): string | undefined {
+  const values = formData.getAll(key)
+  if (values.length === 0) {
+    return undefined
+  }
+  if (values.length > 1) {
+    throw new DomainError('VALIDATION', `Duplicate form field "${key}"`)
+  }
+  const entry = values[0]
+  if (typeof entry !== 'string') {
+    throw new DomainError('VALIDATION', `Field "${key}" must be plain text`)
+  }
+  return entry
 }
 
 function collectMultipartFiles(formData: FormData): File[] {
   const rawEntries = [...formData.getAll('files'), ...formData.getAll('file')]
-  return rawEntries.filter(
-    (entry): entry is File => entry instanceof File && !(entry.name === '' && entry.size === 0)
-  )
+  const files: File[] = []
+  for (const entry of rawEntries) {
+    if (!(entry instanceof File)) {
+      throw new DomainError('VALIDATION', 'Uploaded files must be valid file entries')
+    }
+    if (!(entry.name === '' && entry.size === 0)) {
+      files.push(entry)
+    }
+  }
+  return files
 }
 
 async function readMultipartFilePayloads(files: readonly File[]): Promise<SubmissionFilePayload[]> {
@@ -81,26 +148,57 @@ async function readMultipartFilePayloads(files: readonly File[]): Promise<Submis
   return payloads
 }
 
-async function parseMultipartSubmission(request: Request): Promise<SubmitContributionCommand> {
-  let formData: FormData
+async function parseMultipartFormData(request: Request, contentType: string): Promise<FormData> {
+  const boundedBytes = await readBoundedRequestBytes(request, SUBMISSION_MAX_REQUEST_BYTES)
   try {
-    formData = await request.formData()
+    const synthetic = new Request(request.url, {
+      method: 'POST',
+      headers: { 'content-type': contentType },
+      body: boundedBytes
+    })
+    return await synthetic.formData()
   } catch {
     throw new DomainError('VALIDATION', 'Invalid multipart form submission')
   }
+}
 
-  const files = await readMultipartFilePayloads(collectMultipartFiles(formData))
+async function parseMultipartSubmission(
+  request: Request,
+  contentType: string
+): Promise<SubmitContributionCommand> {
+  const formData = await parseMultipartFormData(request, contentType)
+  assertAllowedMultipartKeys(formData)
+
+  const parsedFields = submissionMultipartFieldsSchema.safeParse({
+    mode: readStrictFormString(formData, 'mode'),
+    contributorName: readStrictFormString(formData, 'contributorName'),
+    note: readStrictFormString(formData, 'note')
+  })
+  if (!parsedFields.success) {
+    throw new DomainError(
+      'VALIDATION',
+      parsedFields.error.issues[0]?.message ?? 'Invalid submission fields'
+    )
+  }
+
+  const rawFiles = collectMultipartFiles(formData)
+  if (parsedFields.data.mode === 'note' && rawFiles.length > 0) {
+    throw new DomainError('VALIDATION', 'Files are not allowed in text-only mode')
+  }
+
   return {
-    contributorName: readOptionalFormString(formData, 'contributorName'),
-    note: readOptionalFormString(formData, 'note'),
-    files
+    mode: parsedFields.data.mode,
+    contributorName: parsedFields.data.contributorName,
+    note: parsedFields.data.note,
+    files: await readMultipartFilePayloads(rawFiles)
   }
 }
 
 async function parseJsonSubmission(request: Request): Promise<SubmitContributionCommand> {
+  const boundedBytes = await readBoundedRequestBytes(request, SUBMISSION_MAX_JSON_REQUEST_BYTES)
   let body: unknown
   try {
-    body = await request.json()
+    body = JSON.parse(new TextDecoder().decode(boundedBytes))
   } catch {
     throw new DomainError('VALIDATION', 'Invalid JSON payload')
   }
@@ -111,6 +209,7 @@ async function parseJsonSubmission(request: Request): Promise<SubmitContribution
   }
 
   return {
+    mode: parsed.data.mode,
     contributorName: parsed.data.contributorName,
     note: parsed.data.note,
     files: []
@@ -118,12 +217,12 @@ async function parseJsonSubmission(request: Request): Promise<SubmitContribution
 }
 
 async function parseSubmissionRequest(request: Request): Promise<SubmitContributionCommand> {
-  assertContentLengthWithinLimit(request)
-  const contentType = (request.headers.get('content-type') ?? '').toLowerCase()
-  if (contentType.includes('multipart/form-data')) {
-    return parseMultipartSubmission(request)
+  const contentType = request.headers.get('content-type') ?? ''
+  const lowerContentType = contentType.toLowerCase()
+  if (lowerContentType.includes('multipart/form-data')) {
+    return parseMultipartSubmission(request, contentType)
   }
-  if (contentType.includes('application/json')) {
+  if (lowerContentType.includes('application/json')) {
     return parseJsonSubmission(request)
   }
   throw new DomainError('VALIDATION', 'Expected multipart/form-data or application/json submission')

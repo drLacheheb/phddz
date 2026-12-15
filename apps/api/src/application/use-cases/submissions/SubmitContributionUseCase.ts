@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import type { PublicSubmissionReceiptDto } from 'contracts'
+import type { PublicSubmissionReceiptDto, SubmissionMode } from 'contracts'
 
+import { DomainError } from '../../../domain/errors/DomainError'
 import {
-  assertSubmissionHasContent,
+  assertSubmissionMatchesMode,
+  assertValidSubmissionMode,
   normalizeContributorName,
   normalizeSubmissionNote,
   type SubmissionFilePayload,
@@ -18,6 +20,7 @@ import type {
 } from '../../ports/ISubmissionRepository'
 
 export interface SubmitContributionCommand {
+  mode: SubmissionMode
   contributorName?: string | null | undefined
   note?: string | null | undefined
   files: readonly SubmissionFilePayload[]
@@ -85,10 +88,15 @@ export class SubmitContributionUseCase {
   }
 
   async execute(command: SubmitContributionCommand): Promise<PublicSubmissionReceiptDto> {
+    assertValidSubmissionMode(command.mode)
+    if (command.mode === 'note' && command.files.length > 0) {
+      throw new DomainError('VALIDATION', 'Files are not allowed in text-only mode')
+    }
+
     const contributorName = normalizeContributorName(command.contributorName)
     const note = normalizeSubmissionNote(command.note)
     const validatedFiles = validateSubmissionFiles(command.files)
-    assertSubmissionHasContent(note, validatedFiles)
+    assertSubmissionMatchesMode(command.mode, note, validatedFiles)
 
     const storedFiles = await this.storeInboxFiles(validatedFiles)
     try {

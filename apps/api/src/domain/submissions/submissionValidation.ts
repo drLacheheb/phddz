@@ -4,7 +4,9 @@ import {
   SUBMISSION_MAX_FILE_SIZE_BYTES,
   SUBMISSION_MAX_FILES,
   SUBMISSION_MAX_NOTE_LENGTH,
-  SUBMISSION_MAX_TOTAL_SIZE_BYTES
+  SUBMISSION_MAX_TOTAL_SIZE_BYTES,
+  SUBMISSION_MODES,
+  type SubmissionMode
 } from 'contracts'
 
 import { DomainError } from '../errors/DomainError'
@@ -211,14 +213,59 @@ export function validateSubmissionFiles(
   return validated
 }
 
-export function assertSubmissionHasContent(
+export function assertValidSubmissionMode(mode: unknown): asserts mode is SubmissionMode {
+  if (typeof mode !== 'string' || !(SUBMISSION_MODES as readonly string[]).includes(mode)) {
+    throw new DomainError('VALIDATION', 'Select a valid contribution mode (files, note, or both)')
+  }
+}
+
+function assertFilesOnlyMode(note: string | null, fileCount: number): void {
+  if (note !== null) {
+    throw new DomainError('VALIDATION', 'Notes are not allowed in files-only mode')
+  }
+  if (fileCount === 0) {
+    throw new DomainError('VALIDATION', 'Attach at least one file before sending')
+  }
+}
+
+function assertNoteOnlyMode(note: string | null, fileCount: number): void {
+  if (fileCount > 0) {
+    throw new DomainError('VALIDATION', 'Files are not allowed in text-only mode')
+  }
+  if (note === null) {
+    throw new DomainError('VALIDATION', 'Enter a note, link, or request before sending')
+  }
+}
+
+function assertBothMode(note: string | null, fileCount: number): void {
+  if (fileCount === 0 && note === null) {
+    throw new DomainError(
+      'VALIDATION',
+      'Attach at least one file and enter a note or link before sending'
+    )
+  }
+  if (fileCount === 0) {
+    throw new DomainError('VALIDATION', 'Attach at least one file before sending')
+  }
+  if (note === null) {
+    throw new DomainError('VALIDATION', 'Enter a note, link, or request before sending')
+  }
+}
+
+export function assertSubmissionMatchesMode(
+  mode: SubmissionMode,
   note: string | null,
   files: readonly ValidatedSubmissionFile[]
 ): void {
-  if (note === null && files.length === 0) {
-    throw new DomainError(
-      'VALIDATION',
-      'Attach at least one file or enter a note or link to submit'
-    )
+  assertValidSubmissionMode(mode)
+  switch (mode) {
+    case 'files':
+      assertFilesOnlyMode(note, files.length)
+      return
+    case 'note':
+      assertNoteOnlyMode(note, files.length)
+      return
+    case 'both':
+      assertBothMode(note, files.length)
   }
 }
