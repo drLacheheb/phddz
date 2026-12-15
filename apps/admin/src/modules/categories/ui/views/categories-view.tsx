@@ -132,19 +132,18 @@ function CategoryTabsBar({
   const { t } = useTranslation()
 
   return (
-    <TabsList
-      aria-label={t('categories.tabsAria')}
-      className="w-full max-w-full overflow-x-auto sm:w-fit"
-    >
-      {CATEGORY_KINDS.map((kind) => (
-        <TabsTrigger key={kind} value={kind} className="px-3">
-          <span>{t(`categories.kinds.${kind}.label`)}</span>
-          <span className="text-muted-foreground tabular-nums">
-            ({catalog ? catalog[kind].length : 0})
-          </span>
-        </TabsTrigger>
-      ))}
-    </TabsList>
+    <div className="w-full max-w-full overflow-x-auto sm:w-fit sm:overflow-visible">
+      <TabsList aria-label={t('categories.tabsAria')} className="w-max min-w-full sm:w-fit">
+        {CATEGORY_KINDS.map((kind) => (
+          <TabsTrigger key={kind} value={kind} className="px-3">
+            <span>{t(`categories.kinds.${kind}.label`)}</span>
+            <span className="text-muted-foreground tabular-nums">
+              ({catalog ? catalog[kind].length : 0})
+            </span>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </div>
   )
 }
 
