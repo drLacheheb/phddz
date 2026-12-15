@@ -68,15 +68,45 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(page).toHaveURL(/\/categories/)
     await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible()
 
-    // Add university and rename inline
+    // Add university, rename and attach search aliases via Edit drawer
     await page.getByPlaceholder(/Add university/i).fill('USTHB')
     await page.getByRole('button', { name: 'Add' }).click()
     await expect(page.getByText('USTHB', { exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Rename' }).click()
-    await page.getByLabel('Rename USTHB').fill('USTHB Algiers')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Edit USTHB' }).click()
+    const editDrawer = page.getByRole('dialog', { name: 'Edit University' })
+    await expect(editDrawer).toBeVisible()
+    await expect(editDrawer).toHaveAttribute('data-side', 'right')
+
+    await editDrawer.getByLabel('Name').fill('USTHB Algiers')
+    const aliasInput = editDrawer.getByLabel('Search aliases')
+    await aliasInput.fill('Bab Ezzouar, bab ezzouar, Houari Boumediene')
+    await aliasInput.press('Enter')
+
+    await expect(editDrawer.getByText('2 aliases')).toBeVisible()
+    await expect(
+      editDrawer.getByText('USTHB Algiers · Bab Ezzouar · Houari Boumediene')
+    ).toBeVisible()
+    await expectAccessible(page, '/categories Edit University drawer')
+    await expectUxUiCompliance(page, 'admin /categories Edit University drawer')
+
+    await editDrawer.getByRole('button', { name: 'Save changes' }).click()
+    await expect(editDrawer).toBeHidden()
     await expect(page.getByText('USTHB Algiers', { exact: true })).toBeVisible()
+    await expect(page.getByText('Bab Ezzouar', { exact: true })).toBeVisible()
+    await expect(page.getByText('Houari Boumediene', { exact: true })).toBeVisible()
+
+    // Reload and remove one alias to verify persistence
+    await page.reload()
+    await expect(page.getByText('Bab Ezzouar', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Edit USTHB Algiers' }).click()
+    const reloadDrawer = page.getByRole('dialog', { name: 'Edit University' })
+    await reloadDrawer.getByRole('button', { name: 'Remove alias Houari Boumediene' }).click()
+    await expect(reloadDrawer.getByText('1 alias')).toBeVisible()
+    await reloadDrawer.getByRole('button', { name: 'Save changes' }).click()
+    await expect(reloadDrawer).toBeHidden()
+    await expect(page.getByText('Houari Boumediene', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Bab Ezzouar', { exact: true })).toBeVisible()
 
     // Add specialty
     await page.getByRole('tab', { name: /Specialties/i }).click()

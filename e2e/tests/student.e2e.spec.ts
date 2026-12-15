@@ -142,6 +142,22 @@ async function seedPublicArchive(request: APIRequestContext) {
   const os = await ensureCategory(request, 'materials', 'Operating Systems')
   const emptyMaterial = await ensureCategory(request, 'materials', 'Hidden Empty Material')
 
+  // Attach bilingual & shorthand search aliases (US-1.3)
+  expect(
+    (
+      await request.patch(`${ADMIN_URL}/api/admin/categories/universities/${usthb.id}`, {
+        data: { name: usthb.name, aliases: ['Bab Ezzouar', 'Houari Boumediene'] }
+      })
+    ).status()
+  ).toBe(200)
+  expect(
+    (
+      await request.patch(`${ADMIN_URL}/api/admin/categories/materials/${algo.id}`, {
+        data: { name: algo.name, aliases: ['algorithmique', 'complexité', 'الخوارزميات'] }
+      })
+    ).status()
+  ).toBe(200)
+
   const aiCoeff3 = await publishExam(request, {
     universityId: usthb.id,
     specialtyId: ai.id,
@@ -732,12 +748,26 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       )
       .toBeLessThan(120)
 
-    // Keyboard shortcut '/' focuses search input; zero matches show clear fallback links
+    // Keyboard shortcut '/' focuses search input; category search aliases match live (US-1.3)
     await page.getByRole('button', { name: 'Clear search' }).click()
     await expect(page).toHaveURL(`${STUDENT_URL}/`)
     await page.keyboard.press('/')
     const searchInput = page.getByRole('searchbox', { name: 'Search archive' })
     await expect(searchInput).toBeFocused()
+
+    await searchInput.fill('Bab Ezzouar complexite')
+    await expect(page.getByRole('heading', { name: 'PhD Entrance Exams (2)' })).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'PhD Entrance Exams (2)' }).getByRole('listitem').first()
+    ).toContainText('Algorithms')
+
+    await searchInput.fill('الخوارزميات')
+    await expect(page.getByText('Matching Material Hubs:')).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'PhD Entrance Exams (1)' }).getByRole('listitem').first()
+    ).toContainText('Algorithms')
+
+    // Zero matches show clear fallback links
     await searchInput.fill('quantum photonics 2099')
     await expect(page.getByText('No matching exams or course packs')).toBeVisible()
 

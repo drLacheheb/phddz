@@ -138,7 +138,9 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
     await context.close()
   })
 
-  test('passes strict mobile layout and inline rename on /categories', async ({ browser }) => {
+  test('passes strict mobile layout and Edit Category drawer on /categories', async ({
+    browser
+  }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       isMobile: true,
@@ -149,16 +151,20 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
 
     await auditAdminRouteOnMobile(page, '/categories', 'admin /categories')
 
-    // Audit narrow 360px tab switch + inline rename mode + Escape cancel
+    // Audit narrow 360px tab switch + Edit Material drawer in EN and AR RTL
     await page.setViewportSize({ width: 360, height: 800 })
     await page.getByRole('tab', { name: /Materials/i }).tap()
     await expectStrictMobileLayout(page, 'admin /categories [narrow-360, Materials tab]')
 
-    const firstRenameButton = page.getByRole('button', { name: 'Rename' }).first()
-    if (await firstRenameButton.isVisible().catch(() => false)) {
-      await firstRenameButton.tap()
-      await expectStrictMobileLayout(page, 'admin /categories [narrow-360, inline rename]')
+    const firstEditButton = page.getByRole('button', { name: /^Edit / }).first()
+    if (await firstEditButton.isVisible().catch(() => false)) {
+      await firstEditButton.tap()
+      const editDrawer = page.getByRole('dialog', { name: 'Edit Material' })
+      await expect(editDrawer).toBeVisible()
+      await expectStrictMobileLayout(page, 'admin /categories [narrow-360, Edit Material drawer]')
+      await expectUxUiCompliance(page, 'admin /categories [narrow-360, Edit Material drawer]')
       await page.keyboard.press('Escape')
+      await expect(editDrawer).toBeHidden()
     }
 
     await context.close()
