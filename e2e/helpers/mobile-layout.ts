@@ -454,6 +454,12 @@ export async function collectMobileLayoutIssues(
       return true
     }
 
+    const headerEl =
+      Array.from(document.querySelectorAll('header')).find(
+        (el) => !el.closest('main, article, section, aside, nav')
+      ) ?? null
+    const isScrolled = window.scrollY > 2
+
     for (const el of interactiveElements) {
       const rect = el.getBoundingClientRect()
       const inViewport =
@@ -471,6 +477,9 @@ export async function collectMobileLayoutIssues(
       }
       const hit = document.elementFromPoint(cx, cy)
       if (!hit) {
+        continue
+      }
+      if (isScrolled && headerEl && !headerEl.contains(el) && headerEl.contains(hit)) {
         continue
       }
       const covered =
@@ -499,11 +508,6 @@ export async function collectMobileLayoutIssues(
       return true
     })
 
-    const headerEl =
-      Array.from(document.querySelectorAll('header')).find(
-        (el) => !el.closest('main, article, section, aside, nav')
-      ) ?? null
-    const isScrolled = window.scrollY > 2
     for (let i = 0; i < overlapCandidates.length; i += 1) {
       const a = overlapCandidates[i]
       if (!a) {

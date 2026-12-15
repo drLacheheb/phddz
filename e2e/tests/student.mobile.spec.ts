@@ -332,13 +332,13 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
 
     await auditRouteAcrossViewports(page, `${STUDENT_URL}/contribute`, 'student /contribute')
 
-    // Interactive mode switch, error alert, file attachment row, and success receipt on narrow 360px
+    // Interactive progressive mode chooser -> form -> Change -> Files & note submission on 360px
     await page.setViewportSize({ width: 360, height: 800 })
-    const modeGroup = page.getByRole('radiogroup', { name: 'What are you sharing?' })
-    await modeGroup.getByRole('radio', { name: /Text or link/i }).tap()
-    await expectStrictMobileLayout(page, 'student /contribute [narrow-360, text mode]')
+    await page.getByRole('button', { name: /Text or link/i }).tap()
+    await expectStrictMobileLayout(page, 'student /contribute [narrow-360, text mode form]')
 
-    await modeGroup.getByRole('radio', { name: /Files & note/i }).tap()
+    await page.getByRole('button', { name: 'All options' }).tap()
+    await page.getByRole('button', { name: /Files & note/i }).tap()
     await page.getByRole('button', { name: 'Send contribution' }).tap()
     await expect(page.getByRole('alert')).toBeVisible()
     await expectStrictMobileLayout(page, 'student /contribute [narrow-360, validation alert]')

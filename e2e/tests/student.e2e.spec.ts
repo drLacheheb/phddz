@@ -1037,9 +1037,13 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       requireActiveNav: true
     })
 
-    // 1. Default "Files only" mode hides note field and requires at least one file
-    const modeGroup = page.getByRole('radiogroup', { name: 'What are you sharing?' })
-    await expect(modeGroup.getByRole('radio', { name: /Files only/i })).toBeChecked()
+    // 1. Landing on /contribute shows only the 3 mode choices (form hidden until a mode is chosen)
+    await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send contribution' })).toHaveCount(0)
+
+    // Pick "Files only": chooser hides, form appears with Change button and dropzone only
+    await page.getByRole('button', { name: /Files only/i }).click()
+    await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toHaveCount(0)
     await expect(page.getByLabel('Notes, links, or request')).toHaveCount(0)
     await page.getByRole('button', { name: 'Send contribution' }).click()
     await expect(page.getByRole('alert')).toContainText('Attach at least one file before sending.')
@@ -1059,9 +1063,10 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByText('scan_page.png')).toBeVisible()
     await expect(page.getByText('archive_pack.zip')).toBeVisible()
 
-    // 3. Switch to "Text or link" mode: hides file dropzone, requires note, submits zero files
+    // 3. Reset returns to mode chooser; pick "Text or link" (zero files)
     await page.getByRole('button', { name: 'Send another contribution' }).click()
-    await modeGroup.getByRole('radio', { name: /Text or link/i }).click()
+    await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toBeVisible()
+    await page.getByRole('button', { name: /Text or link/i }).click()
     await expect(fileInput).toHaveCount(0)
     await page.getByRole('button', { name: 'Send contribution' }).click()
     await expect(page.getByRole('alert')).toContainText(
@@ -1076,15 +1081,25 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByText('Anonymous')).toBeVisible()
     await expect(page.getByText(privateSentinel)).toBeVisible()
 
-    // 4. Switch to "Files & note" mode: enforces BOTH required, preserves typed note on error (CON-7)
+    // 4. Changing mind via "All options" and browser Back preserves typed note (CON-7)
     await page.getByRole('button', { name: 'Send another contribution' }).click()
-    await modeGroup.getByRole('radio', { name: /Files & note/i }).click()
-    await page.getByRole('button', { name: 'Send contribution' }).click()
-    await expect(page.getByRole('alert')).toContainText(
-      'Attach at least one file and enter a note or link before sending.'
-    )
-
+    await page.getByRole('button', { name: /Text or link/i }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/contribute#note`)
     await noteInput.fill('Keep this note safe while testing invalid files')
+    await page.goBack()
+    await expect(page).toHaveURL(`${STUDENT_URL}/contribute`)
+    await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toBeVisible()
+    await page.getByRole('button', { name: /Text or link/i }).click()
+    await page.getByRole('button', { name: 'All options' }).click()
+    await expect(page).toHaveURL(`${STUDENT_URL}/contribute`)
+    await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toBeVisible()
+    await page.getByRole('button', { name: /Files & note/i }).click()
+    await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
+
+    // Missing file in "Files & note" triggers clear validation error
+    await page.getByRole('button', { name: 'Send contribution' }).click()
+    await expect(page.getByRole('alert')).toContainText('Attach at least one file before sending.')
+
     await fileInput.setInputFiles({
       name: 'malware.exe',
       mimeType: 'application/octet-stream',
