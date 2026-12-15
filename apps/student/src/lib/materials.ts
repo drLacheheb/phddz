@@ -3,11 +3,21 @@ import type { MaterialDirectoryScope, PublicMaterialSummaryDto } from 'contracts
 export interface PublicMaterialFilters {
   query: string
   only: '' | MaterialDirectoryScope
+  page: number
 }
 
 export const EMPTY_MATERIAL_FILTERS: PublicMaterialFilters = {
   query: '',
-  only: ''
+  only: '',
+  page: 1
+}
+
+function parsePageParam(value: string | null): number {
+  if (!value) {
+    return 1
+  }
+  const parsed = Number(value.trim())
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1
 }
 
 function parseScopeParam(value: string | null): '' | MaterialDirectoryScope {
@@ -19,7 +29,8 @@ export function parseMaterialFiltersFromSearchParams(
 ): PublicMaterialFilters {
   return {
     query: params.get('query')?.trim() ?? '',
-    only: parseScopeParam(params.get('only'))
+    only: parseScopeParam(params.get('only')),
+    page: parsePageParam(params.get('page'))
   }
 }
 
@@ -31,6 +42,9 @@ export function buildMaterialSearchParams(filters: PublicMaterialFilters): URLSe
   }
   if (filters.only) {
     params.set('only', filters.only)
+  }
+  if (filters.page > 1) {
+    params.set('page', String(filters.page))
   }
   return params
 }

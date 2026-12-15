@@ -1,5 +1,11 @@
 import type { APIRoute } from 'astro'
-import type { CoursePackDto, ExamPaperDto, PublicMaterialSummaryDto } from 'contracts'
+import {
+  type CoursePackDto,
+  type ExamPaperDto,
+  MAX_PAGE_SIZE,
+  type PaginationMetaDto,
+  type PublicMaterialSummaryDto
+} from 'contracts'
 
 import {
   fetchPublicCoursesServer,
@@ -70,16 +76,39 @@ function buildSitemapEntries(
   ]
 }
 
+async function collectAllPages<T>(
+  fetchPage: (page: number) => Promise<{ items: T[]; pagination: PaginationMetaDto } | null>
+): Promise<T[]> {
+  const collected: T[] = []
+  let page = 1
+  for (;;) {
+    const result = await fetchPage(page)
+    if (!result) {
+      break
+    }
+    collected.push(...result.items)
+    if (!result.pagination.hasNextPage) {
+      break
+    }
+    page += 1
+  }
+  return collected
+}
+
 export const GET: APIRoute = async ({ url }) => {
   const siteUrl = getSiteBaseUrl(url)
-  const [archive, courses, materialsRes] = await Promise.all([
-    fetchPublicExamsServer(EMPTY_ARCHIVE_FILTERS),
-    fetchPublicCoursesServer(EMPTY_COURSE_FILTERS),
+  const [exams, coursePacks, materialsRes] = await Promise.all([
+    collectAllPages((page) =>
+      fetchPublicExamsServer({ ...EMPTY_ARCHIVE_FILTERS, page }, MAX_PAGE_SIZE)
+    ),
+    collectAllPages((page) =>
+      fetchPublicCoursesServer({ ...EMPTY_COURSE_FILTERS, page }, MAX_PAGE_SIZE)
+    ),
     fetchPublicMaterialsServer()
   ])
   const entries = buildSitemapEntries(siteUrl, {
-    exams: archive?.items ?? [],
-    coursePacks: courses?.items ?? [],
+    exams,
+    coursePacks,
     materials: materialsRes?.items ?? []
   })
 

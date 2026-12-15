@@ -1,8 +1,9 @@
-import type { PublicMaterialListResponseDto } from 'contracts'
+import { paginateItems, type PublicMaterialListResponseDto } from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import ArchivePagination from '@/components/archive-pagination'
 import StudentIsland from '@/components/student-island'
 import { fetchPublicMaterialsClient } from '@/lib/api'
 import {
@@ -16,6 +17,13 @@ import {
 
 import MaterialCardGrid from '../components/material-card-grid'
 import MaterialDirectoryFilterBar from '../components/material-directory-filter-bar'
+
+const MATERIALS_PAGE_SIZE = 18
+
+function buildMaterialsUrl(filters: PublicMaterialFilters): string {
+  const params = buildMaterialSearchParams(filters)
+  return params.size > 0 ? `/materials?${params.toString()}` : '/materials'
+}
 
 interface MaterialsDirectoryViewProps {
   initialData: PublicMaterialListResponseDto | null
@@ -49,8 +57,7 @@ function MaterialsDirectoryContent({
   }, [])
 
   useEffect(() => {
-    const params = buildMaterialSearchParams(filters)
-    const nextUrl = params.size > 0 ? `/materials?${params.toString()}` : '/materials'
+    const nextUrl = buildMaterialsUrl(filters)
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.replaceState(window.history.state, '', nextUrl)
     }
@@ -84,6 +91,10 @@ function MaterialsDirectoryContent({
   }, [reloadNonce])
 
   const visibleItems = filterMaterials(data.items, filters)
+  const pageSlice = paginateItems(visibleItems, {
+    page: filters.page,
+    pageSize: MATERIALS_PAGE_SIZE
+  })
   const hasActive = hasActiveMaterialFilters(filters)
   const total = data.totalMaterials
   const shown = visibleItems.length
@@ -106,10 +117,15 @@ function MaterialsDirectoryContent({
         </p>
       </section>
 
-      <MaterialDirectoryFilterBar filters={filters} onChange={setFilters} />
+      <MaterialDirectoryFilterBar
+        filters={filters}
+        onChange={(next) => {
+          setFilters({ ...next, page: 1 })
+        }}
+      />
 
       <MaterialCardGrid
-        items={visibleItems}
+        items={pageSlice.items}
         isLoading={isLoading}
         hasError={hasError}
         hasActiveFilters={hasActive}
@@ -120,6 +136,16 @@ function MaterialsDirectoryContent({
           setReloadNonce((current) => current + 1)
         }}
       />
+
+      {!isLoading && !hasError && (
+        <ArchivePagination
+          pagination={pageSlice.pagination}
+          getPageHref={(targetPage) => buildMaterialsUrl({ ...filters, page: targetPage })}
+          onPageChange={(nextPage) => {
+            setFilters((current) => ({ ...current, page: nextPage }))
+          }}
+        />
+      )}
     </div>
   )
 }

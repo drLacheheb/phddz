@@ -1,4 +1,4 @@
-import { sharedCommonAr, sharedLanguagesAr } from 'i18n'
+import { sharedCommonAr, sharedLanguagesAr, sharedPaginationAr } from 'i18n'
 
 import { contributeAr } from './contribute-ar'
 import { homeAr } from './home-ar'
@@ -21,6 +21,7 @@ export const ar = {
     browseCourses: 'تصفح حزم الدروس'
   },
   languages: sharedLanguagesAr,
+  pagination: sharedPaginationAr,
   nav: {
     primaryAria: 'التنقل الرئيسي',
     openMenu: 'فتح قائمة التنقل',

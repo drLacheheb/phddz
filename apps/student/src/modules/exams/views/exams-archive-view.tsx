@@ -1,8 +1,13 @@
-import type { PublicExamFacetsDto, PublicExamListResponseDto } from 'contracts'
+import {
+  createEmptyPagination,
+  type PublicExamFacetsDto,
+  type PublicExamListResponseDto
+} from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import ArchivePagination from '@/components/archive-pagination'
 import StudentIsland from '@/components/student-island'
 import { fetchPublicExamsClient } from '@/lib/api'
 import {
@@ -30,32 +35,40 @@ function toggleListItem(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id]
 }
 
+function buildArchiveUrl(filters: PublicArchiveFilters): string {
+  const params = buildArchiveSearchParams(filters)
+  return params.size > 0 ? `/exams?${params.toString()}` : '/exams'
+}
+
 interface ExamsArchiveViewProps {
   initialData: PublicExamListResponseDto | null
   initialFilters: PublicArchiveFilters
   initialLanguage?: LanguageCode
 }
 
-function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewProps) {
-  const { t } = useTranslation()
-  const [filters, setFilters] = useState<PublicArchiveFilters>(initialFilters)
+function useExamsArchiveState(
+  initialData: PublicExamListResponseDto | null,
+  initialFilters: PublicArchiveFilters
+) {
+  const [filters, setFilters] = useState<PublicArchiveFilters>(() => ({
+    ...initialFilters,
+    page: initialData?.pagination.page ?? initialFilters.page
+  }))
   const [data, setData] = useState<PublicExamListResponseDto>(
-    initialData ?? { items: [], facets: EMPTY_FACETS }
+    initialData ?? { items: [], facets: EMPTY_FACETS, pagination: createEmptyPagination() }
   )
   const [isLoading, setIsLoading] = useState(initialData === null)
   const [hasError, setHasError] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
   const isFirstRender = useRef(true)
   const prevQuery = useRef(initialFilters.query)
+  const historyMode = useRef<'replace' | 'push'>('replace')
 
   useEffect(() => {
     function handlePopState(): void {
-      const nextFilters = parseArchiveFiltersFromSearchParams(
-        new URLSearchParams(window.location.search)
-      )
-      setFilters(nextFilters)
+      historyMode.current = 'replace'
+      setFilters(parseArchiveFiltersFromSearchParams(new URLSearchParams(window.location.search)))
     }
-
     window.addEventListener('popstate', handlePopState)
     return () => {
       window.removeEventListener('popstate', handlePopState)
@@ -63,11 +76,15 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
   }, [])
 
   useEffect(() => {
-    const params = buildArchiveSearchParams(filters)
-    const nextUrl = params.size > 0 ? `/exams?${params.toString()}` : '/exams'
+    const nextUrl = buildArchiveUrl(filters)
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      window.history.replaceState(window.history.state, '', nextUrl)
+      if (historyMode.current === 'push') {
+        window.history.pushState(window.history.state, '', nextUrl)
+      } else {
+        window.history.replaceState(window.history.state, '', nextUrl)
+      }
     }
+    historyMode.current = 'replace'
 
     if (isFirstRender.current) {
       isFirstRender.current = false
@@ -78,25 +95,30 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
 
     const queryChanged = prevQuery.current !== filters.query
     prevQuery.current = filters.query
-
     const controller = new AbortController()
-    const delayMs = queryChanged ? 220 : 0
-    const timer = window.setTimeout(() => {
-      setIsLoading(true)
-      setHasError(false)
-      fetchPublicExamsClient(filters, controller.signal)
-        .then((nextData) => {
-          setData(nextData)
-          setIsLoading(false)
-        })
-        .catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === 'AbortError') {
-            return
-          }
-          setHasError(true)
-          setIsLoading(false)
-        })
-    }, delayMs)
+    const timer = window.setTimeout(
+      () => {
+        setIsLoading(true)
+        setHasError(false)
+        fetchPublicExamsClient(filters, controller.signal)
+          .then((nextData) => {
+            setData(nextData)
+            setIsLoading(false)
+            if (nextData.pagination.page !== filters.page) {
+              historyMode.current = 'replace'
+              setFilters((current) => ({ ...current, page: nextData.pagination.page }))
+            }
+          })
+          .catch((error: unknown) => {
+            if (error instanceof DOMException && error.name === 'AbortError') {
+              return
+            }
+            setHasError(true)
+            setIsLoading(false)
+          })
+      },
+      queryChanged ? 220 : 0
+    )
 
     return () => {
       window.clearTimeout(timer)
@@ -104,8 +126,63 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
     }
   }, [filters, initialData, reloadNonce])
 
+  function updateFilters(next: PublicArchiveFilters) {
+    historyMode.current = 'replace'
+    setFilters({ ...next, page: 1 })
+  }
+
+  function toggleMaterial(materialId: string) {
+    historyMode.current = 'replace'
+    setFilters((current) => ({
+      ...current,
+      materialIds: toggleListItem(current.materialIds, materialId),
+      page: 1
+    }))
+  }
+
+  function setPage(nextPage: number) {
+    historyMode.current = 'push'
+    setFilters((current) => ({ ...current, page: nextPage }))
+  }
+
+  function resetFilters() {
+    historyMode.current = 'replace'
+    setFilters(EMPTY_ARCHIVE_FILTERS)
+  }
+
+  function retry() {
+    setReloadNonce((current) => current + 1)
+  }
+
+  return {
+    filters,
+    data,
+    isLoading,
+    hasError,
+    updateFilters,
+    toggleMaterial,
+    setPage,
+    resetFilters,
+    retry
+  }
+}
+
+function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewProps) {
+  const { t } = useTranslation()
+  const {
+    filters,
+    data,
+    isLoading,
+    hasError,
+    updateFilters,
+    toggleMaterial,
+    setPage,
+    resetFilters,
+    retry
+  } = useExamsArchiveState(initialData, initialFilters)
+
   const hasActive = hasActiveArchiveFilters(filters)
-  const shown = data.items.length
+  const shown = data.pagination.totalItems
   const total = data.facets.totalPapers
   const countLabel =
     shown === total
@@ -129,16 +206,9 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
       <ArchiveFilterBar
         filters={filters}
         facets={data.facets}
-        onChange={setFilters}
-        onToggleMaterial={(materialId) => {
-          setFilters((current) => ({
-            ...current,
-            materialIds: toggleListItem(current.materialIds, materialId)
-          }))
-        }}
-        onReset={() => {
-          setFilters(EMPTY_ARCHIVE_FILTERS)
-        }}
+        onChange={updateFilters}
+        onToggleMaterial={toggleMaterial}
+        onReset={resetFilters}
       />
 
       <ExamPaperList
@@ -147,13 +217,17 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
         isLoading={isLoading}
         hasError={hasError}
         hasActiveFilters={hasActive}
-        onResetFilters={() => {
-          setFilters(EMPTY_ARCHIVE_FILTERS)
-        }}
-        onRetry={() => {
-          setReloadNonce((current) => current + 1)
-        }}
+        onResetFilters={resetFilters}
+        onRetry={retry}
       />
+
+      {!isLoading && !hasError && (
+        <ArchivePagination
+          pagination={data.pagination}
+          getPageHref={(targetPage) => buildArchiveUrl({ ...filters, page: targetPage })}
+          onPageChange={setPage}
+        />
+      )}
     </div>
   )
 }

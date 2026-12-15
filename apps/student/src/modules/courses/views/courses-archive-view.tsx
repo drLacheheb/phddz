@@ -1,12 +1,14 @@
-import type {
-  CourseSheetCategory,
-  PublicCoursePackFacetsDto,
-  PublicCoursePackListResponseDto
+import {
+  type CourseSheetCategory,
+  createEmptyPagination,
+  type PublicCoursePackFacetsDto,
+  type PublicCoursePackListResponseDto
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import ArchivePagination from '@/components/archive-pagination'
 import StudentIsland from '@/components/student-island'
 import { fetchPublicCoursesClient } from '@/lib/api'
 import {
@@ -37,32 +39,40 @@ function toggleCategory(
   return list.includes(category) ? list.filter((item) => item !== category) : [...list, category]
 }
 
+function buildCoursesUrl(filters: PublicCourseFilters): string {
+  const params = buildCourseSearchParams(filters)
+  return params.size > 0 ? `/courses?${params.toString()}` : '/courses'
+}
+
 interface CoursesArchiveViewProps {
   initialData: PublicCoursePackListResponseDto | null
   initialFilters: PublicCourseFilters
   initialLanguage?: LanguageCode
 }
 
-function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveViewProps) {
-  const { t } = useTranslation()
-  const [filters, setFilters] = useState<PublicCourseFilters>(initialFilters)
+function useCoursesArchiveState(
+  initialData: PublicCoursePackListResponseDto | null,
+  initialFilters: PublicCourseFilters
+) {
+  const [filters, setFilters] = useState<PublicCourseFilters>(() => ({
+    ...initialFilters,
+    page: initialData?.pagination.page ?? initialFilters.page
+  }))
   const [data, setData] = useState<PublicCoursePackListResponseDto>(
-    initialData ?? { items: [], facets: EMPTY_FACETS }
+    initialData ?? { items: [], facets: EMPTY_FACETS, pagination: createEmptyPagination() }
   )
   const [isLoading, setIsLoading] = useState(initialData === null)
   const [hasError, setHasError] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
   const isFirstRender = useRef(true)
   const prevQuery = useRef(initialFilters.query)
+  const historyMode = useRef<'replace' | 'push'>('replace')
 
   useEffect(() => {
     function handlePopState(): void {
-      const nextFilters = parseCourseFiltersFromSearchParams(
-        new URLSearchParams(window.location.search)
-      )
-      setFilters(nextFilters)
+      historyMode.current = 'replace'
+      setFilters(parseCourseFiltersFromSearchParams(new URLSearchParams(window.location.search)))
     }
-
     window.addEventListener('popstate', handlePopState)
     return () => {
       window.removeEventListener('popstate', handlePopState)
@@ -70,11 +80,15 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
   }, [])
 
   useEffect(() => {
-    const params = buildCourseSearchParams(filters)
-    const nextUrl = params.size > 0 ? `/courses?${params.toString()}` : '/courses'
+    const nextUrl = buildCoursesUrl(filters)
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      window.history.replaceState(window.history.state, '', nextUrl)
+      if (historyMode.current === 'push') {
+        window.history.pushState(window.history.state, '', nextUrl)
+      } else {
+        window.history.replaceState(window.history.state, '', nextUrl)
+      }
     }
+    historyMode.current = 'replace'
 
     if (isFirstRender.current) {
       isFirstRender.current = false
@@ -85,25 +99,30 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
 
     const queryChanged = prevQuery.current !== filters.query
     prevQuery.current = filters.query
-
     const controller = new AbortController()
-    const delayMs = queryChanged ? 220 : 0
-    const timer = window.setTimeout(() => {
-      setIsLoading(true)
-      setHasError(false)
-      fetchPublicCoursesClient(filters, controller.signal)
-        .then((nextData) => {
-          setData(nextData)
-          setIsLoading(false)
-        })
-        .catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === 'AbortError') {
-            return
-          }
-          setHasError(true)
-          setIsLoading(false)
-        })
-    }, delayMs)
+    const timer = window.setTimeout(
+      () => {
+        setIsLoading(true)
+        setHasError(false)
+        fetchPublicCoursesClient(filters, controller.signal)
+          .then((nextData) => {
+            setData(nextData)
+            setIsLoading(false)
+            if (nextData.pagination.page !== filters.page) {
+              historyMode.current = 'replace'
+              setFilters((current) => ({ ...current, page: nextData.pagination.page }))
+            }
+          })
+          .catch((error: unknown) => {
+            if (error instanceof DOMException && error.name === 'AbortError') {
+              return
+            }
+            setHasError(true)
+            setIsLoading(false)
+          })
+      },
+      queryChanged ? 220 : 0
+    )
 
     return () => {
       window.clearTimeout(timer)
@@ -111,8 +130,63 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
     }
   }, [filters, initialData, reloadNonce])
 
+  function updateFilters(next: PublicCourseFilters) {
+    historyMode.current = 'replace'
+    setFilters({ ...next, page: 1 })
+  }
+
+  function toggleRequiredCategory(category: CourseSheetCategory) {
+    historyMode.current = 'replace'
+    setFilters((current) => ({
+      ...current,
+      requiredCategories: toggleCategory(current.requiredCategories, category),
+      page: 1
+    }))
+  }
+
+  function setPage(nextPage: number) {
+    historyMode.current = 'push'
+    setFilters((current) => ({ ...current, page: nextPage }))
+  }
+
+  function resetFilters() {
+    historyMode.current = 'replace'
+    setFilters(EMPTY_COURSE_FILTERS)
+  }
+
+  function retry() {
+    setReloadNonce((current) => current + 1)
+  }
+
+  return {
+    filters,
+    data,
+    isLoading,
+    hasError,
+    updateFilters,
+    toggleRequiredCategory,
+    setPage,
+    resetFilters,
+    retry
+  }
+}
+
+function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveViewProps) {
+  const { t } = useTranslation()
+  const {
+    filters,
+    data,
+    isLoading,
+    hasError,
+    updateFilters,
+    toggleRequiredCategory,
+    setPage,
+    resetFilters,
+    retry
+  } = useCoursesArchiveState(initialData, initialFilters)
+
   const hasActive = hasActiveCourseFilters(filters)
-  const shown = data.items.length
+  const shown = data.pagination.totalItems
   const total = data.facets.totalPacks
   const countLabel =
     shown === total
@@ -136,16 +210,9 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
       <CourseFilterBar
         filters={filters}
         facets={data.facets}
-        onChange={setFilters}
-        onToggleCategory={(category) => {
-          setFilters((current) => ({
-            ...current,
-            requiredCategories: toggleCategory(current.requiredCategories, category)
-          }))
-        }}
-        onReset={() => {
-          setFilters(EMPTY_COURSE_FILTERS)
-        }}
+        onChange={updateFilters}
+        onToggleCategory={toggleRequiredCategory}
+        onReset={resetFilters}
       />
 
       <CoursePackList
@@ -153,13 +220,17 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
         isLoading={isLoading}
         hasError={hasError}
         hasActiveFilters={hasActive}
-        onResetFilters={() => {
-          setFilters(EMPTY_COURSE_FILTERS)
-        }}
-        onRetry={() => {
-          setReloadNonce((current) => current + 1)
-        }}
+        onResetFilters={resetFilters}
+        onRetry={retry}
       />
+
+      {!isLoading && !hasError && (
+        <ArchivePagination
+          pagination={data.pagination}
+          getPageHref={(targetPage) => buildCoursesUrl({ ...filters, page: targetPage })}
+          onPageChange={setPage}
+        />
+      )}
     </div>
   )
 }

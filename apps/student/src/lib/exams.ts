@@ -8,6 +8,7 @@ export interface PublicArchiveFilters {
   coeff: '' | '1' | '3'
   language: '' | DocumentLanguage
   materialIds: string[]
+  page: number
 }
 
 export const EMPTY_ARCHIVE_FILTERS: PublicArchiveFilters = {
@@ -17,7 +18,16 @@ export const EMPTY_ARCHIVE_FILTERS: PublicArchiveFilters = {
   year: '',
   coeff: '',
   language: '',
-  materialIds: []
+  materialIds: [],
+  page: 1
+}
+
+function parsePageParam(value: string | null): number {
+  if (!value) {
+    return 1
+  }
+  const parsed = Number(value.trim())
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1
 }
 
 function parseCoeffParam(value: string | null): '' | '1' | '3' {
@@ -46,7 +56,8 @@ export function parseArchiveFiltersFromSearchParams(params: URLSearchParams): Pu
     year: params.get('year')?.trim() ?? '',
     coeff: parseCoeffParam(params.get('coeff')),
     language: parseLanguageParam(params.get('language')),
-    materialIds
+    materialIds,
+    page: parsePageParam(params.get('page'))
   }
 }
 
@@ -73,6 +84,9 @@ export function buildArchiveSearchParams(filters: PublicArchiveFilters): URLSear
   }
   for (const materialId of filters.materialIds) {
     params.append('materialId', materialId)
+  }
+  if (filters.page > 1) {
+    params.set('page', String(filters.page))
   }
   return params
 }

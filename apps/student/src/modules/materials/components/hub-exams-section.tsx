@@ -1,6 +1,6 @@
-import { type ExamPaperDto, getMaterialHubPath } from 'contracts'
+import { type ExamPaperDto, getMaterialHubPath, paginateItems } from 'contracts'
 import { ArrowRight, Download, Eye } from 'lucide-react'
-import { Fragment } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
@@ -14,8 +14,11 @@ import {
   ItemTitle
 } from 'ui'
 
+import ArchivePagination from '@/components/archive-pagination'
 import { formatFileSize, getExamFileUrl } from '@/lib/exams'
 import { getExamsFilteredByMaterialUrl } from '@/lib/materials'
+
+const HUB_EXAMS_PAGE_SIZE = 8
 
 function HubExamRow({
   exam,
@@ -104,12 +107,17 @@ interface HubExamsSectionProps {
 
 export default function HubExamsSection({ materialId, materialName, exams }: HubExamsSectionProps) {
   const { t } = useTranslation()
+  const [page, setPage] = useState(1)
+  const sectionRef = useRef<HTMLElement>(null)
+
   if (exams.length === 0) {
     return null
   }
 
+  const pageSlice = paginateItems(exams, { page, pageSize: HUB_EXAMS_PAGE_SIZE })
+
   return (
-    <section aria-labelledby="section-exams" className="flex flex-col gap-2">
+    <section ref={sectionRef} aria-labelledby="section-exams" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="section-exams" className="text-sm font-semibold tracking-tight tabular-nums">
           {t('materials.hub.examsSection', { count: exams.length })}
@@ -127,13 +135,19 @@ export default function HubExamsSection({ materialId, materialName, exams }: Hub
         aria-label={t('materials.hub.examsListAria', { material: materialName })}
         className="gap-0 rounded-md border overflow-hidden"
       >
-        {exams.map((exam, index) => (
+        {pageSlice.items.map((exam, index) => (
           <Fragment key={exam.id}>
             {index > 0 && <ItemSeparator className="my-0" />}
             <HubExamRow exam={exam} currentMaterialId={materialId} />
           </Fragment>
         ))}
       </ItemGroup>
+
+      <ArchivePagination
+        pagination={pageSlice.pagination}
+        scrollTargetRef={sectionRef}
+        onPageChange={setPage}
+      />
     </section>
   )
 }

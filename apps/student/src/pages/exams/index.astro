@@ -13,6 +13,9 @@ const initialData = await fetchPublicExamsServer(initialFilters)
 const siteUrl = getSiteBaseUrl(Astro.url)
 const archiveUrl = `${siteUrl}/exams`
 const publishedItems = initialData?.items ?? []
+const totalMatchedItems = initialData?.pagination.totalItems ?? publishedItems.length
+const pageOffset =
+  ((initialData?.pagination.page ?? 1) - 1) * (initialData?.pagination.pageSize ?? 12)
 
 const archiveSchema = {
   '@context': 'https://schema.org',
@@ -32,10 +35,10 @@ const archiveSchema = {
         'Browse, filter, preview, and download Algerian CS PhD entrance exam papers (Concours de Doctorat) by university, specialty, year, and material.',
       mainEntity: {
         '@type': 'ItemList',
-        numberOfItems: publishedItems.length,
+        numberOfItems: totalMatchedItems,
         itemListElement: publishedItems.slice(0, 50).map((exam, index) => ({
           '@type': 'ListItem',
-          position: index + 1,
+          position: pageOffset + index + 1,
           name: `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`,
           url: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`
         }))

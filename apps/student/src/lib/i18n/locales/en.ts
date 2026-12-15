@@ -1,4 +1,4 @@
-import { sharedCommonEn, sharedLanguagesEn } from 'i18n'
+import { sharedCommonEn, sharedLanguagesEn, sharedPaginationEn } from 'i18n'
 
 import { contributeEn } from './contribute-en'
 import { homeEn } from './home-en'
@@ -21,6 +21,7 @@ export const en = {
     browseCourses: 'Browse Course Packs'
   },
   languages: sharedLanguagesEn,
+  pagination: sharedPaginationEn,
   nav: {
     primaryAria: 'Primary navigation',
     openMenu: 'Open navigation menu',

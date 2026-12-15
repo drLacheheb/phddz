@@ -13,6 +13,9 @@ const initialData = await fetchPublicCoursesServer(initialFilters)
 const siteUrl = getSiteBaseUrl(Astro.url)
 const coursesUrl = `${siteUrl}/courses`
 const publishedPacks = initialData?.items ?? []
+const totalMatchedPacks = initialData?.pagination.totalItems ?? publishedPacks.length
+const pageOffset =
+  ((initialData?.pagination.page ?? 1) - 1) * (initialData?.pagination.pageSize ?? 12)
 
 const coursesSchema = {
   '@context': 'https://schema.org',
@@ -32,10 +35,10 @@ const coursesSchema = {
         'Browse and filter curated Algerian CS university Cours, TD, and TP packs from S1 to S10 across LMD and Engineering tracks.',
       mainEntity: {
         '@type': 'ItemList',
-        numberOfItems: publishedPacks.length,
+        numberOfItems: totalMatchedPacks,
         itemListElement: publishedPacks.slice(0, 50).map((pack, index) => ({
           '@type': 'ListItem',
-          position: index + 1,
+          position: pageOffset + index + 1,
           name: `${pack.materialName} (${pack.universityName} ${pack.semester} ${pack.academicYear})`,
           url: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`
         }))

@@ -56,9 +56,13 @@ export async function fetchApiHealth(): Promise<HealthResponse | null> {
 }
 
 export async function fetchPublicExamsServer(
-  filters: PublicArchiveFilters
+  filters: PublicArchiveFilters,
+  pageSize?: number
 ): Promise<PublicExamListResponseDto | null> {
   const params = buildArchiveSearchParams(filters)
+  if (pageSize !== undefined) {
+    params.set('pageSize', String(pageSize))
+  }
   const suffix = params.size > 0 ? `?${params.toString()}` : ''
   try {
     const response = await fetch(`${getApiBaseUrl()}/api/exams${suffix}`)
@@ -104,9 +108,13 @@ export async function fetchPublicExamsClient(
 }
 
 export async function fetchPublicCoursesServer(
-  filters: PublicCourseFilters
+  filters: PublicCourseFilters,
+  pageSize?: number
 ): Promise<PublicCoursePackListResponseDto | null> {
   const params = buildCourseSearchParams(filters)
+  if (pageSize !== undefined) {
+    params.set('pageSize', String(pageSize))
+  }
   const suffix = params.size > 0 ? `?${params.toString()}` : ''
   try {
     const response = await fetch(`${getApiBaseUrl()}/api/courses${suffix}`)

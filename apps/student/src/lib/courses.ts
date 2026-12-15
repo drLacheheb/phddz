@@ -14,6 +14,7 @@ export interface PublicCourseFilters {
   academicYear: string
   language: '' | DocumentLanguage
   requiredCategories: CourseSheetCategory[]
+  page: number
 }
 
 export const EMPTY_COURSE_FILTERS: PublicCourseFilters = {
@@ -23,7 +24,16 @@ export const EMPTY_COURSE_FILTERS: PublicCourseFilters = {
   semester: '',
   academicYear: '',
   language: '',
-  requiredCategories: []
+  requiredCategories: [],
+  page: 1
+}
+
+function parsePageParam(value: string | null): number {
+  if (!value) {
+    return 1
+  }
+  const parsed = Number(value.trim())
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1
 }
 
 function parseSemesterParam(value: string | null): '' | SemesterCode {
@@ -68,7 +78,8 @@ export function parseCourseFiltersFromSearchParams(params: URLSearchParams): Pub
     semester: parseSemesterParam(params.get('semester')),
     academicYear: params.get('academicYear')?.trim() ?? '',
     language: parseLanguageParam(params.get('language')),
-    requiredCategories: parseRequiredCategoriesParam(params)
+    requiredCategories: parseRequiredCategoriesParam(params),
+    page: parsePageParam(params.get('page'))
   }
 }
 
@@ -95,6 +106,9 @@ export function buildCourseSearchParams(filters: PublicCourseFilters): URLSearch
   }
   for (const category of filters.requiredCategories) {
     params.append('has', category)
+  }
+  if (filters.page > 1) {
+    params.set('page', String(filters.page))
   }
   return params
 }

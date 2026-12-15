@@ -1,6 +1,6 @@
-import type { CoursePackDto } from 'contracts'
+import { type CoursePackDto, paginateItems } from 'contracts'
 import { ArrowRight } from 'lucide-react'
-import { Fragment } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
@@ -14,7 +14,10 @@ import {
   ItemTitle
 } from 'ui'
 
+import ArchivePagination from '@/components/archive-pagination'
 import { getCoursesFilteredByMaterialUrl } from '@/lib/materials'
+
+const HUB_COURSES_PAGE_SIZE = 8
 
 function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
   const { t } = useTranslation()
@@ -85,12 +88,17 @@ export default function HubCoursesSection({
   coursePacks
 }: HubCoursesSectionProps) {
   const { t } = useTranslation()
+  const [page, setPage] = useState(1)
+  const sectionRef = useRef<HTMLElement>(null)
+
   if (coursePacks.length === 0) {
     return null
   }
 
+  const pageSlice = paginateItems(coursePacks, { page, pageSize: HUB_COURSES_PAGE_SIZE })
+
   return (
-    <section aria-labelledby="section-courses" className="flex flex-col gap-2">
+    <section ref={sectionRef} aria-labelledby="section-courses" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="section-courses" className="text-sm font-semibold tracking-tight tabular-nums">
           {t('materials.hub.coursesSection', { count: coursePacks.length })}
@@ -108,13 +116,19 @@ export default function HubCoursesSection({
         aria-label={t('materials.hub.coursesListAria', { material: materialName })}
         className="gap-0 rounded-md border overflow-hidden"
       >
-        {coursePacks.map((pack, index) => (
+        {pageSlice.items.map((pack, index) => (
           <Fragment key={pack.id}>
             {index > 0 && <ItemSeparator className="my-0" />}
             <HubCoursePackRow pack={pack} />
           </Fragment>
         ))}
       </ItemGroup>
+
+      <ArchivePagination
+        pagination={pageSlice.pagination}
+        scrollTargetRef={sectionRef}
+        onPageChange={setPage}
+      />
     </section>
   )
 }
