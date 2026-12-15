@@ -27,6 +27,8 @@ export type {
   CreateSubmissionFileRecordInput,
   CreateSubmissionRecordInput,
   ISubmissionRepository,
+  PurgeSubmissionFilesInput,
   StoredSubmissionFileRecord,
-  StoredSubmissionRecord
+  StoredSubmissionRecord,
+  UpdateSubmissionTriageInput
 } from './ISubmissionRepository'

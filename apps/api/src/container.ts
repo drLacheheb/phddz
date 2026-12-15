@@ -7,6 +7,9 @@ import {
   DeleteCoursePackUseCase,
   DeleteCourseSheetUseCase,
   DeleteExamPaperUseCase,
+  DeleteSubmissionUseCase,
+  DownloadSubmissionArchiveUseCase,
+  GetAdminSubmissionUseCase,
   GetCoursePackUseCase,
   GetCourseSheetFileUseCase,
   GetExamPaperFileUseCase,
@@ -15,6 +18,8 @@ import {
   GetPublicExamPaperUseCase,
   GetPublicMaterialHubUseCase,
   GetSetupStatusUseCase,
+  GetSubmissionFileUseCase,
+  ListAdminSubmissionsUseCase,
   ListCategoriesUseCase,
   ListCoursePacksUseCase,
   ListExamPapersUseCase,
@@ -22,10 +27,12 @@ import {
   ListPublicExamPapersUseCase,
   ListPublicMaterialsUseCase,
   PublishExamPaperUseCase,
+  PurgeSubmissionFilesUseCase,
   RenameCategoryItemUseCase,
   ReorderCourseSheetsUseCase,
   SearchPublicArchiveUseCase,
   SubmitContributionUseCase,
+  UpdateAdminSubmissionUseCase,
   UpdateCoursePackUseCase,
   UpdateCourseSheetUseCase,
   UpdateExamPaperUseCase
@@ -138,6 +145,25 @@ export const searchPublicArchiveUseCase = new SearchPublicArchiveUseCase(
   coursePackRepository
 )
 export const submitContributionUseCase = new SubmitContributionUseCase(
+  submissionRepository,
+  fileStorageGateway
+)
+export const listAdminSubmissionsUseCase = new ListAdminSubmissionsUseCase(submissionRepository)
+export const getAdminSubmissionUseCase = new GetAdminSubmissionUseCase(submissionRepository)
+export const updateAdminSubmissionUseCase = new UpdateAdminSubmissionUseCase(submissionRepository)
+export const getSubmissionFileUseCase = new GetSubmissionFileUseCase(
+  submissionRepository,
+  fileStorageGateway
+)
+export const downloadSubmissionArchiveUseCase = new DownloadSubmissionArchiveUseCase(
+  submissionRepository,
+  fileStorageGateway
+)
+export const purgeSubmissionFilesUseCase = new PurgeSubmissionFilesUseCase(
+  submissionRepository,
+  fileStorageGateway
+)
+export const deleteSubmissionUseCase = new DeleteSubmissionUseCase(
   submissionRepository,
   fileStorageGateway
 )

@@ -1,11 +1,13 @@
 import { SUBMISSION_STATUSES, type SubmissionStatus } from 'contracts'
-import { asc, eq } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 
 import type {
   CreateSubmissionRecordInput,
   ISubmissionRepository,
+  PurgeSubmissionFilesInput,
   StoredSubmissionFileRecord,
-  StoredSubmissionRecord
+  StoredSubmissionRecord,
+  UpdateSubmissionTriageInput
 } from '../../application/ports/ISubmissionRepository'
 import type { AppDatabase } from '../db'
 import { submissionFiles, submissions } from '../db/schema'
@@ -49,6 +51,30 @@ export class DrizzleSubmissionRepository implements ISubmissionRepository {
 
   constructor(database: AppDatabase) {
     this.database = database
+  }
+
+  async list(): Promise<StoredSubmissionRecord[]> {
+    const [submissionRows, fileRows] = await Promise.all([
+      this.database
+        .select()
+        .from(submissions)
+        .orderBy(desc(submissions.createdAt), desc(submissions.id)),
+      this.database
+        .select()
+        .from(submissionFiles)
+        .orderBy(asc(submissionFiles.createdAt), asc(submissionFiles.id))
+    ])
+
+    const filesBySubmission = new Map<string, StoredSubmissionFileRecord[]>()
+    for (const fileRow of fileRows) {
+      const list = filesBySubmission.get(fileRow.submissionId) ?? []
+      list.push(toStoredFileRecord(fileRow))
+      filesBySubmission.set(fileRow.submissionId, list)
+    }
+
+    return submissionRows.map((row) =>
+      toStoredSubmissionRecord(row, filesBySubmission.get(row.id) ?? [])
+    )
   }
 
   async findById(id: string): Promise<StoredSubmissionRecord | null> {
@@ -104,5 +130,58 @@ export class DrizzleSubmissionRepository implements ISubmissionRepository {
       throw new Error(`Failed to reload created submission: ${input.id}`)
     }
     return created
+  }
+
+  async updateTriage(input: UpdateSubmissionTriageInput): Promise<StoredSubmissionRecord | null> {
+    const patch: Partial<typeof submissions.$inferInsert> = {
+      updatedAt: input.now
+    }
+    if (input.status !== undefined) {
+      patch.status = input.status
+    }
+    if (input.adminNote !== undefined) {
+      patch.adminNote = input.adminNote
+    }
+
+    const updatedRows = await this.database
+      .update(submissions)
+      .set(patch)
+      .where(eq(submissions.id, input.id))
+      .returning({ id: submissions.id })
+
+    if (updatedRows.length === 0) {
+      return null
+    }
+    return this.findById(input.id)
+  }
+
+  async purgeFiles(input: PurgeSubmissionFilesInput): Promise<StoredSubmissionRecord | null> {
+    const existed = await this.database.transaction(async (tx) => {
+      const updatedRows = await tx
+        .update(submissions)
+        .set({
+          filesPurgedAt: input.now,
+          updatedAt: input.now
+        })
+        .where(eq(submissions.id, input.id))
+        .returning({ id: submissions.id })
+
+      if (updatedRows.length === 0) {
+        return false
+      }
+
+      await tx.delete(submissionFiles).where(eq(submissionFiles.submissionId, input.id))
+      return true
+    })
+
+    return existed ? this.findById(input.id) : null
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const deletedRows = await this.database
+      .delete(submissions)
+      .where(eq(submissions.id, id))
+      .returning({ id: submissions.id })
+    return deletedRows.length > 0
   }
 }

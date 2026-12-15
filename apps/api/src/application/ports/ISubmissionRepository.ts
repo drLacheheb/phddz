@@ -16,6 +16,18 @@ export interface CreateSubmissionRecordInput {
   now: Date
 }
 
+export interface UpdateSubmissionTriageInput {
+  id: string
+  status?: SubmissionStatus | undefined
+  adminNote?: string | null | undefined
+  now: Date
+}
+
+export interface PurgeSubmissionFilesInput {
+  id: string
+  now: Date
+}
+
 export interface StoredSubmissionFileRecord {
   id: string
   submissionId: string
@@ -39,6 +51,10 @@ export interface StoredSubmissionRecord {
 }
 
 export interface ISubmissionRepository {
+  list(): Promise<StoredSubmissionRecord[]>
   create(input: CreateSubmissionRecordInput): Promise<StoredSubmissionRecord>
   findById(id: string): Promise<StoredSubmissionRecord | null>
+  updateTriage(input: UpdateSubmissionTriageInput): Promise<StoredSubmissionRecord | null>
+  purgeFiles(input: PurgeSubmissionFilesInput): Promise<StoredSubmissionRecord | null>
+  delete(id: string): Promise<boolean>
 }

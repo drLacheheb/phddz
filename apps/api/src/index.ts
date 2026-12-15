@@ -11,6 +11,9 @@ import {
   deleteCoursePackUseCase,
   deleteCourseSheetUseCase,
   deleteExamPaperUseCase,
+  deleteSubmissionUseCase,
+  downloadSubmissionArchiveUseCase,
+  getAdminSubmissionUseCase,
   getCoursePackUseCase,
   getCourseSheetFileUseCase,
   getExamPaperFileUseCase,
@@ -19,6 +22,8 @@ import {
   getPublicExamPaperUseCase,
   getPublicMaterialHubUseCase,
   getSetupStatusUseCase,
+  getSubmissionFileUseCase,
+  listAdminSubmissionsUseCase,
   listCategoriesUseCase,
   listCoursePacksUseCase,
   listExamPapersUseCase,
@@ -26,10 +31,12 @@ import {
   listPublicExamPapersUseCase,
   listPublicMaterialsUseCase,
   publishExamPaperUseCase,
+  purgeSubmissionFilesUseCase,
   renameCategoryItemUseCase,
   reorderCourseSheetsUseCase,
   searchPublicArchiveUseCase,
   submitContributionUseCase,
+  updateAdminSubmissionUseCase,
   updateCoursePackUseCase,
   updateCourseSheetUseCase,
   updateExamPaperUseCase
@@ -40,6 +47,7 @@ import { createRequireAdminMiddleware } from './presentation/http/middlewares/re
 import { createAdminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
 import { createAdminCoursesRoutes } from './presentation/http/routes/admin/courses.routes'
 import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
+import { createAdminSubmissionsRoutes } from './presentation/http/routes/admin/submissions.routes'
 import { healthRoutes } from './presentation/http/routes/health.routes'
 import { createPublicCoursesRoutes } from './presentation/http/routes/public/courses.routes'
 import { createPublicDiscoveryRoutes } from './presentation/http/routes/public/discovery.routes'
@@ -80,6 +88,15 @@ const adminCoursesRoutes = createAdminCoursesRoutes({
   deleteCourseSheetUseCase,
   getCourseSheetFileUseCase
 })
+const adminSubmissionsRoutes = createAdminSubmissionsRoutes({
+  listAdminSubmissionsUseCase,
+  getAdminSubmissionUseCase,
+  updateAdminSubmissionUseCase,
+  getSubmissionFileUseCase,
+  downloadSubmissionArchiveUseCase,
+  purgeSubmissionFilesUseCase,
+  deleteSubmissionUseCase
+})
 const publicExamsRoutes = createPublicExamsRoutes({
   listPublicExamPapersUseCase,
   getPublicExamPaperUseCase,
@@ -119,6 +136,7 @@ app.use('/api/admin/*', requireAdmin)
 app.route('/api/admin/categories', adminCategoriesRoutes)
 app.route('/api/admin/exams', adminExamsRoutes)
 app.route('/api/admin/courses', adminCoursesRoutes)
+app.route('/api/admin/submissions', adminSubmissionsRoutes)
 
 if (!('env' in import.meta)) {
   console.info(`PhDDZ API server running on http://localhost:${String(env.port)}`)

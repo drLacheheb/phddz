@@ -25,6 +25,15 @@ export {
   type SearchMatchCandidate,
   tokenizeSearchQuery
 } from './search/searchMatching'
+export { buildZipArchive, computeCrc32, type ZipArchiveEntry } from './submissions/buildZipArchive'
+export {
+  assertValidSubmissionStatus,
+  buildSafeDownloadFilename,
+  buildSubmissionArchiveFilename,
+  matchesSubmissionSearchQuery,
+  normalizeAdminNote,
+  type SubmissionSearchCandidate
+} from './submissions/submissionTriageValidation'
 export {
   assertSubmissionMatchesMode,
   assertValidSubmissionMode,

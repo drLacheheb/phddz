@@ -62,7 +62,24 @@ export { GetPublicMaterialHubUseCase } from './materials/GetPublicMaterialHubUse
 export { ListPublicMaterialsUseCase } from './materials/ListPublicMaterialsUseCase'
 export { CompleteInitialSetupUseCase } from './setup/CompleteInitialSetupUseCase'
 export { GetSetupStatusUseCase } from './setup/GetSetupStatusUseCase'
+export { DeleteSubmissionUseCase } from './submissions/DeleteSubmissionUseCase'
+export {
+  DownloadSubmissionArchiveUseCase,
+  type SubmissionArchiveDownloadResult
+} from './submissions/DownloadSubmissionArchiveUseCase'
+export { GetAdminSubmissionUseCase } from './submissions/GetAdminSubmissionUseCase'
+export {
+  type GetSubmissionFileCommand,
+  GetSubmissionFileUseCase,
+  type SubmissionFileDownloadResult
+} from './submissions/GetSubmissionFileUseCase'
+export { ListAdminSubmissionsUseCase } from './submissions/ListAdminSubmissionsUseCase'
+export { PurgeSubmissionFilesUseCase } from './submissions/PurgeSubmissionFilesUseCase'
 export {
   type SubmitContributionCommand,
   SubmitContributionUseCase
 } from './submissions/SubmitContributionUseCase'
+export {
+  type UpdateAdminSubmissionCommand,
+  UpdateAdminSubmissionUseCase
+} from './submissions/UpdateAdminSubmissionUseCase'
