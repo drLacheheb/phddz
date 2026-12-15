@@ -21,6 +21,7 @@ const ACTIVE_UI_PRIMITIVES = [
   'card.tsx',
   'combobox.tsx',
   'command.tsx',
+  'drawer.tsx',
   'dropdown-menu.tsx',
   'empty.tsx',
   'field.tsx',
