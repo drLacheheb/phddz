@@ -1,201 +1,145 @@
 import {
   type PublicSubmissionReceiptDto,
   SUBMISSION_MAX_CONTRIBUTOR_NAME_LENGTH,
-  SUBMISSION_MAX_FILES,
-  SUBMISSION_MAX_NOTE_LENGTH
+  SUBMISSION_MAX_NOTE_LENGTH,
+  type SubmissionMode
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
-import { AlertCircle, ShieldCheck } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, AlertDescription, AlertTitle, Button, Input, Label, Textarea } from 'ui'
+import { Alert, AlertDescription, AlertTitle, Button, Input, Label, Separator, Textarea } from 'ui'
 
 import StudentIsland from '@/components/student-island'
-import { SubmissionApiError, submitContributionClient } from '@/lib/api'
+import { submitContributionClient } from '@/lib/api'
 
 import ContributionDropzone from '../components/contribution-dropzone'
+import ContributionModeSelector from '../components/contribution-mode-selector'
 import ContributionSuccessCard from '../components/contribution-success-card'
 import {
-  buildContributionFormData,
-  type ClientFileValidationError,
-  mergeClientFiles
-} from '../lib/contribute-validation'
+  formatClientFileError,
+  resolveSubmissionErrorMessage,
+  validateModeInput
+} from '../lib/contribute-errors'
+import { buildContributionFormData, mergeClientFiles } from '../lib/contribute-validation'
 
 interface ContributeViewProps {
   initialLanguage?: LanguageCode
-}
-
-type TranslateFn = ReturnType<typeof useTranslation>['t']
-
-function formatClientFileError(error: ClientFileValidationError, t: TranslateFn): string {
-  switch (error.code) {
-    case 'unsupportedType':
-      return t('contribute.errors.unsupportedType', { name: error.fileName ?? '' })
-    case 'emptyFile':
-      return t('contribute.errors.emptyFile', { name: error.fileName ?? '' })
-    case 'fileTooLarge':
-      return t('contribute.errors.fileTooLarge', { name: error.fileName ?? '' })
-    case 'tooManyFiles':
-      return t('contribute.errors.tooManyFiles', { maxFiles: SUBMISSION_MAX_FILES })
-    case 'totalTooLarge':
-      return t('contribute.errors.totalTooLarge')
-  }
-}
-
-interface ApiErrorRule {
-  pattern: RegExp
-  format: (match: RegExpExecArray, t: TranslateFn) => string
-}
-
-const API_ERROR_RULES: readonly ApiErrorRule[] = [
-  {
-    pattern: /^File "(.+)" does not match a valid ([A-Z]+) document$/i,
-    format: (match, t) =>
-      t('contribute.errors.invalidFormat', { name: match[1] ?? '', type: match[2] ?? '' })
-  },
-  {
-    pattern: /^File "(.+)" exceeds the 25 MB per-file limit$/i,
-    format: (match, t) => t('contribute.errors.fileTooLarge', { name: match[1] ?? '' })
-  },
-  {
-    pattern: /Total upload size exceeds/i,
-    format: (_match, t) => t('contribute.errors.totalTooLarge')
-  },
-  {
-    pattern: /You can upload up to/i,
-    format: (_match, t) => t('contribute.errors.tooManyFiles', { maxFiles: SUBMISSION_MAX_FILES })
-  },
-  {
-    pattern: /^File "(.+)" is empty$/i,
-    format: (match, t) => t('contribute.errors.emptyFile', { name: match[1] ?? '' })
-  },
-  {
-    pattern: /^Unsupported file type for "(.+?)"/i,
-    format: (match, t) => t('contribute.errors.unsupportedType', { name: match[1] ?? '' })
-  },
-  {
-    pattern: /Attach at least one file/i,
-    format: (_match, t) => t('contribute.errors.empty')
-  }
-]
-
-function mapApiValidationMessage(message: string, t: TranslateFn): string | null {
-  for (const rule of API_ERROR_RULES) {
-    const match = rule.pattern.exec(message)
-    if (match) {
-      return rule.format(match, t)
-    }
-  }
-  return null
-}
-
-function resolveSubmissionErrorMessage(error: unknown, t: TranslateFn): string {
-  if (!(error instanceof SubmissionApiError)) {
-    return t('contribute.errors.generic')
-  }
-  if (error.status === 429) {
-    return t('contribute.errors.rateLimited')
-  }
-  if (error.status === 400 || error.status === 413) {
-    return mapApiValidationMessage(error.message, t) ?? t('contribute.errors.generic')
-  }
-  return t('contribute.errors.generic')
 }
 
 function ContributeHeader() {
   const { t } = useTranslation()
 
   return (
-    <section aria-labelledby="contribute-title" className="flex flex-col gap-2">
+    <section aria-labelledby="contribute-title" className="flex flex-col gap-1.5">
       <h1 id="contribute-title" className="text-xl font-semibold tracking-tight">
         {t('contribute.title')}
       </h1>
       <p className="text-sm text-muted-foreground text-pretty">{t('contribute.subtitle')}</p>
-      <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
-        <ShieldCheck className="size-4 shrink-0 mt-0.5 text-foreground" aria-hidden="true" />
-        <span>{t('contribute.privacyNote')}</span>
-      </div>
     </section>
   )
 }
 
-interface ContributeTextFieldsProps {
+interface ContributeNoteFieldProps {
   note: string
-  contributorName: string
   disabled: boolean
-  noteInvalid: boolean
-  onNoteChange: (value: string) => void
-  onContributorChange: (value: string) => void
+  invalid: boolean
+  onChange: (value: string) => void
 }
 
-function ContributeTextFields({
-  note,
-  contributorName,
-  disabled,
-  noteInvalid,
-  onNoteChange,
-  onContributorChange
-}: ContributeTextFieldsProps) {
+function ContributeNoteField({ note, disabled, invalid, onChange }: ContributeNoteFieldProps) {
   const { t } = useTranslation()
 
   return (
-    <>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <Label htmlFor="contribute-note" className="text-sm font-medium text-foreground">
-            {t('contribute.noteLabel')}
-          </Label>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {t('contribute.noteCounter', {
-              current: note.length,
-              max: SUBMISSION_MAX_NOTE_LENGTH
-            })}
-          </span>
-        </div>
-        <Textarea
-          id="contribute-note"
-          name="note"
-          rows={5}
-          disabled={disabled}
-          aria-invalid={noteInvalid || undefined}
-          maxLength={SUBMISSION_MAX_NOTE_LENGTH}
-          value={note}
-          onChange={(event) => {
-            onNoteChange(event.target.value)
-          }}
-          placeholder={t('contribute.notePlaceholder')}
-          className="min-h-32 resize-y"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="contribute-name" className="text-sm font-medium text-foreground">
-          {t('contribute.contributorLabel')}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <Label htmlFor="contribute-note" className="text-sm font-medium text-foreground">
+          {t('contribute.noteLabel')}
         </Label>
-        <Input
-          id="contribute-name"
-          name="contributorName"
-          type="text"
-          disabled={disabled}
-          aria-describedby="contribute-name-hint"
-          maxLength={SUBMISSION_MAX_CONTRIBUTOR_NAME_LENGTH}
-          value={contributorName}
-          onChange={(event) => {
-            onContributorChange(event.target.value)
-          }}
-          placeholder={t('contribute.contributorPlaceholder')}
-        />
-        <span id="contribute-name-hint" className="text-xs text-muted-foreground">
-          {t('contribute.contributorHint')}
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {t('contribute.noteCounter', {
+            current: note.length,
+            max: SUBMISSION_MAX_NOTE_LENGTH
+          })}
         </span>
       </div>
-    </>
+      <Textarea
+        id="contribute-note"
+        name="note"
+        rows={5}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        maxLength={SUBMISSION_MAX_NOTE_LENGTH}
+        value={note}
+        onChange={(event) => {
+          onChange(event.target.value)
+        }}
+        placeholder={t('contribute.notePlaceholder')}
+        className="min-h-32 resize-y"
+      />
+    </div>
   )
 }
 
-function ContributeContent() {
+interface ContributorNameFieldProps {
+  value: string
+  disabled: boolean
+  onChange: (value: string) => void
+}
+
+function ContributorNameField({ value, disabled, onChange }: ContributorNameFieldProps) {
+  const { t } = useTranslation()
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="contribute-name" className="text-sm font-medium text-foreground">
+        {t('contribute.contributorLabel')}
+      </Label>
+      <Input
+        id="contribute-name"
+        name="contributorName"
+        type="text"
+        disabled={disabled}
+        aria-describedby="contribute-name-hint"
+        maxLength={SUBMISSION_MAX_CONTRIBUTOR_NAME_LENGTH}
+        value={value}
+        onChange={(event) => {
+          onChange(event.target.value)
+        }}
+        placeholder={t('contribute.contributorPlaceholder')}
+      />
+      <span id="contribute-name-hint" className="text-xs text-muted-foreground">
+        {t('contribute.contributorHint')}
+      </span>
+    </div>
+  )
+}
+
+function ContributeErrorAlert({ message, nonce }: { message: string; nonce: number }) {
   const { t } = useTranslation()
   const alertRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (nonce > 0) {
+      alertRef.current?.scrollIntoView({ block: 'nearest' })
+      alertRef.current?.focus()
+    }
+  }, [nonce, message])
+
+  return (
+    <div ref={alertRef} tabIndex={-1} className="outline-none">
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden="true" />
+        <AlertTitle>{t('contribute.errors.title')}</AlertTitle>
+        <AlertDescription>{message}</AlertDescription>
+      </Alert>
+    </div>
+  )
+}
+
+function useContributeForm() {
+  const { t } = useTranslation()
+  const [mode, setMode] = useState<SubmissionMode>('files')
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
   const [contributorName, setContributorName] = useState('')
@@ -204,16 +148,17 @@ function ContributeContent() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [receipt, setReceipt] = useState<PublicSubmissionReceiptDto | null>(null)
 
-  useEffect(() => {
-    if (errorNonce > 0 && errorMessage) {
-      alertRef.current?.scrollIntoView({ block: 'nearest' })
-      alertRef.current?.focus()
-    }
-  }, [errorNonce, errorMessage])
+  const showFiles = mode === 'files' || mode === 'both'
+  const showNote = mode === 'note' || mode === 'both'
 
   function showError(message: string): void {
     setErrorMessage(message)
     setErrorNonce((count) => count + 1)
+  }
+
+  function handleModeChange(nextMode: SubmissionMode): void {
+    setMode(nextMode)
+    setErrorMessage(null)
   }
 
   function handleAddFiles(incoming: File[]): void {
@@ -231,17 +176,35 @@ function ContributeContent() {
     setErrorMessage(null)
   }
 
+  function handleNoteChange(value: string): void {
+    setNote(value)
+    if (errorMessage) {
+      setErrorMessage(null)
+    }
+  }
+
+  function handleResetReceipt(): void {
+    setReceipt(null)
+    setErrorMessage(null)
+  }
+
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (note.trim().length === 0 && files.length === 0) {
-      showError(t('contribute.errors.empty'))
+    const validationError = validateModeInput(mode, files.length > 0, note.trim().length > 0)
+    if (validationError) {
+      showError(t(`contribute.errors.${validationError}`))
       return
     }
 
     setErrorMessage(null)
     setIsSubmitting(true)
     try {
-      const formData = buildContributionFormData({ contributorName, note, files })
+      const formData = buildContributionFormData({
+        mode,
+        contributorName,
+        note: showNote ? note : '',
+        files: showFiles ? files : []
+      })
       const created = await submitContributionClient(formData)
       setReceipt(created)
       setFiles([])
@@ -254,61 +217,89 @@ function ContributeContent() {
     }
   }
 
-  const noteInvalid = Boolean(errorMessage) && note.trim().length === 0 && files.length === 0
+  return {
+    mode,
+    files,
+    note,
+    contributorName,
+    errorMessage,
+    errorNonce,
+    isSubmitting,
+    receipt,
+    showFiles,
+    showNote,
+    noteInvalid: Boolean(errorMessage) && showNote && note.trim().length === 0,
+    handleModeChange,
+    handleAddFiles,
+    handleRemoveFile,
+    handleNoteChange,
+    setContributorName,
+    handleResetReceipt,
+    handleSubmit
+  }
+}
+
+function ContributeContent() {
+  const { t } = useTranslation()
+  const form = useContributeForm()
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
       <ContributeHeader />
 
-      {receipt ? (
-        <ContributionSuccessCard
-          receipt={receipt}
-          onSendAnother={() => {
-            setReceipt(null)
-            setErrorMessage(null)
-          }}
-        />
+      {form.receipt ? (
+        <ContributionSuccessCard receipt={form.receipt} onSendAnother={form.handleResetReceipt} />
       ) : (
         <form
-          onSubmit={handleSubmit}
+          onSubmit={form.handleSubmit}
           noValidate
           aria-label={t('contribute.formAria')}
           className="rounded-lg border border-border bg-card p-5 sm:p-6 flex flex-col gap-5"
         >
-          {errorMessage && (
-            <div ref={alertRef} tabIndex={-1} className="outline-none">
-              <Alert variant="destructive">
-                <AlertCircle aria-hidden="true" />
-                <AlertTitle>{t('contribute.errors.title')}</AlertTitle>
-                <AlertDescription>{errorMessage}</AlertDescription>
-              </Alert>
-            </div>
-          )}
-
-          <ContributionDropzone
-            files={files}
-            disabled={isSubmitting}
-            onAddFiles={handleAddFiles}
-            onRemoveFile={handleRemoveFile}
+          <ContributionModeSelector
+            value={form.mode}
+            disabled={form.isSubmitting}
+            onChange={form.handleModeChange}
           />
 
-          <ContributeTextFields
-            note={note}
-            contributorName={contributorName}
-            disabled={isSubmitting}
-            noteInvalid={noteInvalid}
-            onNoteChange={(value) => {
-              setNote(value)
-              if (errorMessage) {
-                setErrorMessage(null)
-              }
-            }}
-            onContributorChange={setContributorName}
+          {form.errorMessage && (
+            <ContributeErrorAlert message={form.errorMessage} nonce={form.errorNonce} />
+          )}
+
+          {form.showFiles && (
+            <ContributionDropzone
+              files={form.files}
+              disabled={form.isSubmitting}
+              onAddFiles={form.handleAddFiles}
+              onRemoveFile={form.handleRemoveFile}
+            />
+          )}
+
+          {form.showNote && (
+            <ContributeNoteField
+              note={form.note}
+              disabled={form.isSubmitting}
+              invalid={form.noteInvalid}
+              onChange={form.handleNoteChange}
+            />
+          )}
+
+          <Separator />
+
+          <ContributorNameField
+            value={form.contributorName}
+            disabled={form.isSubmitting}
+            onChange={form.setContributorName}
           />
 
           <div className="flex items-center justify-end pt-1">
-            <Button type="submit" size="lg" disabled={isSubmitting} className="w-full sm:w-auto">
-              {isSubmitting ? t('contribute.submittingButton') : t('contribute.submitButton')}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={form.isSubmitting}
+              className="w-full sm:w-auto"
+            >
+              {form.isSubmitting ? t('contribute.submittingButton') : t('contribute.submitButton')}
             </Button>
           </div>
         </form>

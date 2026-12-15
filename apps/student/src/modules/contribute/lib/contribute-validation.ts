@@ -2,7 +2,8 @@ import {
   SUBMISSION_ALLOWED_EXTENSIONS,
   SUBMISSION_MAX_FILE_SIZE_BYTES,
   SUBMISSION_MAX_FILES,
-  SUBMISSION_MAX_TOTAL_SIZE_BYTES
+  SUBMISSION_MAX_TOTAL_SIZE_BYTES,
+  type SubmissionMode
 } from 'contracts'
 
 export type ClientFileValidationErrorCode =
@@ -86,19 +87,23 @@ export function mergeClientFiles(
 }
 
 export function buildContributionFormData(input: {
+  mode: SubmissionMode
   contributorName: string
   note: string
   files: readonly File[]
 }): FormData {
   const formData = new FormData()
+  formData.set('mode', input.mode)
   if (input.contributorName.trim().length > 0) {
     formData.set('contributorName', input.contributorName)
   }
-  if (input.note.trim().length > 0) {
+  if (input.mode !== 'files' && input.note.trim().length > 0) {
     formData.set('note', input.note)
   }
-  for (const file of input.files) {
-    formData.append('files', file)
+  if (input.mode !== 'note') {
+    for (const file of input.files) {
+      formData.append('files', file)
+    }
   }
   return formData
 }

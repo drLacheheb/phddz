@@ -1,11 +1,23 @@
 export const contributeEn = {
   title: 'Contribute to PhDDZ',
-  subtitle:
-    'Send raw exam photos, PDFs, ZIP folders, Google Drive links, or archive requests. Zero login required.',
-  privacyNote:
-    'Submissions go privately to PhDDZ curators for Typst typesetting and verification — never published directly.',
+  subtitle: 'Share exam files, paste a Drive link or request, or send both — no account needed.',
   formAria: 'Contribution submission form',
-  filesLabel: 'Files (optional)',
+  modeLabel: 'What are you sharing?',
+  modes: {
+    files: {
+      label: 'Files only',
+      description: 'PDFs, exam photos, or ZIPs'
+    },
+    note: {
+      label: 'Text or link',
+      description: 'Drive link, note, or request'
+    },
+    both: {
+      label: 'Files & note',
+      description: 'Attach files with details'
+    }
+  },
+  filesLabel: 'Files',
   filesHint: 'PDF, JPG, PNG, WebP, or ZIP · Up to {{maxFiles}} files, 25 MB each (50 MB total)',
   dropzoneTitle: 'Drag and drop files here, or browse from your device',
   chooseFiles: 'Choose files',
@@ -14,7 +26,7 @@ export const contributeEn = {
   attachedCount_other: '{{count}} files attached',
   totalSize: '{{size}} / 50 MB',
   removeFileAria: 'Remove {{name}}',
-  noteLabel: 'Notes, links, or request (optional)',
+  noteLabel: 'Notes, links, or request',
   notePlaceholder:
     'Paste a Google Drive link, mention the university, specialty, and year, or request a missing exam or course pack...',
   noteCounter: '{{current}} / {{max}}',
@@ -25,7 +37,9 @@ export const contributeEn = {
   submittingButton: 'Sending...',
   errors: {
     title: 'Could not send your submission',
-    empty: 'Attach at least one file or enter a note or link before sending.',
+    missingFiles: 'Attach at least one file before sending.',
+    missingNote: 'Enter a note, link, or request before sending.',
+    missingBoth: 'Attach at least one file and enter a note or link before sending.',
     unsupportedType:
       '"{{name}}" is not a supported file type. Allowed: PDF, JPG, PNG, WebP, and ZIP.',
     invalidFormat: 'File "{{name}}" does not match a valid {{type}} document',
@@ -34,7 +48,7 @@ export const contributeEn = {
     tooManyFiles: 'You can attach up to {{maxFiles}} files per submission.',
     totalTooLarge: 'Selected files exceed the 50 MB total upload limit.',
     rateLimited: 'Too many submissions from your network. Please wait a few minutes and try again.',
-    generic: 'Could not send your submission. Your note is still here — please try again.'
+    generic: 'Could not send your submission. Your input is still here — please try again.'
   },
   success: {
     title: 'Contribution received',

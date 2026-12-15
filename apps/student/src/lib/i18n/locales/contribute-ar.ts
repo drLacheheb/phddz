@@ -1,11 +1,23 @@
 export const contributeAr = {
   title: 'ساهم في أرشيف PhDDZ',
-  subtitle:
-    'أرسل صور الامتحانات الخام أو ملفات PDF أو حزم ZIP أو روابط Google Drive أو طلبات الإضافة. دون الحاجة لحساب.',
-  privacyNote:
-    'تصل المساهمات بشكل خاص إلى مشرفي PhDDZ لمراجعتها وتنسيقها عبر Typst قبل النشر، ولا تُنشر مباشرة أبدًا.',
+  subtitle: 'شارك ملفات الامتحانات، أو أرسل رابط Drive أو طلبًا، أو كليهما معًا — دون الحاجة لحساب.',
   formAria: 'نموذج المساهمة',
-  filesLabel: 'الملفات (اختياري)',
+  modeLabel: 'ماذا تريد أن ترسل؟',
+  modes: {
+    files: {
+      label: 'ملفات فقط',
+      description: 'PDF أو صور أو حزم ZIP'
+    },
+    note: {
+      label: 'نص أو رابط',
+      description: 'رابط Drive أو ملاحظة أو طلب'
+    },
+    both: {
+      label: 'ملفات وملاحظة',
+      description: 'إرفاق ملفات مع توضيح'
+    }
+  },
+  filesLabel: 'الملفات',
   filesHint:
     'PDF أو JPG أو PNG أو WebP أو ZIP · حتى {{maxFiles}} ملفات، 25 ميغابايت لكل ملف (50 ميغابايت إجمالاً)',
   dropzoneTitle: 'اسحب الملفات وأفلتها هنا، أو اخترها من جهازك',
@@ -19,7 +31,7 @@ export const contributeAr = {
   attachedCount_other: '{{count}} ملف مرفق',
   totalSize: '{{size}} / 50 ميغابايت',
   removeFileAria: 'إزالة {{name}}',
-  noteLabel: 'ملاحظات أو روابط أو طلب (اختياري)',
+  noteLabel: 'ملاحظات أو روابط أو طلب',
   notePlaceholder:
     'الصق رابط Google Drive، أو اذكر الجامعة والتخصص والسنة، أو اطلب امتحانًا أو حزمة دروس غير متوفرة...',
   noteCounter: '{{current}} / {{max}}',
@@ -30,7 +42,9 @@ export const contributeAr = {
   submittingButton: 'جارٍ الإرسال...',
   errors: {
     title: 'تعذر إرسال المساهمة',
-    empty: 'أرفق ملفًا واحدًا على الأقل أو اكتب ملاحظة أو رابطًا قبل الإرسال.',
+    missingFiles: 'أرفق ملفًا واحدًا على الأقل قبل الإرسال.',
+    missingNote: 'اكتب ملاحظة أو رابطًا أو طلبًا قبل الإرسال.',
+    missingBoth: 'أرفق ملفًا واحدًا على الأقل واكتب ملاحظة أو رابطًا قبل الإرسال.',
     unsupportedType: 'الملف "{{name}}" غير مدعوم. الصيغ المسموحة: PDF وJPG وPNG وWebP وZIP.',
     invalidFormat: 'الملف "{{name}}" لا يطابق مستند {{type}} صالحًا.',
     emptyFile: 'الملف "{{name}}" فارغ.',
@@ -39,7 +53,7 @@ export const contributeAr = {
     totalTooLarge: 'يتجاوز الحجم الإجمالي للملفات الحد الأقصى البالغ 50 ميغابايت.',
     rateLimited:
       'تم إرسال عدد كبير من المساهمات من شبكتك. يرجى الانتظار بضع دقائق ثم المحاولة مجددًا.',
-    generic: 'تعذر إرسال المساهمة. ملاحظتك ما زالت محفوظة — يرجى المحاولة مرة أخرى.'
+    generic: 'تعذر إرسال المساهمة. بياناتك ما زالت محفوظة — يرجى المحاولة مرة أخرى.'
   },
   success: {
     title: 'تم استلام مساهمتك',
