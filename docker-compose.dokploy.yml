@@ -13,6 +13,10 @@
 # 3. Add two domains in Dokploy's Domains tab (Traefik handles TLS automatically):
 #      yourdomain.com       -> service: student, container port: 4321
 #      admin.yourdomain.com -> service: admin,   container port: 8080
+# 4. Optional horizontal scaling (set in Dokploy Environment; keep API_REPLICAS * DB_POOL_MAX < 90):
+#      API_REPLICAS=2
+#      STUDENT_REPLICAS=2
+#      ADMIN_REPLICAS=1
 
 services:
   postgres:
@@ -106,6 +110,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
+    deploy:
+      replicas: ${API_REPLICAS:-1}
     restart: unless-stopped
     init: true
     mem_limit: 512m
@@ -164,6 +170,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.student
+    deploy:
+      replicas: ${STUDENT_REPLICAS:-1}
     restart: unless-stopped
     init: true
     mem_limit: 512m
@@ -205,6 +213,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.admin
+    deploy:
+      replicas: ${ADMIN_REPLICAS:-1}
     restart: unless-stopped
     init: true
     mem_limit: 128m
