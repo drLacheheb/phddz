@@ -3,57 +3,45 @@ import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
 
 import Layout from '../../layouts/Layout.astro'
 import { fetchPublicExamsServer, getSiteBaseUrl } from '../../lib/api'
-import { parseArchiveFiltersFromSearchParams } from '../../lib/exams'
+import { hasActiveArchiveFilters, parseArchiveFiltersFromSearchParams } from '../../lib/exams'
+import { buildPaginationSeo } from '../../lib/seo'
+import { buildExamsArchiveSeo } from '../../lib/seo-archive-pages'
 import ExamsArchiveView from '../../modules/exams/views/exams-archive-view'
 
 const initialFilters = parseArchiveFiltersFromSearchParams(Astro.url.searchParams)
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
-const isFilteredView = Astro.url.searchParams.size > 0
 const initialData = await fetchPublicExamsServer(initialFilters)
 const siteUrl = getSiteBaseUrl(Astro.url)
-const archiveUrl = `${siteUrl}/exams`
 const publishedItems = initialData?.items ?? []
 const totalMatchedItems = initialData?.pagination.totalItems ?? publishedItems.length
 const pageOffset =
   ((initialData?.pagination.page ?? 1) - 1) * (initialData?.pagination.pageSize ?? 12)
-
-const archiveSchema = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      name: 'PhDDZ',
-      url: siteUrl,
-      description:
-        'Open, curated archive of Algerian Computer Science Concours de Doctorat exam papers.'
-    },
-    {
-      '@type': 'CollectionPage',
-      name: 'PhD Exams Archive (Concours de Doctorat CS)',
-      url: archiveUrl,
-      description:
-        'Browse, filter, preview, and download Algerian CS PhD entrance exam papers (Concours de Doctorat) by university, specialty, year, and material.',
-      mainEntity: {
-        '@type': 'ItemList',
-        numberOfItems: totalMatchedItems,
-        itemListElement: publishedItems.slice(0, 50).map((exam, index) => ({
-          '@type': 'ListItem',
-          position: pageOffset + index + 1,
-          name: `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`,
-          url: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`
-        }))
-      }
-    }
-  ]
-}
+const paginationSeo = buildPaginationSeo({
+  basePath: '/exams',
+  searchParams: Astro.url.searchParams,
+  hasActiveFilters: hasActiveArchiveFilters(initialFilters),
+  pagination: initialData?.pagination
+})
+const seo = buildExamsArchiveSeo({
+  siteUrl,
+  language: initialLanguage,
+  canonicalPath: paginationSeo.canonicalPath,
+  pageNumber: paginationSeo.pageNumber,
+  items: publishedItems,
+  totalItems: totalMatchedItems,
+  pageOffset
+})
 ---
 
 <Layout
-  title="PhD Exams Archive (Concours de Doctorat CS) | PhDDZ"
-  description="Browse, filter, preview, and download Algerian CS PhD entrance exam papers (Concours de Doctorat) by university, specialty, year, and material."
-  canonicalPath="/exams"
-  noIndex={isFilteredView}
-  jsonLd={archiveSchema}
+  title={seo.title}
+  alternateTitle={seo.alternateTitle}
+  description={seo.description}
+  canonicalPath={paginationSeo.canonicalPath}
+  prevPath={paginationSeo.prevPath}
+  nextPath={paginationSeo.nextPath}
+  robots={paginationSeo.robots}
+  jsonLd={seo.jsonLd}
 >
   <ExamsArchiveView
     client:load

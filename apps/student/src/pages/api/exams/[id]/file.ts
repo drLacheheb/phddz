@@ -23,6 +23,7 @@ export const GET: APIRoute = async ({ params, url }) => {
         headers.set(headerName, value)
       }
     }
+    headers.set('X-Robots-Tag', 'noindex, nofollow')
     return new Response(upstream.body, { status: upstream.status, headers })
   } catch {
     return new Response(JSON.stringify({ error: 'Archive API is unavailable' }), {

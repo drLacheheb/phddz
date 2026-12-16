@@ -7,59 +7,125 @@ import { getLanguageDirection, LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 
 import StudentFooter from '../components/student-footer'
 import StudentHeader from '../components/student-header'
 import { getSiteBaseUrl } from '../lib/api'
+import {
+  getOgImageMeta,
+  getOgLocale,
+  getRobotsContent,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_WIDTH,
+  type RobotsPolicy,
+  serializeJsonLd,
+  SITE_NAME
+} from '../lib/seo'
 
 interface Props {
   title?: string
+  alternateTitle?: string | undefined
   description?: string
-  canonicalPath?: string
+  canonicalPath?: string | null | undefined
   ogType?: 'website' | 'article'
-  noIndex?: boolean
-  jsonLd?: Record<string, unknown>
+  robots?: RobotsPolicy
+  prevPath?: string | undefined
+  nextPath?: string | undefined
+  publishedTime?: string | undefined
+  modifiedTime?: string | undefined
+  jsonLd?: Record<string, unknown> | undefined
 }
 
 const {
-  title = 'PhDDZ | Algerian CS PhD Exam Archive',
+  title = 'Algerian CS PhD Exams & Course Packs | PhDDZ',
+  alternateTitle,
   description = 'Curated archive of Algerian Computer Science Concours de Doctorat exam papers. Preview in browser or download directly.',
   canonicalPath = Astro.url.pathname,
   ogType = 'website',
-  noIndex = false,
+  robots = 'index',
+  prevPath,
+  nextPath,
+  publishedTime,
+  modifiedTime,
   jsonLd
 } = Astro.props
 
-const siteUrl = getSiteBaseUrl(Astro.url)
-const canonicalUrl = `${siteUrl}${canonicalPath}`
-const ogImageUrl = `${siteUrl}/logo.svg`
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
 const initialDirection = getLanguageDirection(initialLanguage)
+const existingVary = Astro.response.headers.get('Vary')
+if (!existingVary) {
+  Astro.response.headers.set('Vary', 'Cookie')
+} else if (!existingVary.toLowerCase().includes('cookie')) {
+  Astro.response.headers.set('Vary', `${existingVary}, Cookie`)
+}
+
+const siteUrl = getSiteBaseUrl(Astro.url)
+const canonicalUrl = canonicalPath ? `${siteUrl}${canonicalPath}` : null
+const prevUrl = prevPath ? `${siteUrl}${prevPath}` : null
+const nextUrl = nextPath ? `${siteUrl}${nextPath}` : null
+const ogLocale = getOgLocale(initialLanguage)
+const ogImage = getOgImageMeta(siteUrl, initialLanguage)
+const robotsContent = getRobotsContent(robots)
+const titleEn = initialLanguage === 'en' ? title : (alternateTitle ?? title)
+const titleAr = initialLanguage === 'ar' ? title : (alternateTitle ?? title)
 const skipToContentLabel =
   initialLanguage === 'ar' ? 'الانتقال إلى المحتوى الرئيسي' : 'Skip to main content'
 ---
 
 <!doctype html>
-<html lang={initialLanguage} dir={initialDirection} class="scroll-smooth">
+<html
+  lang={initialLanguage}
+  dir={initialDirection}
+  data-title-en={titleEn}
+  data-title-ar={titleAr}
+  class="scroll-smooth"
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {prevUrl && <link rel="prev" href={prevUrl} />}
+    {nextUrl && <link rel="next" href={nextUrl} />}
     <meta name="theme-color" content="#ffffff" />
-    <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noIndex && <meta name="robots" content="noindex, nofollow" />}
-    <meta property="og:site_name" content="PhDDZ" />
+    <meta name="robots" content={robotsContent} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content={ogLocale.current} />
+    <meta property="og:locale:alternate" content={ogLocale.alternate} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content={ogImageUrl} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImage.url} />
+    <meta property="og:image:width" content={String(OG_IMAGE_WIDTH)} />
+    <meta property="og:image:height" content={String(OG_IMAGE_HEIGHT)} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content={ogImage.alt} />
     <meta property="og:type" content={ogType} />
-    <meta name="twitter:card" content="summary" />
+    {ogType === 'article' && publishedTime && (
+      <meta property="article:published_time" content={publishedTime} />
+    )}
+    {ogType === 'article' && modifiedTime && (
+      <meta property="article:modified_time" content={modifiedTime} />
+    )}
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <meta name="twitter:image" content={ogImage.url} />
+    <meta name="twitter:image:alt" content={ogImage.alt} />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />}
     <ClientRouter fallback="swap" />
     <script is:inline>
       ;(() => {
+        function syncLocalizedTitle(targetDoc, lang) {
+          const root = targetDoc.documentElement
+          const localized = lang === 'ar' ? root.dataset.titleAr : root.dataset.titleEn
+          if (localized && targetDoc.title !== localized) {
+            targetDoc.title = localized
+          }
+        }
+
         function applyDocumentPreferences(targetDoc) {
           try {
             const root = targetDoc.documentElement
@@ -80,6 +146,7 @@ const skipToContentLabel =
               root.dir = storedLang === 'ar' ? 'rtl' : 'ltr'
               document.cookie =
                 'phddz-lang=' + storedLang + '; Path=/; Max-Age=31536000; SameSite=Lax'
+              syncLocalizedTitle(targetDoc, storedLang)
             }
           } catch {
             // Ignore storage errors in restricted environments
@@ -92,6 +159,12 @@ const skipToContentLabel =
         })
         document.addEventListener('astro:after-swap', () => {
           applyDocumentPreferences(document)
+        })
+        window.addEventListener('phddz-lang-change', (event) => {
+          const nextLang = event?.detail
+          if (nextLang === 'ar' || nextLang === 'en') {
+            syncLocalizedTitle(document, nextLang)
+          }
         })
       })()
     </script>

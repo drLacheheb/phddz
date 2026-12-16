@@ -3,6 +3,7 @@ import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
 
 import Layout from '../layouts/Layout.astro'
 import { fetchPublicDiscoveryServer, fetchPublicSearchServer, getSiteBaseUrl } from '../lib/api'
+import { buildHomeSeo } from '../lib/seo-archive-pages'
 import LandingHubView from '../modules/home/views/landing-hub-view'
 
 const initialQuery = (
@@ -19,42 +20,16 @@ const [initialDiscovery, initialSearch] = await Promise.all([
 ])
 
 const siteUrl = getSiteBaseUrl(Astro.url)
-const totals = initialDiscovery?.totals
-const summarySuffix = totals
-  ? ` Browse ${String(totals.exams)} PhD exams and ${String(totals.coursePacks)} course packs.`
-  : ''
-
-const homeSchema = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      name: 'PhDDZ',
-      url: siteUrl,
-      description:
-        'Open, curated archive of Algerian Computer Science PhD entrance exam papers and university course packs.',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: `${siteUrl}/?q={search_term_string}`,
-        'query-input': 'required name=search_term_string'
-      }
-    },
-    {
-      '@type': 'CollectionPage',
-      name: 'PhDDZ | Algerian CS PhD Exams & Course Packs',
-      url: `${siteUrl}/`,
-      description: `Curated Typst PDFs of Algerian CS Concours de Doctorat exams and S1 to S10 course packs.${summarySuffix}`
-    }
-  ]
-}
+const seo = buildHomeSeo(siteUrl, initialLanguage, initialDiscovery?.totals)
 ---
 
 <Layout
-  title="PhDDZ | Algerian CS PhD Exams & Course Packs"
-  description="Curated Typst PDFs of Algerian Computer Science PhD entrance exams and S1 to S10 university course packs. Zero login."
+  title={seo.title}
+  alternateTitle={seo.alternateTitle}
+  description={seo.description}
   canonicalPath="/"
-  noIndex={isSearchView}
-  jsonLd={homeSchema}
+  robots={isSearchView ? 'noindex-follow' : 'index'}
+  jsonLd={seo.jsonLd}
 >
   <LandingHubView
     client:load

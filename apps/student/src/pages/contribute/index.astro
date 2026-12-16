@@ -4,41 +4,24 @@ import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
 
 import Layout from '../../layouts/Layout.astro'
 import { getSiteBaseUrl } from '../../lib/api'
+import { buildContributeSeo } from '../../lib/seo-archive-pages'
 import ContributeView from '../../modules/contribute/views/contribute-view'
 
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
 const parsedMode = submissionModeSchema.safeParse(Astro.url.searchParams.get('mode'))
 const initialMode = parsedMode.success ? parsedMode.data : null
+const hasQueryParams = initialMode !== null || Astro.url.searchParams.size > 0
 const siteUrl = getSiteBaseUrl(Astro.url)
-const contributeUrl = `${siteUrl}/contribute`
-
-const contributeSchema = {
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      name: 'PhDDZ',
-      url: siteUrl,
-      description:
-        'Open, curated archive of Algerian Computer Science PhD entrance exam papers and university course packs.'
-    },
-    {
-      '@type': 'WebPage',
-      name: 'Contribute Exam Papers & Course Packs | PhDDZ',
-      url: contributeUrl,
-      description:
-        'Anonymously submit Algerian CS PhD exam photos, PDFs, ZIP folders, Google Drive links, or archive requests to PhDDZ curators.'
-    }
-  ]
-}
+const seo = buildContributeSeo(siteUrl, initialLanguage)
 ---
 
 <Layout
-  title="Contribute Exam Papers & Course Packs | PhDDZ"
-  description="Anonymously submit Algerian CS PhD exam photos, PDFs, ZIP folders, Google Drive links, or archive requests to PhDDZ curators."
+  title={seo.title}
+  alternateTitle={seo.alternateTitle}
+  description={seo.description}
   canonicalPath="/contribute"
-  noIndex={initialMode !== null}
-  jsonLd={contributeSchema}
+  robots={hasQueryParams ? 'noindex-follow' : 'index'}
+  jsonLd={seo.jsonLd}
 >
   <ContributeView client:load initialLanguage={initialLanguage} initialMode={initialMode} />
 </Layout>
