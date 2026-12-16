@@ -707,7 +707,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await page.goto(`${STUDENT_URL}/`)
     await expect(
       page.getByRole('heading', {
-        name: 'Clean Algerian CS PhD Exams & Course Packs.',
+        name: 'Clean Algerian PhD Exams & Course Packs.',
         level: 1
       })
     ).toBeVisible()
@@ -852,7 +852,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await page.getByRole('menuitem', { name: 'Arabic' }).click()
     await expect(
       page.getByRole('heading', {
-        name: 'امتحانات الدكتوراه وحزم دروس الإعلام الآلي بالجزائر، مؤرشفة بنظافة.',
+        name: 'امتحانات الدكتوراه وحزم الدروس الجامعية بالجزائر، مؤرشفة بنظافة.',
         level: 1
       })
     ).toBeVisible()
@@ -860,7 +860,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/`, [
       'lang="ar"',
       'dir="rtl"',
-      'امتحانات الدكتوراه وحزم دروس الإعلام الآلي بالجزائر، مؤرشفة بنظافة.'
+      'امتحانات الدكتوراه وحزم الدروس الجامعية بالجزائر، مؤرشفة بنظافة.'
     ])
     await expectAccessibleInBothThemes(page, 'student / (Smart Landing Hub, Arabic RTL)')
     await expectUxUiCompliance(page, 'student / (Smart Landing Hub, Arabic RTL)', {
@@ -879,7 +879,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     // 1. Verify raw SSR HTML (no JavaScript) includes headings, real exam metadata, and JSON-LD
     await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}/`, [
       '<h1',
-      'Clean Algerian CS PhD Exams &amp; Course Packs.',
+      'Clean Algerian PhD Exams &amp; Course Packs.',
       'SearchAction',
       'CollectionPage'
     ])
@@ -944,7 +944,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       [
         'lang="ar"',
         'dir="rtl"',
-        'أرشيف امتحانات الدكتوراه ودروس الإعلام الآلي | PhDDZ',
+        'أرشيف امتحانات الدكتوراه وحزم الدروس | PhDDZ',
         'property="og:locale" content="ar_DZ"',
         '/og-image-ar.png'
       ],

@@ -426,7 +426,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
         multipart: {
           mode: 'both',
           contributorName: '@karim_usthb',
-          note: 'Scan file ready for Typst',
+          note: 'Scan file ready for verification',
           files: {
             name: 'Scan_Page1.png',
             mimeType: 'image/png',
@@ -516,7 +516,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
       )
       await drawer
         .getByLabel('Internal curator note')
-        .fill('Coeff 1 verified; ready for Typst transcription.')
+        .fill('Coeff 1 verified; ready for PDF formatting.')
       await drawer.getByRole('button', { name: 'Save note' }).click()
       await expect(drawer.getByRole('button', { name: 'Save note' })).toBeDisabled()
 
@@ -530,7 +530,7 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
         reloadedDrawer.getByRole('button', { name: 'Done', exact: true })
       ).toHaveAttribute('aria-pressed', 'true')
       await expect(reloadedDrawer.getByLabel('Internal curator note')).toHaveValue(
-        'Coeff 1 verified; ready for Typst transcription.'
+        'Coeff 1 verified; ready for PDF formatting.'
       )
 
       // Purge raw files via AlertDialog confirmation and verify CON-1 (published exam untouched)

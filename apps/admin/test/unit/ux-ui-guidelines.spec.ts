@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 
 import { ar as studentAr } from '../../../student/src/lib/i18n/locales/ar'
 import { en as studentEn } from '../../../student/src/lib/i18n/locales/en'
+import { ar as adminAr } from '../../src/lib/i18n/locales/ar'
+import { en as adminEn } from '../../src/lib/i18n/locales/en'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 
@@ -64,12 +66,30 @@ const DIRECTIONAL_ICON_TAG_PATTERN =
 const PLURAL_SUFFIX_PATTERN = /_(zero|one|two|few|many|other)$/
 const PLACEHOLDER_PATTERN = /\{\{(\w+)\}\}/g
 
+const BANNED_BRANDING_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
+  { label: 'internal tool mention "Typst"', pattern: /\btypst\b/i },
+  {
+    label: 'narrow discipline branding ("CS" / "Computer Science")',
+    pattern: /\b(?:cs|computer science)\b/i
+  },
+  { label: 'narrow Arabic discipline branding ("إعلام آلي")', pattern: /إعلام آلي/ }
+]
+
 const BANNED_GLOSSARY_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
   { label: 'jargon "canonical"', pattern: /\bcanonical\b/i },
   { label: 'vague CTA "click here"', pattern: /\bclick here\b/i },
   { label: 'inconsistent Arabic term "المادة" (use "المقياس")', pattern: /المادة/ },
-  { label: 'em/en dash separator ("—" or "–")', pattern: /[—–]/ }
+  { label: 'em/en dash separator ("—" or "–")', pattern: /[—–]/ },
+  ...BANNED_BRANDING_PATTERNS
 ]
+
+const PUBLIC_BRANDING_FILES = [
+  'apps/student/src/lib/seo.ts',
+  'apps/student/src/lib/seo-archive-pages.ts',
+  'apps/student/src/lib/seo-detail-pages.ts',
+  'apps/student/src/layouts/Layout.astro',
+  'packages/ui/public/site.webmanifest'
+] as const
 
 function walkSourceFiles(dir: string): string[] {
   const results: string[] = []
@@ -243,6 +263,21 @@ describe('UX & UI book static guardrails (Refactoring UI, Every Layout, Krug, No
       expect(arPlaceholders.get(key), `Student placeholder mismatch for "${key}"`).toEqual(expected)
     }
 
-    expect([...findGlossaryViolations(enEntries), ...findGlossaryViolations(arEntries)]).toEqual([])
+    const adminEnEntries = collectLocaleEntries(adminEn)
+    const adminArEntries = collectLocaleEntries(adminAr)
+    expect([
+      ...findGlossaryViolations(enEntries),
+      ...findGlossaryViolations(arEntries),
+      ...findGlossaryViolations(adminEnEntries),
+      ...findGlossaryViolations(adminArEntries)
+    ]).toEqual([])
+
+    const brandingViolations = PUBLIC_BRANDING_FILES.flatMap((file) => {
+      const fullPath = path.join(REPO_ROOT, file)
+      return BANNED_BRANDING_PATTERNS.flatMap((rule) =>
+        scanPatternInLines(fullPath, new RegExp(rule.pattern.source, `${rule.pattern.flags}g`))
+      )
+    })
+    expect(brandingViolations).toEqual([])
   })
 })

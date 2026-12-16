@@ -54,7 +54,7 @@ describe('Admin submissions use cases', () => {
       ]
     })
 
-    await h.update.execute({ id: first.id, status: 'done', adminNote: 'Typeset in Typst' })
+    await h.update.execute({ id: first.id, status: 'done', adminNote: 'Verified and formatted' })
 
     const all = await h.list.execute()
     expect(all.items.map((item) => item.id)).toEqual([second.id, first.id])

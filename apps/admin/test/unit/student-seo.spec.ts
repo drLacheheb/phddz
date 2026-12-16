@@ -207,7 +207,7 @@ describe('Student SEO helpers', () => {
 
   it('formats titles and descriptions within strict length caps without em or en dashes', () => {
     const longTitle = formatSeoTitle(
-      'Very Long Computer Science Specialty Name That Would Otherwise Exceed SERP Limits'
+      'Very Long Doctoral Research Specialty Name That Would Otherwise Exceed SERP Limits'
     )
     expect(longTitle.length).toBeLessThanOrEqual(MAX_SEO_TITLE_LENGTH)
     expect(longTitle.endsWith('| PhDDZ')).toBe(true)

@@ -263,15 +263,15 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     const patchRes = await ctx.app.request(`/api/admin/submissions/${filesReceipt.id}`, {
       method: 'PATCH',
       headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'done', adminNote: 'Verified and transcribed in Typst.' })
+      body: JSON.stringify({ status: 'done', adminNote: 'Verified and formatted for publishing.' })
     })
     expect(patchRes.status).toBe(200)
     const patched = (await patchRes.json()) as AdminSubmissionItemDto
     expect(patched.status).toBe('done')
-    expect(patched.adminNote).toBe('Verified and transcribed in Typst.')
+    expect(patched.adminNote).toBe('Verified and formatted for publishing.')
 
     // Filter by status & query
-    const doneList = await ctx.app.request('/api/admin/submissions?status=done&query=Typst', {
+    const doneList = await ctx.app.request('/api/admin/submissions?status=done&query=publishing', {
       headers: AUTH_HEADER
     })
     const doneBody = (await doneList.json()) as AdminSubmissionsListResponseDto

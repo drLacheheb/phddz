@@ -66,7 +66,7 @@ describe('ZIP archive builder & submission triage domain rules', () => {
     }).toThrow(/valid submission status/i)
 
     expect(normalizeAdminNote('   ')).toBeNull()
-    expect(normalizeAdminNote('  Ready for Typst  ')).toBe('Ready for Typst')
+    expect(normalizeAdminNote('  Ready for publishing  ')).toBe('Ready for publishing')
     expect(() => normalizeAdminNote('a'.repeat(4001))).toThrow(/cannot exceed/i)
   })
 
@@ -82,13 +82,13 @@ describe('ZIP archive builder & submission triage domain rules', () => {
     const candidate = {
       contributorName: '@amina_esi',
       note: 'USTHB 2025 AI exam scans + Drive folder',
-      adminNote: 'Ready for Typst',
+      adminNote: 'Ready for publishing',
       filenames: ['USTHB_2025_AI_Coeff3.pdf']
     }
 
     expect(matchesSubmissionSearchQuery(candidate, '')).toBe(true)
     expect(matchesSubmissionSearchQuery(candidate, 'amina coeff3')).toBe(true)
-    expect(matchesSubmissionSearchQuery(candidate, 'typst')).toBe(true)
+    expect(matchesSubmissionSearchQuery(candidate, 'publishing')).toBe(true)
     expect(matchesSubmissionSearchQuery(candidate, 'constantine')).toBe(false)
   })
 })
