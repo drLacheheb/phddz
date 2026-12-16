@@ -21,36 +21,44 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at').notNull()
 })
 
-export const sessions = pgTable('sessions', {
-  id: text('id').primaryKey(),
-  expiresAt: timestamp('expires_at').notNull(),
-  token: text('token').notNull().unique(),
-  createdAt: timestamp('created_at').notNull(),
-  updatedAt: timestamp('updated_at').notNull(),
-  ipAddress: text('ip_address'),
-  userAgent: text('user_agent'),
-  userId: text('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' })
-})
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: timestamp('expires_at').notNull(),
+    token: text('token').notNull().unique(),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' })
+  },
+  (table) => [index('sessions_user_id_idx').on(table.userId)]
+)
 
-export const accounts = pgTable('accounts', {
-  id: text('id').primaryKey(),
-  accountId: text('account_id').notNull(),
-  providerId: text('provider_id').notNull(),
-  userId: text('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  accessToken: text('access_token'),
-  refreshToken: text('refresh_token'),
-  idToken: text('id_token'),
-  accessTokenExpiresAt: timestamp('access_token_expires_at'),
-  refreshTokenExpiresAt: timestamp('refresh_token_expires_at'),
-  scope: text('scope'),
-  password: text('password'),
-  createdAt: timestamp('created_at').notNull(),
-  updatedAt: timestamp('updated_at').notNull()
-})
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at'),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at'),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull()
+  },
+  (table) => [index('accounts_user_id_idx').on(table.userId)]
+)
 
 export const verifications = pgTable('verifications', {
   id: text('id').primaryKey(),
@@ -90,22 +98,31 @@ export const specialties = pgTable('specialties', {
 })
 
 // PhD Exam Papers (US-2.1, US-2.5)
-export const examPapers = pgTable('exam_papers', {
-  id: text('id').primaryKey(),
-  universityId: text('university_id')
-    .notNull()
-    .references(() => universities.id, { onDelete: 'restrict' }),
-  specialtyId: text('specialty_id')
-    .notNull()
-    .references(() => specialties.id, { onDelete: 'restrict' }),
-  year: integer('year').notNull(),
-  coeff: integer('coeff').notNull(),
-  language: text('language').notNull(),
-  storageKey: text('storage_key').notNull().unique(),
-  fileSizeBytes: integer('file_size_bytes').notNull(),
-  createdAt: timestamp('created_at').notNull(),
-  updatedAt: timestamp('updated_at').notNull()
-})
+export const examPapers = pgTable(
+  'exam_papers',
+  {
+    id: text('id').primaryKey(),
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'restrict' }),
+    specialtyId: text('specialty_id')
+      .notNull()
+      .references(() => specialties.id, { onDelete: 'restrict' }),
+    year: integer('year').notNull(),
+    coeff: integer('coeff').notNull(),
+    language: text('language').notNull(),
+    storageKey: text('storage_key').notNull().unique(),
+    fileSizeBytes: integer('file_size_bytes').notNull(),
+    createdAt: timestamp('created_at').notNull(),
+    updatedAt: timestamp('updated_at').notNull()
+  },
+  (table) => [
+    index('exam_papers_university_idx').on(table.universityId),
+    index('exam_papers_specialty_idx').on(table.specialtyId),
+    index('exam_papers_year_created_idx').on(table.year, table.createdAt),
+    index('exam_papers_coeff_idx').on(table.coeff)
+  ]
+)
 
 export const examPaperMaterials = pgTable(
   'exam_paper_materials',
@@ -117,7 +134,10 @@ export const examPaperMaterials = pgTable(
       .notNull()
       .references(() => materials.id, { onDelete: 'restrict' })
   },
-  (table) => [primaryKey({ columns: [table.examPaperId, table.materialId] })]
+  (table) => [
+    primaryKey({ columns: [table.examPaperId, table.materialId] }),
+    index('exam_paper_materials_material_idx').on(table.materialId)
+  ]
 )
 
 // University Course Packs & Ordered Sheets (US-3.1, US-3.5)
@@ -141,7 +161,8 @@ export const coursePacks = pgTable(
   (table) => [
     index('course_packs_university_idx').on(table.universityId),
     index('course_packs_material_idx').on(table.materialId),
-    index('course_packs_semester_idx').on(table.semester)
+    index('course_packs_semester_idx').on(table.semester),
+    index('course_packs_academic_year_created_idx').on(table.academicYear, table.createdAt)
   ]
 )
 

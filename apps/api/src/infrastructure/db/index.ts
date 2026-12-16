@@ -65,9 +65,18 @@ function createPgliteConnection(databaseUrl: string): DatabaseConnection {
   }
 }
 
+const POSTGRES_IDLE_TIMEOUT_SECONDS = 20
+const POSTGRES_CONNECT_TIMEOUT_SECONDS = 10
+const POSTGRES_MAX_LIFETIME_SECONDS = 1800
+
 function createDatabaseConnection(databaseUrl: string): DatabaseConnection {
   if (isPostgresUrl(databaseUrl)) {
-    const sqlClient = postgres(databaseUrl)
+    const sqlClient = postgres(databaseUrl, {
+      max: env.dbPoolMax,
+      idle_timeout: POSTGRES_IDLE_TIMEOUT_SECONDS,
+      connect_timeout: POSTGRES_CONNECT_TIMEOUT_SECONDS,
+      max_lifetime: POSTGRES_MAX_LIFETIME_SECONDS
+    })
     const db = drizzlePostgres(sqlClient, { schema })
     return {
       db,

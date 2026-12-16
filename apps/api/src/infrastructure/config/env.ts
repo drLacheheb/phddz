@@ -14,6 +14,8 @@ const DEFAULT_DATABASE_URL = '../../data/pglite'
 const DEFAULT_AUTH_SECRET = 'development_secret_only_change_in_production_key_1234'
 const DEFAULT_AUTH_URL = 'http://localhost:5173'
 const DEFAULT_S3_REGION = 'auto'
+const DEFAULT_DB_POOL_MAX = 20
+const DEFAULT_CATALOG_CACHE_TTL_SECONDS = 300
 const DEFAULT_SUBMISSION_RATE_LIMIT_MAX = 10
 const DEFAULT_SUBMISSION_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000
 
@@ -98,7 +100,13 @@ export const env = {
   port: parsePort(process.env.PORT),
   allowedOrigins: parseAllowedOrigins(process.env.ALLOWED_ORIGINS),
   databaseUrl: process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
+  dbPoolMax: parsePositiveInt(process.env.DB_POOL_MAX, DEFAULT_DB_POOL_MAX),
   autoMigrate: parseBooleanFlag(process.env.AUTO_MIGRATE),
+  redisUrl: readOptionalTrimmed(process.env.REDIS_URL),
+  catalogCacheTtlSeconds: parsePositiveInt(
+    process.env.CATALOG_CACHE_TTL_SECONDS,
+    DEFAULT_CATALOG_CACHE_TTL_SECONDS
+  ),
   storageDriver: parseStorageDriver(process.env.STORAGE_DRIVER),
   storageRoot: process.env.STORAGE_ROOT ?? path.resolve(process.cwd(), '../../storage'),
   s3: s3Config,
