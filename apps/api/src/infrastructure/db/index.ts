@@ -68,6 +68,44 @@ function createPgliteConnection(databaseUrl: string): DatabaseConnection {
 const POSTGRES_IDLE_TIMEOUT_SECONDS = 20
 const POSTGRES_CONNECT_TIMEOUT_SECONDS = 10
 const POSTGRES_MAX_LIFETIME_SECONDS = 1800
+export const MIGRATION_ADVISORY_LOCK_KEY = 74281931
+
+export async function runWithAdvisoryLock(
+  acquireLock: () => Promise<void>,
+  releaseLock: () => Promise<void>,
+  task: () => Promise<void>
+): Promise<void> {
+  await acquireLock()
+  try {
+    await task()
+  } finally {
+    await releaseLock()
+  }
+}
+
+async function runPostgresMigrations(databaseUrl: string, migrationsFolder: string): Promise<void> {
+  const migrationSql = postgres(databaseUrl, {
+    max: 1,
+    idle_timeout: POSTGRES_IDLE_TIMEOUT_SECONDS,
+    connect_timeout: POSTGRES_CONNECT_TIMEOUT_SECONDS
+  })
+  try {
+    await runWithAdvisoryLock(
+      async () => {
+        await migrationSql`SELECT pg_advisory_lock(${MIGRATION_ADVISORY_LOCK_KEY})`
+      },
+      async () => {
+        await migrationSql`SELECT pg_advisory_unlock(${MIGRATION_ADVISORY_LOCK_KEY})`
+      },
+      async () => {
+        const migrationDb = drizzlePostgres(migrationSql, { schema })
+        await migratePostgres(migrationDb, { migrationsFolder })
+      }
+    )
+  } finally {
+    await migrationSql.end()
+  }
+}
 
 function createDatabaseConnection(databaseUrl: string): DatabaseConnection {
   if (isPostgresUrl(databaseUrl)) {
@@ -80,7 +118,7 @@ function createDatabaseConnection(databaseUrl: string): DatabaseConnection {
     const db = drizzlePostgres(sqlClient, { schema })
     return {
       db,
-      migrate: (migrationsFolder) => migratePostgres(db, { migrationsFolder }),
+      migrate: (migrationsFolder) => runPostgresMigrations(databaseUrl, migrationsFolder),
       close: () => sqlClient.end()
     }
   }
