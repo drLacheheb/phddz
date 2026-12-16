@@ -29,7 +29,7 @@ function HubExamRow({
 }) {
   const { t } = useTranslation()
   const previewHref = getExamDetailPath(exam)
-  const downloadHref = getExamFileUrl(exam.id, true)
+  const downloadHref = getExamFileUrl(exam, true)
 
   const metadataLine = [
     exam.universityName,

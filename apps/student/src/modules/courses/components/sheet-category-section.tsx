@@ -56,7 +56,7 @@ function SheetRow({
   onSelectPreview: (sheet: CourseSheetDto) => void
 }) {
   const { t } = useTranslation()
-  const downloadHref = getCourseSheetFileUrl(packId, sheet.id, true)
+  const downloadHref = getCourseSheetFileUrl({ ...sheet, coursePackId: packId }, true)
 
   return (
     <Item

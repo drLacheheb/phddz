@@ -1,0 +1,96 @@
+import { getApiBaseUrl, getSiteBaseUrl } from './api'
+
+const FORWARDED_REQUEST_HEADERS = [
+  'range',
+  'if-range',
+  'if-none-match',
+  'if-modified-since'
+] as const
+
+const FORWARDED_RESPONSE_HEADERS = [
+  'content-type',
+  'content-disposition',
+  'content-length',
+  'content-range',
+  'accept-ranges',
+  'etag',
+  'last-modified',
+  'cache-control',
+  'x-content-type-options'
+] as const
+
+export interface PdfProxyInput {
+  request: Request
+  url: URL
+  upstreamPath: string
+  requestedFilename?: string | undefined
+  canonicalFileBasePath?: string | undefined
+}
+
+function pickUpstreamRequestHeaders(request: Request): Headers {
+  const headers = new Headers()
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const value = request.headers.get(name)
+    if (value) {
+      headers.set(name, value)
+    }
+  }
+  return headers
+}
+
+function buildClientResponseHeaders(upstream: Response, url: URL): Headers {
+  const headers = new Headers()
+  for (const name of FORWARDED_RESPONSE_HEADERS) {
+    const value = upstream.headers.get(name)
+    if (value) {
+      headers.set(name, value)
+    }
+  }
+  headers.set('X-Robots-Tag', 'noindex, nofollow')
+
+  const canonicalPath = upstream.headers.get('x-phddz-canonical-path')
+  if (canonicalPath) {
+    const siteUrl = getSiteBaseUrl(url)
+    headers.set('Link', `<${siteUrl}${canonicalPath}>; rel="canonical"`)
+  }
+  return headers
+}
+
+function resolveCanonicalRedirectLocation(upstream: Response, input: PdfProxyInput): string | null {
+  const actualFilename = upstream.headers.get('x-phddz-download-filename')
+  if (!input.requestedFilename || !input.canonicalFileBasePath || !actualFilename) {
+    return null
+  }
+  if (input.requestedFilename === actualFilename) {
+    return null
+  }
+  return `${input.canonicalFileBasePath}/${encodeURIComponent(actualFilename)}${input.url.search}`
+}
+
+export async function proxyPublicPdfFile(input: PdfProxyInput): Promise<Response> {
+  const { request, url, upstreamPath } = input
+  const method = request.method.toUpperCase() === 'HEAD' ? 'HEAD' : 'GET'
+  const upstreamUrl = `${getApiBaseUrl()}${upstreamPath}${url.search}`
+
+  try {
+    const upstream = await fetch(upstreamUrl, {
+      method,
+      headers: pickUpstreamRequestHeaders(request)
+    })
+
+    const redirectLocation = resolveCanonicalRedirectLocation(upstream, input)
+    if (redirectLocation) {
+      await upstream.body?.cancel()
+      return new Response(null, { status: 301, headers: { Location: redirectLocation } })
+    }
+
+    const headers = buildClientResponseHeaders(upstream, url)
+    const emptyBody = method === 'HEAD' || upstream.status === 304 || upstream.status === 416
+    return new Response(emptyBody ? null : upstream.body, { status: upstream.status, headers })
+  } catch {
+    return new Response(JSON.stringify({ error: 'Archive API is unavailable' }), {
+      status: 502,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    })
+  }
+}

@@ -70,7 +70,7 @@ interface ExamPaperRowProps {
 function ExamPaperRow({ exam, selectedMaterialIds }: ExamPaperRowProps) {
   const { t } = useTranslation()
   const previewHref = getExamDetailPath(exam)
-  const downloadHref = getExamFileUrl(exam.id, true)
+  const downloadHref = getExamFileUrl(exam, true)
 
   return (
     <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">

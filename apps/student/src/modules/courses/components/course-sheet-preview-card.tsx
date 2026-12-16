@@ -22,8 +22,8 @@ interface CourseSheetPreviewCardProps {
 
 export default function CourseSheetPreviewCard({ pack, sheet }: CourseSheetPreviewCardProps) {
   const { t } = useTranslation()
-  const inlineUrl = getCourseSheetFileUrl(pack.id, sheet.id, false)
-  const downloadUrl = getCourseSheetFileUrl(pack.id, sheet.id, true)
+  const inlineUrl = getCourseSheetFileUrl(sheet, false)
+  const downloadUrl = getCourseSheetFileUrl(sheet, true)
 
   return (
     <section id="sheet-preview" aria-label={t('courses.detail.selectedPreviewAria')}>

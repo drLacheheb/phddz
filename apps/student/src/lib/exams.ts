@@ -1,4 +1,9 @@
-import type { DocumentLanguage, ExamCoefficient } from 'contracts'
+import {
+  type DocumentLanguage,
+  type ExamCoefficient,
+  type ExamFilePathSource,
+  getExamFilePath
+} from 'contracts'
 
 export interface PublicArchiveFilters {
   query: string
@@ -114,9 +119,8 @@ export function formatFileSize(bytes: number): string {
   return `${(kb / 1024).toFixed(1)} MB`
 }
 
-export function getExamFileUrl(examId: string, download = false): string {
-  const encodedId = encodeURIComponent(examId)
-  return download ? `/api/exams/${encodedId}/file?download=1` : `/api/exams/${encodedId}/file`
+export function getExamFileUrl(exam: ExamFilePathSource, download = false): string {
+  return getExamFilePath(exam, download)
 }
 
 export function getCompanionCoeff(coeff: ExamCoefficient): ExamCoefficient {

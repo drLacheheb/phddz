@@ -134,7 +134,7 @@ function ExamSearchRow({ exam }: { exam: ExamPaperDto }) {
           <span>{t('archive.preview')}</span>
         </a>
         <a
-          href={getExamFileUrl(exam.id, true)}
+          href={getExamFileUrl(exam, true)}
           download={exam.downloadFilename}
           rel="nofollow"
           className={cn(buttonVariants({ variant: 'default', size: 'default' }))}

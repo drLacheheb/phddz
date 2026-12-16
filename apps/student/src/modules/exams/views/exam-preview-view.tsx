@@ -59,7 +59,7 @@ function MissingExamView() {
 function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto }) {
   const { t } = useTranslation()
   const { exam, companion } = detail
-  const downloadUrl = getExamFileUrl(exam.id, true)
+  const downloadUrl = getExamFileUrl(exam, true)
   const breadcrumbTitle = `${exam.specialtyName} (${exam.universityName} ${String(exam.year)})`
 
   return (

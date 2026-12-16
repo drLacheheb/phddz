@@ -20,7 +20,7 @@ interface PdfPreviewFrameProps {
 
 export default function PdfPreviewFrame({ exam }: PdfPreviewFrameProps) {
   const { t } = useTranslation()
-  const inlineUrl = getExamFileUrl(exam.id, false)
+  const inlineUrl = getExamFileUrl(exam, false)
 
   return (
     <section aria-label={t('preview.viewerAria')}>

@@ -1,7 +1,9 @@
 import {
   COURSE_SHEET_CATEGORIES,
   type CourseSheetCategory,
+  type CourseSheetFilePathSource,
   type DocumentLanguage,
+  getCourseSheetFilePath,
   SEMESTER_CODES,
   type SemesterCode
 } from 'contracts'
@@ -125,9 +127,6 @@ export function hasActiveCourseFilters(filters: PublicCourseFilters): boolean {
   )
 }
 
-export function getCourseSheetFileUrl(packId: string, sheetId: string, download = false): string {
-  const encodedPackId = encodeURIComponent(packId)
-  const encodedSheetId = encodeURIComponent(sheetId)
-  const base = `/api/courses/${encodedPackId}/sheets/${encodedSheetId}/file`
-  return download ? `${base}?download=1` : base
+export function getCourseSheetFileUrl(sheet: CourseSheetFilePathSource, download = false): string {
+  return getCourseSheetFilePath(sheet, download)
 }
