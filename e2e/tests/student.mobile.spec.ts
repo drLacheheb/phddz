@@ -17,8 +17,8 @@ const MOBILE_VIEWPORTS = [
 ] as const
 
 interface SeededIds {
-  examId: string
-  coursePackId: string
+  examPath: string
+  coursePackPath: string
   materialSlug: string
 }
 
@@ -63,8 +63,8 @@ async function ensureSeededArchive(request: APIRequestContext): Promise<SeededId
     const firstCourse = coursesPayload.items?.[0]
     if (firstExam && firstCourse) {
       return {
-        examId: firstExam.id,
-        coursePackId: firstCourse.id,
+        examPath: `/exams/${firstExam.id}`,
+        coursePackPath: `/courses/${firstCourse.id}`,
         materialSlug: 'machine-learning'
       }
     }
@@ -136,8 +136,8 @@ async function ensureSeededArchive(request: APIRequestContext): Promise<SeededId
   expect(sheetRes.status()).toBe(201)
 
   return {
-    examId: exam.id,
-    coursePackId: pack.id,
+    examPath: `/exams/usthb-artificial-intelligence-2025-coeff-3-${exam.id}`,
+    coursePackPath: `/courses/usthb-compilation-s5-2024-2025-${pack.id}`,
     materialSlug: 'machine-learning'
   }
 }
@@ -262,8 +262,8 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
     // Navigate to exam detail / preview page
     await auditRouteAcrossViewports(
       page,
-      `${STUDENT_URL}/exams/${seeded.examId}`,
-      'student /exams/:id'
+      `${STUDENT_URL}${seeded.examPath}`,
+      'student /exams/:slug'
     )
 
     await context.close()
@@ -291,8 +291,8 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
     // Course pack detail page
     await auditRouteAcrossViewports(
       page,
-      `${STUDENT_URL}/courses/${seeded.coursePackId}`,
-      'student /courses/:id'
+      `${STUDENT_URL}${seeded.coursePackPath}`,
+      'student /courses/:slug'
     )
 
     await context.close()

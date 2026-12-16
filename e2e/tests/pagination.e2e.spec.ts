@@ -182,7 +182,7 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
       expect(sitemapRes.status()).toBe(200)
       const sitemapXml = await sitemapRes.text()
       for (const examId of createdExamIds) {
-        expect(sitemapXml).toContain(`/exams/${examId}`)
+        expect(sitemapXml).toContain(`-${examId}</loc>`)
       }
 
       // Strict 360px mobile layout audit on Student /exams?page=2 in EN LTR and AR RTL

@@ -71,7 +71,7 @@ async function postJson(
   return { status: response.status, json, cookie: nextCookie }
 }
 
-async function seedForLighthouse(): Promise<{ examId: string; coursePackId: string }> {
+async function seedForLighthouse(): Promise<{ examPath: string; coursePackPath: string }> {
   const setupRes = await postJson(`${API_URL}/api/setup/admin`, {
     name: 'Lighthouse Curator',
     email: ADMIN_EMAIL,
@@ -153,7 +153,10 @@ async function seedForLighthouse(): Promise<{ examId: string; coursePackId: stri
     throw new Error(`Upload course sheet failed with status ${String(sheetRes.status)}`)
   }
 
-  return { examId: exam.id, coursePackId: String(packRes.json.id) }
+  const examSlug = `usthb-artificial-intelligence-2025-coeff-3-${exam.id}`
+  const coursePackSlug = `usthb-machine-learning-s7-2024-2025-${String(packRes.json.id)}`
+
+  return { examPath: `/exams/${examSlug}`, coursePackPath: `/courses/${coursePackSlug}` }
 }
 
 async function main(): Promise<void> {
@@ -186,7 +189,7 @@ async function main(): Promise<void> {
     children.push(apiServer)
     await waitForUrl(`${API_URL}/api/health`)
 
-    const { examId, coursePackId } = await seedForLighthouse()
+    const { examPath, coursePackPath } = await seedForLighthouse()
 
     const studentServer = spawn('node', ['apps/student/dist/server/entry.mjs'], {
       env: studentEnv,
@@ -207,9 +210,9 @@ async function main(): Promise<void> {
         '--config=lighthouserc.json',
         `--collect.url=${STUDENT_URL}/`,
         `--collect.url=${STUDENT_URL}/exams`,
-        `--collect.url=${STUDENT_URL}/exams/${encodeURIComponent(examId)}`,
+        `--collect.url=${STUDENT_URL}${examPath}`,
         `--collect.url=${STUDENT_URL}/courses`,
-        `--collect.url=${STUDENT_URL}/courses/${encodeURIComponent(coursePackId)}`,
+        `--collect.url=${STUDENT_URL}${coursePackPath}`,
         `--collect.url=${STUDENT_URL}/materials`,
         `--collect.url=${STUDENT_URL}/materials/machine-learning`,
         `--collect.url=${STUDENT_URL}/contribute`

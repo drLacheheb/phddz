@@ -328,28 +328,49 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
   }) => {
     const publicContext = await browser.newContext()
     const page = await publicContext.newPage()
+    const coeff3Path = `/exams/usthb-artificial-intelligence-2025-coeff-3-${seeded.aiCoeff3.id}`
+    const coeff1Path = `/exams/usthb-artificial-intelligence-2025-coeff-1-${seeded.aiCoeff1.id}`
+    const dsSoloPath = `/exams/esi-algiers-data-science-2024-coeff-3-${seeded.dsSolo.id}`
+
+    expect(seeded.aiCoeff3.id).toMatch(/^[a-z0-9]{10}$/)
+    expect(seeded.aiCoeff1.id).toMatch(/^[a-z0-9]{10}$/)
+
+    // Visiting raw ID or stale slug returns a permanent 301 redirect to canonical hybrid slug URL
+    const rawIdRedirect = await publicContext.request.get(
+      `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
+      { maxRedirects: 0 }
+    )
+    expect(rawIdRedirect.status()).toBe(301)
+    expect(rawIdRedirect.headers().location).toBe(coeff3Path)
+
+    const staleSlugRedirect = await publicContext.request.get(
+      `${STUDENT_URL}/exams/old-university-2020-coeff-1-${seeded.aiCoeff3.id}`,
+      { maxRedirects: 0 }
+    )
+    expect(staleSlugRedirect.status()).toBe(301)
+    expect(staleSlugRedirect.headers().location).toBe(coeff3Path)
 
     // Open Coeff 3 paper preview
-    await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
+    await page.goto(`${STUDENT_URL}${coeff3Path}`)
     await expect(page.getByRole('heading', { name: 'Artificial Intelligence' })).toBeVisible()
     await expect(page.getByText(seeded.aiCoeff3.downloadFilename).first()).toBeVisible()
     await expect(page.locator('iframe[src*="/file"]')).toBeVisible()
     await expect(page.getByText(/Companion paper from the same concours/i)).toBeVisible()
 
     // Audit preview page in both Light and Dark modes
-    await expectAccessibleInBothThemes(page, 'student /exams/[id] (preview + companion)')
-    await expectUxUiCompliance(page, 'student /exams/[id] (preview + companion)', {
+    await expectAccessibleInBothThemes(page, 'student /exams/[slug] (preview + companion)')
+    await expectUxUiCompliance(page, 'student /exams/[slug] (preview + companion)', {
       requireSkipLink: true,
       requireActiveNav: true
     })
 
     // Jump to Coeff 1 companion paper
     await page.getByRole('link', { name: 'Open Coeff 1' }).click()
-    await expect(page).toHaveURL(`${STUDENT_URL}/exams/${seeded.aiCoeff1.id}`)
+    await expect(page).toHaveURL(`${STUDENT_URL}${coeff1Path}`)
     await expect(page.getByRole('link', { name: 'Open Coeff 3' })).toBeVisible()
 
     // Solo paper renders zero companion banner
-    await page.goto(`${STUDENT_URL}/exams/${seeded.dsSolo.id}`)
+    await page.goto(`${STUDENT_URL}${dsSoloPath}`)
     await expect(page.getByRole('heading', { name: 'Data Science' })).toBeVisible()
     await expect(page.getByText(/Companion paper from the same concours/i)).toHaveCount(0)
 
@@ -461,22 +482,35 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const publicContext = await browser.newContext()
     const page = await publicContext.newPage()
 
-    await page.goto(`${STUDENT_URL}/courses/${seeded.compilationPack.id}`)
+    const compilationPath = `/courses/usthb-compilation-s5-2024-2025-${seeded.compilationPack.id}`
+    const osPath = `/courses/esi-algiers-operating-systems-s4-2024-2025-${seeded.osPack.id}`
+
+    expect(seeded.compilationPack.id).toMatch(/^[a-z0-9]{10}$/)
+
+    // Raw course ID preserves ?sheet= query parameter across 301 redirect
+    const courseRedirect = await publicContext.request.get(
+      `${STUDENT_URL}/courses/${seeded.compilationPack.id}?sheet=sheet-1`,
+      { maxRedirects: 0 }
+    )
+    expect(courseRedirect.status()).toBe(301)
+    expect(courseRedirect.headers().location).toBe(`${compilationPath}?sheet=sheet-1`)
+
+    await page.goto(`${STUDENT_URL}${compilationPath}`)
     await expect(page.getByRole('heading', { name: 'Compilation', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Cours (1)' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'TDs (2)' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'TPs (1)' })).toBeVisible()
 
-    // Audit populated /courses/[id] in Light and Dark modes
-    await expectAccessibleInBothThemes(page, 'student /courses/[id] (Compilation pack)')
-    await expectUxUiCompliance(page, 'student /courses/[id] (Compilation pack)', {
+    // Audit populated /courses/[slug] in Light and Dark modes
+    await expectAccessibleInBothThemes(page, 'student /courses/[slug] (Compilation pack)')
+    await expectUxUiCompliance(page, 'student /courses/[slug] (Compilation pack)', {
       requireSkipLink: true,
       requireActiveNav: true
     })
 
-    // Switch docked preview to TD 02 and verify filename + iframe + clean download
+    // Switch docked preview to TD 02 and verify slug URL stays intact + clean download
     await page.getByRole('button', { name: 'Preview TD 02: LL(1) Parsing' }).click()
-    await expect(page).toHaveURL(/\?sheet=/)
+    await expect(page).toHaveURL(new RegExp(`${compilationPath}\\?sheet=`))
     await expect(page.getByText('USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf')).toBeVisible()
     const iframe = page.locator('iframe[src*="/sheets/"][src*="/file"]')
     await expect(iframe).toBeVisible()
@@ -493,7 +527,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     )
 
     // CON-6: Pack with only TD sheets omits Cours and TPs sections completely
-    await page.goto(`${STUDENT_URL}/courses/${seeded.osPack.id}`)
+    await page.goto(`${STUDENT_URL}${osPath}`)
     await expect(page.getByRole('heading', { name: 'Operating Systems' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'TDs (1)' })).toBeVisible()
     await expect(page.getByRole('heading', { name: /^Cours / })).toHaveCount(0)
@@ -848,16 +882,24 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
         'BreadcrumbList'
       ]
     )
-    await expectSsrHtmlContains(
-      publicContext.request,
-      `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
-      ['<h1', 'Artificial Intelligence', 'Machine Learning', 'LearningResource', 'BreadcrumbList']
-    )
-    await expectSsrHtmlContains(
-      publicContext.request,
-      `${STUDENT_URL}/courses/${seeded.compilationPack.id}`,
-      ['<h1', 'Compilation', 'TD 02: LL(1) Parsing', 'LearningResource', 'BreadcrumbList']
-    )
+    const coeff3Path = `/exams/usthb-artificial-intelligence-2025-coeff-3-${seeded.aiCoeff3.id}`
+    const coeff1Path = `/exams/usthb-artificial-intelligence-2025-coeff-1-${seeded.aiCoeff1.id}`
+    const compilationPath = `/courses/usthb-compilation-s5-2024-2025-${seeded.compilationPack.id}`
+
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}${coeff3Path}`, [
+      '<h1',
+      'Artificial Intelligence',
+      'Machine Learning',
+      'LearningResource',
+      'BreadcrumbList'
+    ])
+    await expectSsrHtmlContains(publicContext.request, `${STUDENT_URL}${compilationPath}`, [
+      '<h1',
+      'Compilation',
+      'TD 02: LL(1) Parsing',
+      'LearningResource',
+      'BreadcrumbList'
+    ])
 
     // 1b. Verify Arabic SSR HTML responds with localized title, description, og:locale, og:image, and Vary: Cookie
     await expectSsrHtmlContains(
@@ -943,9 +985,9 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
     })
 
-    await page.goto(`${STUDENT_URL}/courses/${seeded.compilationPack.id}`)
+    await page.goto(`${STUDENT_URL}${compilationPath}`)
     await expectValidSeoPage(page, {
-      canonicalUrl: `${STUDENT_URL}/courses/${seeded.compilationPack.id}`,
+      canonicalUrl: `${STUDENT_URL}${compilationPath}`,
       ogType: 'article',
       robotsPolicy: 'index',
       expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
@@ -1010,17 +1052,17 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     })
 
     // 4. Verify Coeff 3 and Coeff 1 pages pass SEO checks and have distinct <title> tags
-    await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
+    await page.goto(`${STUDENT_URL}${coeff3Path}`)
     const coeff3Seo = await expectValidSeoPage(page, {
-      canonicalUrl: `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
+      canonicalUrl: `${STUDENT_URL}${coeff3Path}`,
       ogType: 'article',
       robotsPolicy: 'index',
       expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
     })
 
-    await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff1.id}`)
+    await page.goto(`${STUDENT_URL}${coeff1Path}`)
     const coeff1Seo = await expectValidSeoPage(page, {
-      canonicalUrl: `${STUDENT_URL}/exams/${seeded.aiCoeff1.id}`,
+      canonicalUrl: `${STUDENT_URL}${coeff1Path}`,
       ogType: 'article',
       robotsPolicy: 'index',
       expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
@@ -1086,9 +1128,9 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/contribute</loc>`)
-    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff3.id}</loc>`)
-    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams/${seeded.aiCoeff1.id}</loc>`)
-    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/courses/${seeded.compilationPack.id}</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}${coeff3Path}</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}${coeff1Path}</loc>`)
+    expect(sitemapXml).toContain(`<loc>${STUDENT_URL}${compilationPath}</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials/machine-learning</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/materials/compilation</loc>`)
     expect(sitemapXml).not.toContain(seeded.emptyPack.id)
