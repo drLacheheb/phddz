@@ -1,4 +1,9 @@
-import { type ArchiveTotalsDto, type ExamPaperDto, SEMESTER_CODES } from 'contracts'
+import {
+  type ArchiveTotalsDto,
+  type ExamPaperDto,
+  getExamDetailPath,
+  SEMESTER_CODES
+} from 'contracts'
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge, Card, CardContent, CardFooter, CardHeader, CardTitle } from 'ui'
@@ -53,7 +58,7 @@ export default function WorkflowsSection({ totals, highlightExam }: WorkflowsSec
 
                 {highlightExam && (
                   <a
-                    href={`/exams/${encodeURIComponent(highlightExam.id)}`}
+                    href={getExamDetailPath(highlightExam)}
                     className="min-h-11 p-3 rounded-md bg-muted/40 hover:bg-muted/70 transition-colors flex flex-wrap items-center justify-between gap-2"
                   >
                     <span className="text-xs font-medium tabular-nums">

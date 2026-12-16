@@ -1,4 +1,10 @@
-import type { CoursePackDetailDto, ExamPaperDto, PublicMaterialHubResponseDto } from 'contracts'
+import {
+  type CoursePackDetailDto,
+  type ExamPaperDto,
+  getCoursePackDetailPath,
+  getExamDetailPath,
+  type PublicMaterialHubResponseDto
+} from 'contracts'
 import type { LanguageCode } from 'i18n'
 
 import {
@@ -236,13 +242,13 @@ function buildMaterialHubListItems(
     '@type': 'ListItem',
     position: index + 1,
     name: `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`,
-    url: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`
+    url: `${siteUrl}${getExamDetailPath(exam)}`
   }))
   const courseItems = hub.coursePacks.slice(0, 25).map((pack, index) => ({
     '@type': 'ListItem',
     position: examItems.length + index + 1,
     name: `${pack.materialName} (${pack.universityName} ${pack.semester} ${pack.academicYear})`,
-    url: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`
+    url: `${siteUrl}${getCoursePackDetailPath(pack)}`
   }))
   return [...examItems, ...courseItems]
 }

@@ -1,4 +1,9 @@
-import type { ActiveUniversitySummaryDto, RecentArchiveItemDto } from 'contracts'
+import {
+  type ActiveUniversitySummaryDto,
+  getCoursePackDetailPath,
+  getExamDetailPath,
+  type RecentArchiveItemDto
+} from 'contracts'
 import { ArrowRight, Eye } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,7 +28,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
 
   if (entry.kind === 'exam') {
     const { exam } = entry
-    const examHref = `/exams/${encodeURIComponent(exam.id)}`
+    const examHref = getExamDetailPath(exam)
     const metaLine = [
       exam.universityName,
       String(exam.year),
@@ -63,7 +68,7 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
   }
 
   const { pack } = entry
-  const packHref = `/courses/${encodeURIComponent(pack.id)}`
+  const packHref = getCoursePackDetailPath(pack)
   const counts = [
     pack.counts.cours > 0 ? t('courses.coursCount', { count: pack.counts.cours }) : null,
     pack.counts.td > 0 ? t('courses.tdCount', { count: pack.counts.td }) : null,

@@ -2,6 +2,7 @@ import {
   COURSE_SHEET_CATEGORIES,
   type CoursePackDetailDto,
   type CourseSheetDto,
+  getCoursePackDetailPath,
   getMaterialHubPath
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
@@ -144,7 +145,7 @@ function CoursePackDetailContent({
 
   function handleSelectPreview(sheet: CourseSheetDto) {
     setSelectedSheet(sheet)
-    const nextUrl = `/courses/${encodeURIComponent(pack.id)}?sheet=${encodeURIComponent(sheet.id)}`
+    const nextUrl = getCoursePackDetailPath(pack, sheet.id)
     window.history.replaceState(window.history.state, '', nextUrl)
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     document.getElementById('sheet-preview')?.scrollIntoView({

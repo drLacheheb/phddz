@@ -1,4 +1,4 @@
-import { type ExamPaperDto, getMaterialHubPath } from 'contracts'
+import { type ExamPaperDto, getExamDetailPath, getMaterialHubPath } from 'contracts'
 import { AlertCircle, Download, Eye, FileText, RotateCcw } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -69,7 +69,7 @@ interface ExamPaperRowProps {
 
 function ExamPaperRow({ exam, selectedMaterialIds }: ExamPaperRowProps) {
   const { t } = useTranslation()
-  const previewHref = `/exams/${encodeURIComponent(exam.id)}`
+  const previewHref = getExamDetailPath(exam)
   const downloadHref = getExamFileUrl(exam.id, true)
 
   return (

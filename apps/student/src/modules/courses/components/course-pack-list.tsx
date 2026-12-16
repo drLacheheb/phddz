@@ -1,4 +1,4 @@
-import type { CoursePackDto } from 'contracts'
+import { type CoursePackDto, getCoursePackDetailPath } from 'contracts'
 import { AlertCircle, ArrowRight, BookOpen, RotateCcw } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -63,7 +63,7 @@ function CourseListSkeleton({ loadingLabel }: { loadingLabel: string }) {
 
 function CoursePackRow({ pack }: { pack: CoursePackDto }) {
   const { t } = useTranslation()
-  const packHref = `/courses/${encodeURIComponent(pack.id)}`
+  const packHref = getCoursePackDetailPath(pack)
 
   return (
     <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">

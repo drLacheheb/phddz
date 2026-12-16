@@ -1,6 +1,8 @@
 import {
   type CoursePackDto,
   type ExamPaperDto,
+  getCoursePackDetailPath,
+  getExamDetailPath,
   getMaterialHubPath,
   type PublicSearchResponseDto
 } from 'contracts'
@@ -83,7 +85,7 @@ export function SearchEmptyResults({ onClearSearch }: { onClearSearch: () => voi
 
 function ExamSearchRow({ exam }: { exam: ExamPaperDto }) {
   const { t } = useTranslation()
-  const previewHref = `/exams/${encodeURIComponent(exam.id)}`
+  const previewHref = getExamDetailPath(exam)
   const metaLine = [
     exam.universityName,
     String(exam.year),
@@ -147,7 +149,7 @@ function ExamSearchRow({ exam }: { exam: ExamPaperDto }) {
 
 function CoursePackSearchRow({ pack }: { pack: CoursePackDto }) {
   const { t } = useTranslation()
-  const packHref = `/courses/${encodeURIComponent(pack.id)}`
+  const packHref = getCoursePackDetailPath(pack)
   const metaLine = [pack.universityName, pack.academicYear, pack.language].join(' · ')
 
   return (

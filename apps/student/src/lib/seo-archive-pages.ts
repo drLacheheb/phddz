@@ -1,8 +1,10 @@
-import type {
-  CoursePackDto,
-  ExamPaperDto,
-  PublicDiscoveryResponseDto,
-  PublicMaterialSummaryDto
+import {
+  type CoursePackDto,
+  type ExamPaperDto,
+  getCoursePackDetailPath,
+  getExamDetailPath,
+  type PublicDiscoveryResponseDto,
+  type PublicMaterialSummaryDto
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
 
@@ -150,7 +152,7 @@ export function buildExamsArchiveSeo(input: {
       items: items.slice(0, 50).map((exam, index) => ({
         position: pageOffset + index + 1,
         name: `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`,
-        url: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`
+        url: `${siteUrl}${getExamDetailPath(exam)}`
       }))
     })
   }
@@ -197,7 +199,7 @@ export function buildCoursesArchiveSeo(input: {
       items: items.slice(0, 50).map((pack, index) => ({
         position: pageOffset + index + 1,
         name: `${pack.materialName} (${pack.universityName} ${pack.semester} ${pack.academicYear})`,
-        url: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`
+        url: `${siteUrl}${getCoursePackDetailPath(pack)}`
       }))
     })
   }

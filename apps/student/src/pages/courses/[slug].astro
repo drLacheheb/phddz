@@ -1,4 +1,5 @@
 ---
+import { extractPublicResourceId, getCoursePackDetailPath, getCoursePackSlug } from 'contracts'
 import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
 
 import Layout from '../../layouts/Layout.astro'
@@ -6,17 +7,25 @@ import { fetchPublicCourseDetailServer, getSiteBaseUrl } from '../../lib/api'
 import { buildCourseDetailSeo } from '../../lib/seo-detail-pages'
 import CoursePackDetailView from '../../modules/courses/views/course-pack-detail-view'
 
-const id = Astro.params.id ?? ''
+const rawSlug = Astro.params.slug ?? ''
+const id = extractPublicResourceId(rawSlug)
 const initialSheetId = Astro.url.searchParams.get('sheet') ?? undefined
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
 const pack = id ? await fetchPublicCourseDetailServer(id) : null
 
-if (!pack) {
+if (pack) {
+  const expectedSlug = getCoursePackSlug(pack)
+  if (rawSlug !== expectedSlug) {
+    return Astro.redirect(`${getCoursePackDetailPath(pack)}${Astro.url.search}`, 301)
+  }
+} else {
   Astro.response.status = 404
 }
 
 const siteUrl = getSiteBaseUrl(Astro.url)
-const canonicalPath = `/courses/${encodeURIComponent(id)}`
+const canonicalPath = pack
+  ? getCoursePackDetailPath(pack)
+  : `/courses/${encodeURIComponent(rawSlug)}`
 const seo = buildCourseDetailSeo({
   siteUrl,
   language: initialLanguage,

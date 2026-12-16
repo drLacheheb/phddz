@@ -1,4 +1,4 @@
-import type { ExamPaperDto } from 'contracts'
+import { type ExamPaperDto, getExamDetailPath } from 'contracts'
 import { ArrowRight, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { buttonVariants, cn, Item, ItemActions, ItemContent, ItemDescription, ItemMedia } from 'ui'
@@ -12,7 +12,7 @@ export default function CompanionPaperStrip({ companion }: CompanionPaperStripPr
   const roleLabel =
     companion.coeff === 1 ? t('preview.companionCommonCore') : t('preview.companionSpecialty')
   const materialNames = companion.materials.map((material) => material.name).join(', ')
-  const companionHref = `/exams/${encodeURIComponent(companion.id)}`
+  const companionHref = getExamDetailPath(companion)
 
   return (
     <Item

@@ -1,4 +1,4 @@
-import { type CoursePackDto, paginateItems } from 'contracts'
+import { type CoursePackDto, getCoursePackDetailPath, paginateItems } from 'contracts'
 import { ArrowRight } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +21,7 @@ const HUB_COURSES_PAGE_SIZE = 8
 
 function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
   const { t } = useTranslation()
-  const packHref = `/courses/${encodeURIComponent(pack.id)}`
+  const packHref = getCoursePackDetailPath(pack)
   const secondaryMeta = [pack.academicYear, pack.language, pack.track].filter(Boolean).join(' · ')
 
   return (

@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro'
 import {
   type CoursePackDto,
   type ExamPaperDto,
+  getCoursePackDetailPath,
+  getExamDetailPath,
   MAX_PAGE_SIZE,
   type PaginationMetaDto,
   type PublicMaterialSummaryDto
@@ -62,11 +64,11 @@ function buildSitemapEntries(
     { loc: `${siteUrl}/materials`, lastmod: latestTimestamp(materials) },
     { loc: `${siteUrl}/contribute` },
     ...exams.map((exam) => ({
-      loc: `${siteUrl}/exams/${encodeURIComponent(exam.id)}`,
+      loc: `${siteUrl}${getExamDetailPath(exam)}`,
       lastmod: exam.updatedAt
     })),
     ...coursePacks.map((pack) => ({
-      loc: `${siteUrl}/courses/${encodeURIComponent(pack.id)}`,
+      loc: `${siteUrl}${getCoursePackDetailPath(pack)}`,
       lastmod: pack.updatedAt
     })),
     ...materials.map((material) => ({

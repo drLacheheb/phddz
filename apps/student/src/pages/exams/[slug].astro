@@ -1,4 +1,5 @@
 ---
+import { extractPublicResourceId, getExamDetailPath, getExamSlug } from 'contracts'
 import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
 
 import Layout from '../../layouts/Layout.astro'
@@ -6,17 +7,23 @@ import { fetchPublicExamDetailServer, getSiteBaseUrl } from '../../lib/api'
 import { buildExamDetailSeo } from '../../lib/seo-detail-pages'
 import ExamPreviewView from '../../modules/exams/views/exam-preview-view'
 
-const id = Astro.params.id ?? ''
+const rawSlug = Astro.params.slug ?? ''
+const id = extractPublicResourceId(rawSlug)
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
 const detail = id ? await fetchPublicExamDetailServer(id) : null
+const exam = detail?.exam ?? null
 
-if (!detail) {
+if (exam) {
+  const expectedSlug = getExamSlug(exam)
+  if (rawSlug !== expectedSlug) {
+    return Astro.redirect(`${getExamDetailPath(exam)}${Astro.url.search}`, 301)
+  }
+} else {
   Astro.response.status = 404
 }
 
-const exam = detail?.exam ?? null
 const siteUrl = getSiteBaseUrl(Astro.url)
-const canonicalPath = `/exams/${encodeURIComponent(id)}`
+const canonicalPath = exam ? getExamDetailPath(exam) : `/exams/${encodeURIComponent(rawSlug)}`
 const seo = buildExamDetailSeo({
   siteUrl,
   language: initialLanguage,

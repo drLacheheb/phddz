@@ -1,4 +1,4 @@
-import { type ExamPaperDto, getMaterialHubPath, paginateItems } from 'contracts'
+import { type ExamPaperDto, getExamDetailPath, getMaterialHubPath, paginateItems } from 'contracts'
 import { ArrowRight, Download, Eye } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -28,7 +28,7 @@ function HubExamRow({
   currentMaterialId: string
 }) {
   const { t } = useTranslation()
-  const previewHref = `/exams/${encodeURIComponent(exam.id)}`
+  const previewHref = getExamDetailPath(exam)
   const downloadHref = getExamFileUrl(exam.id, true)
 
   const metadataLine = [
