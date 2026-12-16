@@ -26,9 +26,10 @@ services:
     container_name: phddz-rustfs
     profiles: ['s3']
     restart: unless-stopped
+    # Keep S3 API & console bound to loopback; the API container reaches rustfs over the internal Docker network
     ports:
-      - '9000:9000'
-      - '9001:9001'
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
     environment:
       - RUSTFS_VOLUMES=/data
       - RUSTFS_ADDRESS=0.0.0.0:9000
