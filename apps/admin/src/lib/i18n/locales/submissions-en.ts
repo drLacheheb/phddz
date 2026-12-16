@@ -56,7 +56,7 @@ export const submissionsEn = {
     noFilesNotice: 'No raw files were attached to this submission.',
     adminNoteLabel: 'Internal curator note',
     adminNotePlaceholder: 'Add triage notes, Typst transcription status, or follow-up details...',
-    adminNoteHint: 'Private to admins — never shown publicly',
+    adminNoteHint: 'Private to admins, never shown publicly',
     saveNote: 'Save note',
     savingNote: 'Saving...',
     statusUpdatedToast: 'Status updated to {{status}}',
@@ -64,7 +64,7 @@ export const submissionsEn = {
     unableToUpdate: 'Unable to update submission.',
     purgeFiles: 'Purge raw files',
     deleteSubmission: 'Delete submission',
-    safeCleanupHint: 'Safe cleanup — never affects published catalog PDFs.',
+    safeCleanupHint: 'Safe cleanup. Never affects published catalog PDFs.',
     purgeDialogTitle: 'Purge raw inbox files?',
     purgeDialogDescription_one:
       'This permanently deletes 1 raw file attached to {{name}} from inbox storage. Published catalog PDFs remain untouched.',

@@ -76,7 +76,7 @@ export const submissionsAr = {
     noFilesNotice: 'لم تُرفق أي ملفات أولية مع هذه المساهمة.',
     adminNoteLabel: 'ملاحظة المشرف الداخلية',
     adminNotePlaceholder: 'أضف ملاحظات الفرز أو حالة تحويل Typst أو تفاصيل المتابعة...',
-    adminNoteHint: 'خاصة بالمشرفين فقط — لا تظهر للعامة أبدًا',
+    adminNoteHint: 'خاصة بالمشرفين فقط، لا تظهر للعامة أبدًا',
     saveNote: 'حفظ الملاحظة',
     savingNote: 'جارٍ الحفظ...',
     statusUpdatedToast: 'تم تحديث الحالة إلى {{status}}',
@@ -84,7 +84,7 @@ export const submissionsAr = {
     unableToUpdate: 'تعذر تحديث المساهمة.',
     purgeFiles: 'حذف الملفات الأولية',
     deleteSubmission: 'حذف المساهمة',
-    safeCleanupHint: 'تنظيف آمن — لا يؤثر أبدًا على ملفات PDF المنشورة في الأرشيف.',
+    safeCleanupHint: 'تنظيف آمن، لا يؤثر أبدًا على ملفات PDF المنشورة في الأرشيف.',
     purgeDialogTitle: 'حذف الملفات الأولية من الوارد؟',
     purgeDialogDescription_zero:
       'سيؤدي هذا إلى حذف 0 ملفات أولية مرفقة بمساهمة {{name}} نهائيًا من تخزين الوارد. تبقى ملفات PDF المنشورة في الأرشيف كما هي.',

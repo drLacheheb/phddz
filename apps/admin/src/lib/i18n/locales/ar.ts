@@ -219,7 +219,7 @@ export const ar = {
       university: 'الجامعة',
       universityPlaceholder: 'ابحث عن جامعة أو أضفها...',
       year: 'السنة',
-      yearHint: '{{min}}–{{max}}',
+      yearHint: '{{min}} إلى {{max}}',
       coeff: 'المعامل',
       lang: 'اللغة',
       specialty: 'التخصص',

@@ -40,7 +40,7 @@ export const sharedPaginationEn = {
   nextAria: 'Go to next page',
   morePages: 'More pages',
   pageOf: 'Page {{page}} of {{totalPages}}',
-  showingRange: 'Showing {{start}}–{{end}} of {{total}}',
+  showingRange: 'Showing {{start}} to {{end}} of {{total}}',
   goToPageAria: 'Go to page {{page}}'
 } as const
 
@@ -52,6 +52,6 @@ export const sharedPaginationAr = {
   nextAria: 'الانتقال إلى الصفحة التالية',
   morePages: 'المزيد من الصفحات',
   pageOf: 'صفحة {{page}} من {{totalPages}}',
-  showingRange: 'عرض {{start}}–{{end}} من {{total}}',
+  showingRange: 'عرض {{start}} إلى {{end}} من {{total}}',
   goToPageAria: 'الانتقال إلى الصفحة {{page}}'
 } as const

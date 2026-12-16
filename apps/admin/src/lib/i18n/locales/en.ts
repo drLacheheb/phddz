@@ -204,7 +204,7 @@ export const en = {
       university: 'University',
       universityPlaceholder: 'Search or add university...',
       year: 'Year',
-      yearHint: '{{min}}–{{max}}',
+      yearHint: '{{min}} to {{max}}',
       coeff: 'Coeff',
       lang: 'Lang',
       specialty: 'Specialty',
