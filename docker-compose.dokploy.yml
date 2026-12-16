@@ -41,6 +41,40 @@ services:
         max-size: '10m'
         max-file: '3'
 
+  redis:
+    image: redis:7-alpine
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'no',
+        '--save',
+        '',
+        '--maxmemory',
+        '128mb',
+        '--maxmemory-policy',
+        'allkeys-lru'
+      ]
+    restart: unless-stopped
+    init: true
+    mem_limit: 192m
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - '6379'
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
   rustfs:
     image: rustfs/rustfs:${RUSTFS_TAG:-latest}
     restart: unless-stopped
@@ -83,6 +117,9 @@ services:
       - PORT=4000
       - NODE_OPTIONS=--max-old-space-size=384
       - DATABASE_URL=postgres://${POSTGRES_USER:-phddz}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy Environment}@postgres:5432/${POSTGRES_DB:-phddz}
+      - DB_POOL_MAX=${DB_POOL_MAX:-20}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - CATALOG_CACHE_TTL_SECONDS=${CATALOG_CACHE_TTL_SECONDS:-300}
       - AUTO_MIGRATE=${AUTO_MIGRATE:-true}
       - STORAGE_DRIVER=${STORAGE_DRIVER:-s3}
       - STORAGE_ROOT=/app/storage
@@ -98,6 +135,8 @@ services:
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS in Dokploy Environment}
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       rustfs:
         condition: service_started

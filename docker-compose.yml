@@ -24,6 +24,41 @@ services:
         max-size: '10m'
         max-file: '3'
 
+  # Optional Redis cache & distributed rate limiter (start with: docker compose --profile redis up)
+  redis:
+    image: redis:7-alpine
+    container_name: phddz-redis
+    profiles: ['redis']
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'no',
+        '--save',
+        '',
+        '--maxmemory',
+        '128mb',
+        '--maxmemory-policy',
+        'allkeys-lru'
+      ]
+    restart: unless-stopped
+    init: true
+    mem_limit: 192m
+    ports:
+      - '127.0.0.1:6379:6379'
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
   # Optional self-hosted S3 storage container (start with: docker compose --profile s3 up)
   rustfs:
     image: rustfs/rustfs:${RUSTFS_TAG:-latest}
@@ -69,6 +104,9 @@ services:
       - PORT=${PORT:-4000}
       - NODE_OPTIONS=--max-old-space-size=384
       - DATABASE_URL=${DATABASE_URL:-postgres://phddz:phddz@postgres:5432/phddz}
+      - DB_POOL_MAX=${DB_POOL_MAX:-20}
+      - REDIS_URL=${REDIS_URL:-}
+      - CATALOG_CACHE_TTL_SECONDS=${CATALOG_CACHE_TTL_SECONDS:-300}
       - AUTO_MIGRATE=${AUTO_MIGRATE:-true}
       - STORAGE_DRIVER=${STORAGE_DRIVER:-local}
       - STORAGE_ROOT=/app/storage
