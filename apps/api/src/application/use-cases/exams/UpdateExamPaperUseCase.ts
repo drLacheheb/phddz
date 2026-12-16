@@ -46,7 +46,12 @@ export class UpdateExamPaperUseCase {
     }
     assertValidPdfUpload(replacementFile)
     const nextKey = `exam_${examId}_${randomUUID().slice(0, 8)}.pdf`
-    const saved = await this.fileStorageGateway.save('published', nextKey, replacementFile.bytes)
+    const saved = await this.fileStorageGateway.save({
+      bucket: 'published',
+      storageKey: nextKey,
+      content: replacementFile.bytes,
+      contentType: 'application/pdf'
+    })
     return { storageKey: saved.storageKey, sizeBytes: saved.sizeBytes }
   }
 

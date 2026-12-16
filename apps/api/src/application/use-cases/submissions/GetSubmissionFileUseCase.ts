@@ -1,6 +1,10 @@
 import { DomainError } from '../../../domain/errors/DomainError'
 import { buildSafeDownloadFilename } from '../../../domain/submissions/submissionTriageValidation'
-import type { IFileStorageGateway } from '../../ports/IFileStorageGateway'
+import type {
+  FileByteRange,
+  IFileStorageGateway,
+  StoredFileStream
+} from '../../ports/IFileStorageGateway'
 import type { ISubmissionRepository } from '../../ports/ISubmissionRepository'
 
 export interface GetSubmissionFileCommand {
@@ -9,9 +13,10 @@ export interface GetSubmissionFileCommand {
 }
 
 export interface SubmissionFileDownloadResult {
-  bytes: Uint8Array
+  sizeBytes: number
   mimeType: string
   downloadFilename: string
+  openStream: (range?: FileByteRange) => Promise<StoredFileStream | null>
 }
 
 export class GetSubmissionFileUseCase {
@@ -37,15 +42,16 @@ export class GetSubmissionFileUseCase {
       throw new DomainError('NOT_FOUND', 'Submission file not found')
     }
 
-    const bytes = await this.fileStorageGateway.read('inbox', file.storageKey)
-    if (!bytes) {
+    const fileStat = await this.fileStorageGateway.stat('inbox', file.storageKey)
+    if (!fileStat) {
       throw new DomainError('NOT_FOUND', 'Submission file is no longer in inbox storage')
     }
 
     return {
-      bytes,
+      sizeBytes: fileStat.sizeBytes,
       mimeType: file.mimeType,
-      downloadFilename: buildSafeDownloadFilename(file.originalFilename)
+      downloadFilename: buildSafeDownloadFilename(file.originalFilename),
+      openStream: (range) => this.fileStorageGateway.readStream('inbox', file.storageKey, range)
     }
   }
 }

@@ -3,13 +3,19 @@ import { getExamDetailPath } from 'contracts'
 import { DomainError } from '../../../domain/errors/DomainError'
 import { buildExamDownloadFilename } from '../../../domain/exams/buildExamDownloadFilename'
 import type { IExamPaperRepository } from '../../ports/IExamPaperRepository'
-import type { IFileStorageGateway } from '../../ports/IFileStorageGateway'
+import type {
+  FileByteRange,
+  IFileStorageGateway,
+  StoredFileStream
+} from '../../ports/IFileStorageGateway'
 
 export interface ExamPaperFileResult {
-  bytes: Uint8Array
+  sizeBytes: number
+  etag: string
   downloadFilename: string
   updatedAt: Date
   canonicalPath: string
+  openStream: (range?: FileByteRange) => Promise<StoredFileStream | null>
 }
 
 export class GetExamPaperFileUseCase {
@@ -27,13 +33,14 @@ export class GetExamPaperFileUseCase {
       throw new DomainError('NOT_FOUND', 'Exam paper not found')
     }
 
-    const bytes = await this.fileStorageGateway.read('published', record.storageKey)
-    if (!bytes) {
+    const fileStat = await this.fileStorageGateway.stat('published', record.storageKey)
+    if (!fileStat) {
       throw new DomainError('NOT_FOUND', 'Exam PDF file is missing from storage')
     }
 
     return {
-      bytes,
+      sizeBytes: fileStat.sizeBytes,
+      etag: fileStat.etag,
       downloadFilename: buildExamDownloadFilename({
         universityName: record.universityName,
         year: record.year,
@@ -42,7 +49,9 @@ export class GetExamPaperFileUseCase {
         language: record.language
       }),
       updatedAt: record.updatedAt,
-      canonicalPath: getExamDetailPath(record)
+      canonicalPath: getExamDetailPath(record),
+      openStream: (range) =>
+        this.fileStorageGateway.readStream('published', record.storageKey, range)
     }
   }
 }

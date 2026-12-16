@@ -83,11 +83,12 @@ export class AddCourseSheetsUseCase {
     try {
       const records: CreateCourseSheetRecordInput[] = []
       for (const [index, upload] of prepared.entries()) {
-        const stored = await this.fileStorageGateway.save(
-          'published',
-          upload.storageKey,
-          upload.bytes
-        )
+        const stored = await this.fileStorageGateway.save({
+          bucket: 'published',
+          storageKey: upload.storageKey,
+          content: upload.bytes,
+          contentType: 'application/pdf'
+        })
         savedKeys.push(stored.storageKey)
         records.push({
           id: upload.id,

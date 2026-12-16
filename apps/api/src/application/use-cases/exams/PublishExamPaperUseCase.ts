@@ -41,7 +41,12 @@ export class PublishExamPaperUseCase {
 
     const id = generatePublicShortId()
     const storageKey = `exam_${id}.pdf`
-    const stored = await this.fileStorageGateway.save('published', storageKey, command.file.bytes)
+    const stored = await this.fileStorageGateway.save({
+      bucket: 'published',
+      storageKey,
+      content: command.file.bytes,
+      contentType: 'application/pdf'
+    })
 
     try {
       const created = await this.examPaperRepository.create({

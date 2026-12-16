@@ -39,11 +39,12 @@ async function resolveNextSheetFile(
   }
 
   assertValidPdfUpload(replacementFile)
-  const stored = await gateway.save(
-    'published',
-    `course_sheet_${randomUUID()}.pdf`,
-    replacementFile.bytes
-  )
+  const stored = await gateway.save({
+    bucket: 'published',
+    storageKey: `course_sheet_${randomUUID()}.pdf`,
+    content: replacementFile.bytes,
+    contentType: 'application/pdf'
+  })
   return {
     storageKey: stored.storageKey,
     fileSizeBytes: stored.sizeBytes,

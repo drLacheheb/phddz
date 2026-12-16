@@ -73,7 +73,7 @@ function registerSubmissionDownloadRoutes(routes: Hono, deps: AdminSubmissionsRo
   routes.on(['GET', 'HEAD'], '/:id/files/archive', async (c) => {
     try {
       const result = await deps.downloadSubmissionArchiveUseCase.execute(c.req.param('id'))
-      return buildAttachmentDownloadResponse(c.req.raw, {
+      return await buildAttachmentDownloadResponse(c.req.raw, {
         bytes: result.bytes,
         contentType: 'application/zip',
         downloadFilename: result.downloadFilename
@@ -89,8 +89,9 @@ function registerSubmissionDownloadRoutes(routes: Hono, deps: AdminSubmissionsRo
         submissionId: c.req.param('id'),
         fileId: c.req.param('fileId')
       })
-      return buildAttachmentDownloadResponse(c.req.raw, {
-        bytes: result.bytes,
+      return await buildAttachmentDownloadResponse(c.req.raw, {
+        sizeBytes: result.sizeBytes,
+        openStream: result.openStream,
         contentType: result.mimeType,
         downloadFilename: result.downloadFilename
       })

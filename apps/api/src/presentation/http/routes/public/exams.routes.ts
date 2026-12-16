@@ -85,8 +85,10 @@ function registerPublicDetailRoutes(routes: Hono, deps: PublicExamsRouteDeps): v
       const result = await deps.getExamPaperFileUseCase.execute(c.req.param('id'))
       const disposition = c.req.query('download') === '1' ? 'attachment' : 'inline'
 
-      return buildPdfFileResponse(c.req.raw, {
-        bytes: result.bytes,
+      return await buildPdfFileResponse(c.req.raw, {
+        sizeBytes: result.sizeBytes,
+        etag: result.etag,
+        openStream: result.openStream,
         downloadFilename: result.downloadFilename,
         updatedAt: result.updatedAt,
         canonicalPath: result.canonicalPath,

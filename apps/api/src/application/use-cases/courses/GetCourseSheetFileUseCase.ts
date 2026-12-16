@@ -3,7 +3,11 @@ import { getCoursePackDetailPath } from 'contracts'
 import { buildCourseSheetDownloadFilename } from '../../../domain/courses/buildCourseSheetDownloadFilename'
 import { DomainError } from '../../../domain/errors/DomainError'
 import type { ICoursePackRepository } from '../../ports/ICoursePackRepository'
-import type { IFileStorageGateway } from '../../ports/IFileStorageGateway'
+import type {
+  FileByteRange,
+  IFileStorageGateway,
+  StoredFileStream
+} from '../../ports/IFileStorageGateway'
 
 export interface GetCourseSheetFileCommand {
   coursePackId: string
@@ -11,10 +15,12 @@ export interface GetCourseSheetFileCommand {
 }
 
 export interface CourseSheetFileResult {
-  bytes: Uint8Array
+  sizeBytes: number
+  etag: string
   downloadFilename: string
   updatedAt: Date
   canonicalPath: string
+  openStream: (range?: FileByteRange) => Promise<StoredFileStream | null>
 }
 
 export class GetCourseSheetFileUseCase {
@@ -36,13 +42,14 @@ export class GetCourseSheetFileUseCase {
       throw new DomainError('NOT_FOUND', 'Course sheet not found')
     }
 
-    const bytes = await this.fileStorageGateway.read('published', sheet.storageKey)
-    if (!bytes) {
+    const fileStat = await this.fileStorageGateway.stat('published', sheet.storageKey)
+    if (!fileStat) {
       throw new DomainError('NOT_FOUND', 'Stored PDF file could not be found')
     }
 
     return {
-      bytes,
+      sizeBytes: fileStat.sizeBytes,
+      etag: fileStat.etag,
       downloadFilename: buildCourseSheetDownloadFilename({
         universityName: pack.universityName,
         semester: pack.semester,
@@ -51,7 +58,9 @@ export class GetCourseSheetFileUseCase {
         title: sheet.title
       }),
       updatedAt: sheet.updatedAt,
-      canonicalPath: getCoursePackDetailPath(pack)
+      canonicalPath: getCoursePackDetailPath(pack),
+      openStream: (range) =>
+        this.fileStorageGateway.readStream('published', sheet.storageKey, range)
     }
   }
 }

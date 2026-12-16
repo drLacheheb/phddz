@@ -1,7 +1,16 @@
 import { createHash } from 'node:crypto'
 
-export interface PdfFileResponseOptions {
-  bytes: Uint8Array
+import type { FileByteRange, StoredFileStream } from '../../../application/ports'
+import { DomainError } from '../../../domain'
+
+export interface BinaryStreamSource {
+  sizeBytes: number
+  openStream: (range?: FileByteRange) => Promise<StoredFileStream | null>
+}
+
+export type PdfFileResponseOptions = (
+  { bytes: Uint8Array } | (BinaryStreamSource & { etag: string })
+) & {
   downloadFilename: string
   updatedAt: Date
   canonicalPath?: string | undefined
@@ -10,10 +19,15 @@ export interface PdfFileResponseOptions {
   noIndex?: boolean | undefined
 }
 
-export interface AttachmentDownloadOptions {
-  bytes: Uint8Array
+export type AttachmentDownloadOptions = ({ bytes: Uint8Array } | BinaryStreamSource) & {
   contentType: string
   downloadFilename: string
+}
+
+interface ResolvedStreamSource {
+  sizeBytes: number
+  etag?: string | undefined
+  openStream: (range?: FileByteRange) => Promise<StoredFileStream | null>
 }
 
 type ByteRangeParseResult =
@@ -35,6 +49,42 @@ export function formatContentDisposition(
   const safeAscii = filename.replace(/["\\\r\n]/g, '')
   const encodedUtf8 = encodeURIComponent(safeAscii)
   return `${disposition}; filename="${safeAscii}"; filename*=UTF-8''${encodedUtf8}`
+}
+
+function bytesToReadableStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (bytes.byteLength > 0) {
+        controller.enqueue(bytes)
+      }
+      controller.close()
+    }
+  })
+}
+
+function resolveBinarySource(
+  source: { bytes: Uint8Array } | (BinaryStreamSource & { etag?: string | undefined })
+): ResolvedStreamSource {
+  if ('bytes' in source) {
+    const rawBytes = source.bytes
+    return {
+      sizeBytes: rawBytes.byteLength,
+      etag: computeStrongEtag(rawBytes),
+      openStream: (range) => {
+        const slice = range ? rawBytes.slice(range.start, range.end + 1) : rawBytes.slice()
+        return Promise.resolve({
+          stream: bytesToReadableStream(slice),
+          contentLength: slice.byteLength
+        })
+      }
+    }
+  }
+
+  return {
+    sizeBytes: source.sizeBytes,
+    etag: source.etag,
+    openStream: source.openStream
+  }
 }
 
 function stripWeakPrefix(tag: string): string {
@@ -109,18 +159,52 @@ function isIfRangeSatisfied(request: Request, etag?: string): boolean {
   return Boolean(etag && ifRange === etag)
 }
 
-function buildRangeOrFullResponse(input: {
-  request: Request
-  bytes: Uint8Array
+async function openRequiredStream(
+  openStream: (range?: FileByteRange) => Promise<StoredFileStream | null>,
+  range?: FileByteRange
+): Promise<StoredFileStream> {
+  const opened = await openStream(range)
+  if (!opened) {
+    throw new DomainError('NOT_FOUND', 'Stored file could not be found')
+  }
+  return opened
+}
+
+async function buildPartialRangeResponse(input: {
+  isHead: boolean
   headers: Headers
-  etag?: string | undefined
-}): Response {
-  const { request, bytes, headers, etag } = input
+  range: FileByteRange
+  totalLength: number
+  openStream: (range?: FileByteRange) => Promise<StoredFileStream | null>
+}): Promise<Response> {
+  const { isHead, headers, range, totalLength, openStream } = input
+  const expectedLength = range.end - range.start + 1
+  headers.set(
+    'Content-Range',
+    `bytes ${String(range.start)}-${String(range.end)}/${String(totalLength)}`
+  )
+  if (isHead) {
+    headers.set('Content-Length', String(expectedLength))
+    return new Response(null, { status: 206, headers })
+  }
+
+  const opened = await openRequiredStream(openStream, range)
+  const contentLength = opened.contentLength > 0 ? opened.contentLength : expectedLength
+  headers.set('Content-Length', String(contentLength))
+  return new Response(opened.stream, { status: 206, headers })
+}
+
+async function buildRangeOrFullResponse(input: {
+  request: Request
+  source: ResolvedStreamSource
+  headers: Headers
+}): Promise<Response> {
+  const { request, source, headers } = input
   const isHead = request.method.toUpperCase() === 'HEAD'
-  const totalLength = bytes.byteLength
+  const totalLength = source.sizeBytes
   const rangeHeader = request.headers.get('range')
 
-  if (rangeHeader && isIfRangeSatisfied(request, etag)) {
+  if (rangeHeader && isIfRangeSatisfied(request, source.etag)) {
     const parsedRange = parseSingleByteRange(rangeHeader, totalLength)
     if (parsedRange.status === 'unsatisfiable') {
       headers.set('Content-Range', `bytes */${String(totalLength)}`)
@@ -128,18 +212,25 @@ function buildRangeOrFullResponse(input: {
       return new Response(null, { status: 416, headers })
     }
     if (parsedRange.status === 'ok') {
-      const slice = bytes.slice(parsedRange.start, parsedRange.end + 1)
-      headers.set(
-        'Content-Range',
-        `bytes ${String(parsedRange.start)}-${String(parsedRange.end)}/${String(totalLength)}`
-      )
-      headers.set('Content-Length', String(slice.byteLength))
-      return new Response(isHead ? null : slice, { status: 206, headers })
+      return buildPartialRangeResponse({
+        isHead,
+        headers,
+        range: { start: parsedRange.start, end: parsedRange.end },
+        totalLength,
+        openStream: source.openStream
+      })
     }
   }
 
-  headers.set('Content-Length', String(totalLength))
-  return new Response(isHead ? null : bytes.slice(), { status: 200, headers })
+  if (isHead) {
+    headers.set('Content-Length', String(totalLength))
+    return new Response(null, { status: 200, headers })
+  }
+
+  const opened = await openRequiredStream(source.openStream)
+  const contentLength = totalLength === 0 ? 0 : opened.contentLength || totalLength
+  headers.set('Content-Length', String(contentLength))
+  return new Response(opened.stream, { status: 200, headers })
 }
 
 function createBasePdfHeaders(options: PdfFileResponseOptions, etag: string): Headers {
@@ -162,8 +253,12 @@ function createBasePdfHeaders(options: PdfFileResponseOptions, etag: string): He
   return headers
 }
 
-export function buildPdfFileResponse(request: Request, options: PdfFileResponseOptions): Response {
-  const etag = computeStrongEtag(options.bytes)
+export async function buildPdfFileResponse(
+  request: Request,
+  options: PdfFileResponseOptions
+): Promise<Response> {
+  const source = resolveBinarySource(options)
+  const etag = source.etag ?? '""'
   const headers = createBasePdfHeaders(options, etag)
 
   if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
@@ -171,17 +266,18 @@ export function buildPdfFileResponse(request: Request, options: PdfFileResponseO
     return new Response(null, { status: 304, headers })
   }
 
-  return buildRangeOrFullResponse({ request, bytes: options.bytes, headers, etag })
+  return buildRangeOrFullResponse({ request, source, headers })
 }
 
 /**
  * Serves authenticated, untrusted community uploads and ZIP bundles with strict
- * attachment disposition, sandbox CSP, no-store caching, and byte-range support.
+ * attachment disposition, sandbox CSP, no-store caching, and streaming byte-range support.
  */
-export function buildAttachmentDownloadResponse(
+export async function buildAttachmentDownloadResponse(
   request: Request,
   options: AttachmentDownloadOptions
-): Response {
+): Promise<Response> {
+  const source = resolveBinarySource(options)
   const headers = new Headers({
     'Content-Type': options.contentType,
     'Content-Disposition': formatContentDisposition('attachment', options.downloadFilename),
@@ -192,5 +288,5 @@ export function buildAttachmentDownloadResponse(
     'Cache-Control': PRIVATE_NO_STORE_CACHE_CONTROL
   })
 
-  return buildRangeOrFullResponse({ request, bytes: options.bytes, headers })
+  return buildRangeOrFullResponse({ request, source, headers })
 }

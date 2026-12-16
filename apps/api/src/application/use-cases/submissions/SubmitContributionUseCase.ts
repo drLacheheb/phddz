@@ -71,7 +71,12 @@ export class SubmitContributionUseCase {
       for (const file of validatedFiles) {
         const fileId = randomUUID()
         const storageKey = `submission_${fileId}${file.extension}`
-        const stored = await this.fileStorageGateway.save('inbox', storageKey, file.bytes)
+        const stored = await this.fileStorageGateway.save({
+          bucket: 'inbox',
+          storageKey,
+          content: file.bytes,
+          contentType: file.mimeType
+        })
         storedInputs.push({
           id: fileId,
           originalFilename: file.originalFilename,
