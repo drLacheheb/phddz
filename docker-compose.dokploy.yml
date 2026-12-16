@@ -1,0 +1,201 @@
+# Production Docker Compose stack for Dokploy (Traefik + automatic Let's Encrypt HTTPS).
+#
+# In Dokploy:
+# 1. Create a Compose service pointing at this repo with Compose Path: ./docker-compose.dokploy.yml
+# 2. Set the required secrets & URLs in the Dokploy Environment tab:
+#      POSTGRES_PASSWORD=<strong-password>
+#      S3_ACCESS_KEY_ID=<strong-access-key>
+#      S3_SECRET_ACCESS_KEY=<strong-secret-key>
+#      BETTER_AUTH_SECRET=<random-32+-char-secret>
+#      BETTER_AUTH_URL=https://admin.yourdomain.com
+#      PUBLIC_SITE_URL=https://yourdomain.com
+#      ALLOWED_ORIGINS=https://yourdomain.com,https://admin.yourdomain.com
+# 3. Add two domains in Dokploy's Domains tab (Traefik handles TLS automatically):
+#      yourdomain.com       -> service: student, container port: 4321
+#      admin.yourdomain.com -> service: admin,   container port: 8080
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-phddz}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy Environment}
+      - POSTGRES_DB=${POSTGRES_DB:-phddz}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-phddz} -d ${POSTGRES_DB:-phddz}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  rustfs:
+    image: rustfs/rustfs:${RUSTFS_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - '9000'
+      - '9001'
+    environment:
+      - RUSTFS_VOLUMES=/data
+      - RUSTFS_ADDRESS=0.0.0.0:9000
+      - RUSTFS_CONSOLE_ADDRESS=0.0.0.0:9001
+      - RUSTFS_CONSOLE_ENABLE=false
+      - RUSTFS_ACCESS_KEY=${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in Dokploy Environment}
+      - RUSTFS_SECRET_KEY=${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in Dokploy Environment}
+    volumes:
+      - rustfs_data:/data
+    networks:
+      - internal
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - '4000'
+    environment:
+      - PORT=4000
+      - NODE_OPTIONS=--max-old-space-size=384
+      - DATABASE_URL=postgres://${POSTGRES_USER:-phddz}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Dokploy Environment}@postgres:5432/${POSTGRES_DB:-phddz}
+      - AUTO_MIGRATE=${AUTO_MIGRATE:-true}
+      - STORAGE_DRIVER=${STORAGE_DRIVER:-s3}
+      - STORAGE_ROOT=/app/storage
+      - S3_ENDPOINT=${S3_ENDPOINT:-http://rustfs:9000}
+      - S3_BUCKET=${S3_BUCKET:-phddz}
+      - S3_REGION=${S3_REGION:-us-east-1}
+      - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in Dokploy Environment}
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in Dokploy Environment}
+      - S3_KEY_PREFIX=${S3_KEY_PREFIX:-}
+      - S3_AUTO_CREATE_BUCKET=${S3_AUTO_CREATE_BUCKET:-true}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in Dokploy Environment}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL:?Set BETTER_AUTH_URL in Dokploy Environment}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS in Dokploy Environment}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+    networks:
+      - internal
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  student:
+    build:
+      context: .
+      dockerfile: Dockerfile.student
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - '4321'
+    environment:
+      - HOST=0.0.0.0
+      - PORT=4321
+      - NODE_OPTIONS=--max-old-space-size=384
+      - API_INTERNAL_URL=http://api:4000
+      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:?Set PUBLIC_SITE_URL in Dokploy Environment}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - dokploy-network
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4321/robots.txt').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+    restart: unless-stopped
+    init: true
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - '8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+      - dokploy-network
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1']
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+networks:
+  internal: {}
+  dokploy-network:
+    external: true
+
+volumes:
+  postgres_data:
+  rustfs_data:
