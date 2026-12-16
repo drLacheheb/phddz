@@ -31,7 +31,7 @@
   - Given a Course Pack containing sheets across `Cours`, `TD`, and `TP`, when opened, then sheets are grouped by category and shown in the admin's explicit display order (`TD 01`, `TD 02`, etc.).
   - Given a category with zero sheets in that pack (e.g., no `Cours` uploaded yet), then that empty category is omitted so students never navigate into empty sections (`CON-6`).
   - Given any sheet in the pack, when selecting Preview, then the hosted PDF opens cleanly in the browser across mobile and desktop viewports (`CON-5`).
-  - Given any sheet in the pack, when selecting Download, then the PDF downloads directly from self hosted storage with a clean generated filename (e.g., `USTHB_S5_Compilation_TD02.pdf`) (`CON-1`, `CON-4`).
+  - Given any sheet in the pack, when selecting Download, then the PDF downloads directly from platform storage with a clean generated filename (e.g., `USTHB_S5_Compilation_TD02.pdf`) (`CON-1`, `CON-4`).
 
 ### US-3.4: Study All Exams & Courses via Material Hubs
 

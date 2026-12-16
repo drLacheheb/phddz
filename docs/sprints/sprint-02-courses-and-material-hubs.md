@@ -18,5 +18,5 @@
 
 - [x] All Acceptance Tests for planned `P1` stories (`US-3.1`, `US-3.2`, `US-3.3`, `US-3.4`) pass across mobile and desktop viewports ([CON-5](../epics/00-roles-and-constraints.md#2-global-constraint-cards)), plus `US-3.5`.
 - [x] Empty Course Packs (`0` sheets) and unused Materials never appear in public navigation or filter lists ([CON-6](../epics/00-roles-and-constraints.md#2-global-constraint-cards)).
-- [x] Every sheet download serves directly from self hosted storage with a clean generated filename ([CON-1](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-4](../epics/00-roles-and-constraints.md#2-global-constraint-cards)).
+- [x] Every sheet download serves directly from platform storage with a clean generated filename ([CON-1](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-4](../epics/00-roles-and-constraints.md#2-global-constraint-cards)).
 - [ ] Measured Sprint 1 and 2 velocity used to calibrate Sprint 3 capacity.

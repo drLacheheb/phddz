@@ -1,6 +1,6 @@
 # Sprint 1: Admin Core & PhD Exams Archive (`15 pts`)
 
-**Sprint Goal:** Ship a live, self hosted Algerian CS PhD exam archive (private admin login, canonical universities, materials, and specialties, curated PDF publishing for separate `Coeff 1` and `Coeff 3` _épreuves_, and zero login public browsing, filtering, and clean filename downloads, plus mobile preview and post publish editing if capacity holds) so real PhD candidates can immediately use and test it.
+**Sprint Goal:** Ship a live, directly hosted Algerian PhD exam archive (private admin login, canonical universities, materials, and specialties, curated PDF publishing for separate `Coeff 1` and `Coeff 3` _épreuves_, and zero login public browsing, filtering, and clean filename downloads, plus mobile preview and post publish editing if capacity holds) so real PhD candidates can immediately use and test it.
 
 **Target Capacity:** `15 pts` (`11 pts P1` + `4 pts P2`)
 
@@ -19,5 +19,5 @@
 ## Sprint Exit & Verification
 
 - [x] All Acceptance Tests for committed `P1` stories (`US-1.1`, `US-1.2`, `US-2.1`, `US-2.2`, `US-2.4`) pass, plus any completed `P2` stories (`US-2.3`, `US-2.5`).
-- [x] Global Constraints [CON-1 (Self Hosted Storage)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-2 (Curated Clean PDFs Only)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-3 (English UI, Original Exam Language)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-4 (Zero Friction Public Access)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-5 (Cross Platform & Fast Responsiveness)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), and [CON-6 (No Dead End Navigation)](../epics/00-roles-and-constraints.md#2-global-constraint-cards) verified.
+- [x] Global Constraints [CON-1 (Direct Storage)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-2 (Curated Clean PDFs Only)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-3 (English UI, Original Exam Language)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-4 (Zero Friction Public Access)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), [CON-5 (Cross Platform & Fast Responsiveness)](../epics/00-roles-and-constraints.md#2-global-constraint-cards), and [CON-6 (No Dead End Navigation)](../epics/00-roles-and-constraints.md#2-global-constraint-cards) verified.
 - [ ] Real world session completed with fellow Algerian CS PhD candidates; feedback and measured velocity captured to calibrate Sprint 2 and 3.

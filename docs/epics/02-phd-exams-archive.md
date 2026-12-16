@@ -7,7 +7,7 @@
 ### US-2.1: Publish a PhD Exam Paper
 
 - **Size / Priority:** `3 pts` | `P1` | **Target:** [Sprint 1](../sprints/sprint-01-phd-exams-core.md)
-- **Story:** As a **Curator / Admin**, I want to publish a clean PDF as an individual PhD exam paper (_épreuve_) tagged with university, year, specialty, coefficient (`1` or `3`), original language (`FR`/`EN`), and one or more materials, **so that** candidates can immediately find and download it from our self hosted archive.
+- **Story:** As a **Curator / Admin**, I want to publish a clean PDF as an individual PhD exam paper (_épreuve_) tagged with university, year, specialty, coefficient (`1` or `3`), original language (`FR`/`EN`), and one or more materials, **so that** candidates can immediately find and download it from our permanent archive.
 - **Acceptance Tests:**
   - Given a valid PDF file and required metadata (`University`, `Year`, `Specialty`, `Coeff` in `{1, 3}`, `Language` in `{FR, EN}`, and `>= 1` `Material` tags), when submitted by an admin, then the _épreuve_ is published immediately and downloadable directly from our server (`CON-1`).
   - Given a non PDF file or missing required metadata, when submitted, then validation rejects the upload with a clear error and nothing is published (`CON-2`).
@@ -28,7 +28,7 @@
 - **Size / Priority:** `2 pts` | `P2` | **Target:** [Sprint 1](../sprints/sprint-01-phd-exams-core.md)
 - **Story:** As a **Low Bandwidth Mobile Crammer**, I want to preview a PhD exam PDF directly in my browser before downloading it and jump straight to its companion `Coeff 1` or `Coeff 3` paper if available, **so that** I verify the exact paper on my phone without wasting data on wrong downloads or hunting for the other half of the concours.
 - **Acceptance Tests:**
-  - Given any published PhD _épreuve_, when previewing it, then the self hosted PDF opens legibly in the browser alongside its metadata, selectable Material tags, and direct Download option, without forcing a download (`CON-4`, `CON-5`).
+  - Given any published PhD _épreuve_, when previewing it, then the directly hosted PDF opens legibly in the browser alongside its metadata, selectable Material tags, and direct Download option, without forcing a download (`CON-4`, `CON-5`).
   - Given both `Coeff 1` and `Coeff 3` _épreuves_ exist for the same `University + Year + Specialty`, when previewing one paper, then a direct link to open the companion _épreuve_ appears automatically without manual admin linking.
   - Given only one _épreuve_ exists for a `University + Year + Specialty`, when previewing it, then no broken or empty companion link is displayed.
 
@@ -37,7 +37,7 @@
 - **Size / Priority:** `1 pt` | `P1` | **Target:** [Sprint 1](../sprints/sprint-01-phd-exams-core.md)
 - **Story:** As a **PhD Exam Candidate**, I want to download any PhD exam paper in one action directly from the server with a clean, structured filename, **so that** my local revision folder stays organized without renaming files manually.
 - **Acceptance Tests:**
-  - Given any published PhD _épreuve_, when triggering Download, then the PDF downloads directly from self hosted storage (`CON-1`) without login, extra steps, or external redirects (`CON-4`).
+  - Given any published PhD _épreuve_, when triggering Download, then the PDF downloads directly from platform storage (`CON-1`) without login, extra steps, or external redirects (`CON-4`).
   - When the downloaded file is saved, its filename is clean, safe for all operating systems, and derived from metadata (e.g., `USTHB_2025_AI_Coeff3_FR.pdf`) rather than the admin's original local upload filename.
   - Given an _épreuve_ whose metadata or linked university/material name was edited after initial upload, when downloading afterward, then the download still succeeds with an updated clean filename reflecting the latest metadata.
 

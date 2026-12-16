@@ -20,7 +20,7 @@ Because the founder recently sat Algerian CS PhD exams firsthand, Release 1 star
 
 These system wide constraints apply across all stories rather than being rewritten into individual story cards:
 
-- **CON-1 (Self Hosted Document Storage Only):** Every published PDF is stored on and served directly from the platform's own server or storage under immutable internal IDs (zero public Google Drive, Mega, or Telegram redirects). Human readable download filenames are generated dynamically from metadata so renaming tags or titles never breaks storage paths.
+- **CON-1 (Direct Platform Document Storage Only):** Every published PDF is stored on and served directly from the platform's own server or storage under immutable internal IDs (zero public Google Drive, Mega, or Telegram redirects). Human readable download filenames are generated dynamically from metadata so renaming tags or titles never breaks storage paths.
 - **CON-2 (Curated Clean PDFs Only / External Typst Strategy):** Raw student submissions are strictly private to the Admin Inbox and are never published automatically. Typst conversion happens externally in the admin's own tools; the platform only publishes final clean PDFs uploaded by an authenticated admin.
 - **CON-3 (English UI, Original Document Language):** All site copy, labels, filters, and system messages are in English, while published exam papers and course sheets preserve and display their original language (`FR` or `EN`).
 - **CON-4 (Zero Friction Public Access):** Browsing, searching, filtering, previewing, downloading, and submitting contributions require zero login, zero paywalls, and zero upload to unlock gating.
