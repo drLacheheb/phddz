@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto'
-
 import type { CoursePackDetailDto, CourseTrack, DocumentLanguage, SemesterCode } from 'contracts'
 
 import { assertValidAcademicYear } from '../../../domain/courses/academicYearValidation'
+import { generatePublicShortId } from '../../../domain/shared/generatePublicShortId'
 import type { ICategoryRepository } from '../../ports/ICategoryRepository'
 import type { ICoursePackRepository } from '../../ports/ICoursePackRepository'
 import { toCoursePackDetailDto } from './coursePackMapper'
@@ -35,7 +34,7 @@ export class CreateCoursePackUseCase {
     await assertValidCoursePackCategories(this.categoryRepository, command)
 
     const created = await this.coursePackRepository.create({
-      id: randomUUID(),
+      id: generatePublicShortId(),
       universityId: command.universityId,
       materialId: command.materialId,
       semester: command.semester,

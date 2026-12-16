@@ -30,6 +30,7 @@ export {
   type SearchMatchCandidate,
   tokenizeSearchQuery
 } from './search/searchMatching'
+export { generatePublicShortId } from './shared/generatePublicShortId'
 export { buildZipArchive, computeCrc32, type ZipArchiveEntry } from './submissions/buildZipArchive'
 export {
   assertValidSubmissionStatus,

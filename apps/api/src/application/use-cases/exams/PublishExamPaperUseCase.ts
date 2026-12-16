@@ -1,9 +1,8 @@
-import { randomUUID } from 'node:crypto'
-
 import type { DocumentLanguage, ExamCoefficient, ExamPaperDto } from 'contracts'
 
 import { assertValidExamYear } from '../../../domain/exams/examYearValidation'
 import { assertValidPdfUpload, type PdfUploadPayload } from '../../../domain/exams/pdfValidation'
+import { generatePublicShortId } from '../../../domain/shared/generatePublicShortId'
 import type { ICategoryRepository } from '../../ports/ICategoryRepository'
 import type { IExamPaperRepository } from '../../ports/IExamPaperRepository'
 import type { IFileStorageGateway } from '../../ports/IFileStorageGateway'
@@ -40,7 +39,7 @@ export class PublishExamPaperUseCase {
     assertValidPdfUpload(command.file)
     const materialIds = await assertValidExamCategories(this.categoryRepository, command)
 
-    const id = randomUUID()
+    const id = generatePublicShortId()
     const storageKey = `exam_${id}.pdf`
     const stored = await this.fileStorageGateway.save('published', storageKey, command.file.bytes)
 
