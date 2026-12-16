@@ -21,7 +21,14 @@ export type {
   StoredExamPaperRecord,
   UpdateExamPaperRecordInput
 } from './IExamPaperRepository'
-export type { IFileStorageGateway, StoredFileMetadata } from './IFileStorageGateway'
+export type {
+  FileByteRange,
+  IFileStorageGateway,
+  SaveFileInput,
+  StoredFileMetadata,
+  StoredFileStat,
+  StoredFileStream
+} from './IFileStorageGateway'
 export type { IPasswordHasher } from './IPasswordHasher'
 export type {
   CreateSubmissionFileRecordInput,
