@@ -62,7 +62,7 @@ function buildExamDescription(exam: ExamPaperDto | null, language: LanguageCode)
   const label = `${exam.specialtyName} Coeff ${String(exam.coeff)} (${exam.universityName} ${String(exam.year)})`
   const suffix = materials ? ` covering ${materials}.` : '.'
   return formatSeoDescription(
-    `Preview and download ${label} (${exam.language}) Concours de Doctorat CS exam paper${suffix}`
+    `Preview and download ${label} (${exam.language}) Concours de Doctorat exam paper${suffix}`
   )
 }
 
@@ -142,11 +142,11 @@ function buildCourseDescription(pack: CoursePackDetailDto | null, language: Lang
   const label = `${pack.materialName} (${pack.universityName} ${pack.semester} ${pack.academicYear})`
   if (language === 'ar') {
     return formatSeoDescription(
-      `عاين وحمّل حزمة دروس ${label} (${pack.language}) للإعلام الآلي: ${String(pack.counts.total)} ملف PDF بين الدروس والأعمال الموجهة والتطبيقية.`
+      `عاين وحمّل حزمة دروس ${label} (${pack.language}): ${String(pack.counts.total)} ملف PDF بين الدروس والأعمال الموجهة والتطبيقية.`
     )
   }
   return formatSeoDescription(
-    `Preview and download ${label} (${pack.language}) university CS sheets: ${String(pack.counts.total)} PDFs across Cours, TD, and TP.`
+    `Preview and download ${label} (${pack.language}) university sheets: ${String(pack.counts.total)} PDFs across Cours, TD, and TP.`
   )
 }
 
@@ -167,7 +167,7 @@ function buildCourseJsonLd(
         inLanguage: pack.language === 'EN' ? 'en' : 'fr',
         isAccessibleForFree: true,
         learningResourceType: 'Course',
-        educationalLevel: `University Computer Science (${pack.semester})`,
+        educationalLevel: `University (${pack.semester})`,
         about: pack.materialName,
         datePublished: pack.createdAt,
         dateModified: pack.updatedAt,
@@ -220,17 +220,17 @@ function buildMaterialHubDescription(
 ): string {
   if (!hub) {
     return language === 'ar'
-      ? 'تعذر العثور على صفحة المقياس المطلوبة في أرشيف PhDDZ للإعلام الآلي.'
-      : 'The requested Computer Science material hub could not be found in the PhDDZ archive.'
+      ? 'تعذر العثور على صفحة المقياس المطلوبة في أرشيف PhDDZ.'
+      : 'The requested material hub could not be found in the PhDDZ archive.'
   }
   const { material } = hub
   if (language === 'ar') {
     return formatSeoDescription(
-      `ادرس مقياس ${material.name} عبر ${String(material.examCount)} من امتحانات الدكتوراه و${String(material.coursePackCount)} من حزم الدروس الجامعية في الإعلام الآلي.`
+      `ادرس مقياس ${material.name} عبر ${String(material.examCount)} من امتحانات الدكتوراه و${String(material.coursePackCount)} من حزم الدروس الجامعية.`
     )
   }
   return formatSeoDescription(
-    `Study ${material.name} with ${String(material.examCount)} Algerian CS PhD exams and ${String(material.coursePackCount)} university Cours, TD, and TP packs.`
+    `Study ${material.name} with ${String(material.examCount)} Algerian PhD exams and ${String(material.coursePackCount)} university Cours, TD, and TP packs.`
   )
 }
 

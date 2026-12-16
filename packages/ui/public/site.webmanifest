@@ -1,7 +1,7 @@
 {
-  "name": "PhDDZ: Algerian CS PhD Exams & Course Packs",
+  "name": "PhDDZ: Algerian PhD Exams & Course Packs",
   "short_name": "PhDDZ",
-  "description": "Open, curated archive of Algerian Computer Science PhD entrance exam papers and university course packs.",
+  "description": "Open, curated archive of Algerian PhD entrance exam papers and university course packs.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

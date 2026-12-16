@@ -69,8 +69,8 @@ function buildCollectionPageGraph(input: {
 
 function getHomeTitle(language: LanguageCode): string {
   return language === 'ar'
-    ? formatSeoTitle('أرشيف امتحانات الدكتوراه ودروس الإعلام الآلي')
-    : formatSeoTitle('Algerian CS PhD Exams & Course Packs')
+    ? formatSeoTitle('أرشيف امتحانات الدكتوراه وحزم الدروس')
+    : formatSeoTitle('Algerian PhD Exams & Course Packs')
 }
 
 export function buildHomeSeo(
@@ -82,8 +82,8 @@ export function buildHomeSeo(
   const alternateTitle = getHomeTitle(getOtherLanguage(language))
   const description =
     language === 'ar'
-      ? 'ملفات PDF منسقة بـ Typst لأوراق مسابقات الدكتوراه في الإعلام الآلي وحزم الدروس الجامعية من S1 إلى S10 بالجزائر دون تسجيل.'
-      : 'Curated Typst PDFs of Algerian Computer Science PhD entrance exams and S1 to S10 university course packs. Zero login.'
+      ? 'ملفات PDF منسقة لأوراق مسابقات الدكتوراه وحزم الدروس الجامعية من S1 إلى S10 بالجزائر دون تسجيل.'
+      : 'Curated PDFs of Algerian PhD entrance exams and S1 to S10 university course packs. Zero login.'
   const summarySuffix =
     totals && language === 'en'
       ? ` Browse ${String(totals.exams)} PhD exams and ${String(totals.coursePacks)} course packs.`
@@ -115,11 +115,11 @@ function getExamsArchiveTitle(language: LanguageCode, pageNumber: number): strin
   if (language === 'ar') {
     return pageNumber > 1
       ? formatSeoTitle(`أرشيف امتحانات الدكتوراه (الصفحة ${String(pageNumber)})`)
-      : formatSeoTitle('أرشيف امتحانات الدكتوراه في الإعلام الآلي')
+      : formatSeoTitle('أرشيف امتحانات الدكتوراه بالجزائر')
   }
   return pageNumber > 1
     ? formatSeoTitle(`PhD Exams Archive (Page ${String(pageNumber)})`)
-    : formatSeoTitle('PhD Exams Archive (Concours de Doctorat CS)')
+    : formatSeoTitle('PhD Exams Archive (Concours de Doctorat)')
 }
 
 export function buildExamsArchiveSeo(input: {
@@ -135,8 +135,8 @@ export function buildExamsArchiveSeo(input: {
   const title = getExamsArchiveTitle(language, pageNumber)
   const description =
     language === 'ar'
-      ? 'تصفح وصفِّ وعاين وحمّل أوراق مسابقات الدكتوراه في الإعلام الآلي بالجزائر حسب الجامعة والتخصص والسنة والمقياس.'
-      : 'Browse, filter, preview, and download Algerian CS PhD entrance exam papers (Concours de Doctorat) by university, specialty, year, and material.'
+      ? 'تصفح وصفِّ وعاين وحمّل أوراق مسابقات الدكتوراه بالجزائر حسب الجامعة والتخصص والسنة والمقياس.'
+      : 'Browse, filter, preview, and download Algerian PhD entrance exam papers (Concours de Doctorat) by university, specialty, year, and material.'
 
   return {
     title,
@@ -162,11 +162,11 @@ function getCoursesArchiveTitle(language: LanguageCode, pageNumber: number): str
   if (language === 'ar') {
     return pageNumber > 1
       ? formatSeoTitle(`حزم الدروس الجامعية (الصفحة ${String(pageNumber)})`)
-      : formatSeoTitle('حزم الدروس الجامعية في الإعلام الآلي (S1 إلى S10)')
+      : formatSeoTitle('حزم الدروس الجامعية (S1 إلى S10)')
   }
   return pageNumber > 1
-    ? formatSeoTitle(`University CS Course Packs (Page ${String(pageNumber)})`)
-    : formatSeoTitle('University CS Course Packs (S1 to S10)')
+    ? formatSeoTitle(`University Course Packs (Page ${String(pageNumber)})`)
+    : formatSeoTitle('University Course Packs (S1 to S10)')
 }
 
 export function buildCoursesArchiveSeo(input: {
@@ -182,8 +182,8 @@ export function buildCoursesArchiveSeo(input: {
   const title = getCoursesArchiveTitle(language, pageNumber)
   const description =
     language === 'ar'
-      ? 'تصفح وصفِّ حزم الدروس والأعمال الموجهة والتطبيقية المختارة في الإعلام الآلي من S1 إلى S10 لطلبة LMD والهندسة بالجزائر.'
-      : 'Browse and filter curated Algerian CS university Cours, TD, and TP packs from S1 to S10 across LMD and Engineering tracks.'
+      ? 'تصفح وصفِّ حزم الدروس والأعمال الموجهة والتطبيقية المختارة من S1 إلى S10 لطلبة LMD والهندسة بالجزائر.'
+      : 'Browse and filter curated Algerian university Cours, TD, and TP packs from S1 to S10 across LMD and Engineering tracks.'
 
   return {
     title,
@@ -207,8 +207,8 @@ export function buildCoursesArchiveSeo(input: {
 
 function getMaterialsTitle(language: LanguageCode): string {
   return language === 'ar'
-    ? formatSeoTitle('دليل مقاييس الإعلام الآلي')
-    : formatSeoTitle('Computer Science Materials Directory')
+    ? formatSeoTitle('دليل المقاييس الجامعية')
+    : formatSeoTitle('University Materials Directory')
 }
 
 export function buildMaterialsDirectorySeo(
@@ -219,8 +219,8 @@ export function buildMaterialsDirectorySeo(
   const title = getMaterialsTitle(language)
   const description =
     language === 'ar'
-      ? 'تصفح كل مقاييس الإعلام الآلي المرتبطة بين أوراق مسابقات الدكتوراه وحزم الدروس الجامعية بالجزائر.'
-      : 'Browse every Computer Science subject connecting Algerian PhD entrance exams and university course packs.'
+      ? 'تصفح كل المقاييس المرتبطة بين أوراق مسابقات الدكتوراه وحزم الدروس الجامعية بالجزائر.'
+      : 'Browse every university subject connecting Algerian PhD entrance exams and course packs.'
 
   return {
     title,
@@ -252,8 +252,8 @@ export function buildContributeSeo(siteUrl: string, language: LanguageCode): Pag
   const title = getContributeTitle(language)
   const description =
     language === 'ar'
-      ? 'أرسل بشكل مجهول صور أو ملفات PDF أو روابط Google Drive لامتحانات الدكتوراه وحزم الدروس في الإعلام الآلي بالجزائر.'
-      : 'Anonymously submit Algerian CS PhD exam photos, PDFs, ZIP folders, Google Drive links, or archive requests to PhDDZ curators.'
+      ? 'أرسل بشكل مجهول صور أو ملفات PDF أو روابط Google Drive لامتحانات الدكتوراه وحزم الدروس الجامعية بالجزائر.'
+      : 'Anonymously submit Algerian PhD exam photos, PDFs, ZIP folders, Google Drive links, or archive requests to PhDDZ curators.'
 
   return {
     title,

@@ -45,12 +45,12 @@ export function getOgImageMeta(
   if (language === 'ar') {
     return {
       url: `${siteUrl}/og-image-ar.png`,
-      alt: 'PhDDZ: أرشيف امتحانات الدكتوراه وحزم الدروس في الإعلام الآلي بالجزائر'
+      alt: 'PhDDZ: أرشيف امتحانات الدكتوراه وحزم الدروس الجامعية بالجزائر'
     }
   }
   return {
     url: `${siteUrl}/og-image.png`,
-    alt: 'PhDDZ: Algerian CS PhD Exams & University Course Packs Archive'
+    alt: 'PhDDZ: Algerian PhD Exams & University Course Packs Archive'
   }
 }
 
@@ -141,8 +141,8 @@ export function buildWebSiteNode(
 ): Record<string, unknown> {
   const description =
     language === 'ar'
-      ? 'أرشيف مفتوح ومنسق لأوراق مسابقات الدكتوراه في الإعلام الآلي وحزم الدروس الجامعية بالجزائر.'
-      : 'Open, curated archive of Algerian Computer Science PhD entrance exam papers and university course packs.'
+      ? 'أرشيف مفتوح ومنسق لأوراق مسابقات الدكتوراه وحزم الدروس الجامعية بالجزائر.'
+      : 'Open, curated archive of Algerian PhD entrance exam papers and university course packs.'
 
   const node: Record<string, unknown> = {
     '@type': 'WebSite',
