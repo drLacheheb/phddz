@@ -18,6 +18,11 @@ export default defineConfig({
     port: 5174
   },
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    ssr: {
+      // Tree-shake and inline icon/class utilities into the SSR bundle so production
+      // Docker only needs react, react-dom, and i18next in node_modules.
+      noExternal: ['lucide-react', 'cn']
+    }
   }
 })

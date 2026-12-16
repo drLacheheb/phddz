@@ -20,7 +20,7 @@ export default defineConfig({
     }),
     react(),
     compression({
-      algorithms: ['brotliCompress', 'gzip'],
+      algorithms: ['gzip'],
       exclude: [/\.(map)$/]
     })
   ],
