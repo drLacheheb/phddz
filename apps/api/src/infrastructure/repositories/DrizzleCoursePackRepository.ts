@@ -1,7 +1,9 @@
-import type { CoursePackCountsDto, CoursePackFilterInput } from 'contracts'
-import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
+import type { CoursePackFilterInput, PaginatedSlice, PublicCoursePackFacetsDto } from 'contracts'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 
 import type {
+  CoursePackAdminSummary,
+  CoursePackListOptions,
   CreateCoursePackRecordInput,
   CreateCourseSheetRecordInput,
   ICoursePackRepository,
@@ -13,85 +15,20 @@ import type {
   UpdateCourseSheetRecordInput
 } from '../../application/ports/ICoursePackRepository'
 import type { AppDatabase } from '../db'
-import { coursePacks, courseSheets, materials, universities } from '../db/schema'
+import { coursePacks, courseSheets } from '../db/schema'
 import {
-  buildCoursePackSqlConditions,
   computeCountsFromSheets,
-  createEmptyCounts,
-  matchesCoursePackFilter,
-  toSheetCategory,
   toStoredPackRecord,
   toStoredSheetRecord
 } from './coursePackRepositoryHelpers'
-
-function basePackQuery(database: AppDatabase) {
-  return database
-    .select({
-      id: coursePacks.id,
-      universityId: coursePacks.universityId,
-      universityName: universities.name,
-      universityAliases: universities.aliases,
-      materialId: coursePacks.materialId,
-      materialName: materials.name,
-      materialAliases: materials.aliases,
-      semester: coursePacks.semester,
-      academicYear: coursePacks.academicYear,
-      language: coursePacks.language,
-      track: coursePacks.track,
-      createdAt: coursePacks.createdAt,
-      updatedAt: coursePacks.updatedAt
-    })
-    .from(coursePacks)
-    .innerJoin(universities, eq(coursePacks.universityId, universities.id))
-    .innerJoin(materials, eq(coursePacks.materialId, materials.id))
-}
-
-async function loadCountsMap(
-  database: AppDatabase,
-  packIds: string[]
-): Promise<Map<string, CoursePackCountsDto>> {
-  const result = new Map<string, CoursePackCountsDto>()
-  if (packIds.length === 0) {
-    return result
-  }
-
-  const rows = await database
-    .select({
-      coursePackId: courseSheets.coursePackId,
-      category: courseSheets.category,
-      total: count()
-    })
-    .from(courseSheets)
-    .where(inArray(courseSheets.coursePackId, packIds))
-    .groupBy(courseSheets.coursePackId, courseSheets.category)
-
-  for (const row of rows) {
-    const entry = result.get(row.coursePackId) ?? createEmptyCounts()
-    const category = toSheetCategory(row.category)
-    entry[category] += row.total
-    entry.total += row.total
-    result.set(row.coursePackId, entry)
-  }
-
-  return result
-}
-
-async function loadPackSheets(
-  database: AppDatabase,
-  coursePackId: string
-): Promise<StoredCourseSheetRecord[]> {
-  const rows = await database
-    .select()
-    .from(courseSheets)
-    .where(eq(courseSheets.coursePackId, coursePackId))
-    .orderBy(
-      asc(courseSheets.category),
-      asc(courseSheets.displayOrder),
-      asc(courseSheets.createdAt)
-    )
-
-  return rows.map(toStoredSheetRecord)
-}
+import {
+  basePackQuery,
+  loadPackSheets,
+  queryCoursePackAdminSummary,
+  queryCoursePackList,
+  queryCoursePackPage,
+  queryCoursePackPublicFacets
+} from './coursePackRepositoryQueries'
 
 export class DrizzleCoursePackRepository implements ICoursePackRepository {
   private readonly database: AppDatabase
@@ -100,30 +37,26 @@ export class DrizzleCoursePackRepository implements ICoursePackRepository {
     this.database = database
   }
 
-  async list(filters: CoursePackFilterInput): Promise<StoredCoursePackRecord[]> {
-    const conditions = buildCoursePackSqlConditions(filters)
-    const query = basePackQuery(this.database)
-    const rows =
-      conditions.length > 0
-        ? await query
-            .where(and(...conditions))
-            .orderBy(desc(coursePacks.academicYear), desc(coursePacks.createdAt))
-        : await query.orderBy(desc(coursePacks.academicYear), desc(coursePacks.createdAt))
+  list(
+    filters: CoursePackFilterInput,
+    options?: CoursePackListOptions
+  ): Promise<StoredCoursePackRecord[]> {
+    return queryCoursePackList(this.database, filters, options)
+  }
 
-    const countsMap = await loadCountsMap(
-      this.database,
-      rows.map((row) => row.id)
-    )
+  listPage(
+    filters: CoursePackFilterInput,
+    options?: CoursePackListOptions
+  ): Promise<PaginatedSlice<StoredCoursePackRecord>> {
+    return queryCoursePackPage(this.database, filters, options)
+  }
 
-    return rows
-      .map((row) => ({
-        row,
-        record: toStoredPackRecord(row, countsMap.get(row.id) ?? createEmptyCounts())
-      }))
-      .filter(({ row, record }) =>
-        matchesCoursePackFilter(record, filters, [...row.universityAliases, ...row.materialAliases])
-      )
-      .map(({ record }) => record)
+  getAdminSummary(): Promise<CoursePackAdminSummary> {
+    return queryCoursePackAdminSummary(this.database)
+  }
+
+  getPublicFacets(): Promise<PublicCoursePackFacetsDto> {
+    return queryCoursePackPublicFacets(this.database)
   }
 
   async findById(id: string): Promise<StoredCoursePackDetailRecord | null> {

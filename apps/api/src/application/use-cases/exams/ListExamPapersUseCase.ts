@@ -30,8 +30,20 @@ export class ListExamPapersUseCase {
   }
 
   async execute(filters: ExamPaperFilterInput = {}): Promise<AdminExamListResponseDto> {
-    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
+    if (this.examPaperRepository.listPage && this.examPaperRepository.getAdminSummary) {
+      const [pageSlice, summary] = await Promise.all([
+        this.examPaperRepository.listPage(filters),
+        this.examPaperRepository.getAdminSummary()
+      ])
+      return {
+        items: pageSlice.items.map(toExamPaperDto),
+        pagination: pageSlice.pagination,
+        totalCount: summary.totalCount,
+        availableYears: summary.availableYears
+      }
+    }
 
+    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
     if (!hasActiveFilters(filters)) {
       const allRecords = await this.examPaperRepository.list({})
       const pageSlice = paginateItems(allRecords, pageRequest)
@@ -48,7 +60,6 @@ export class ListExamPapersUseCase {
       this.examPaperRepository.list({})
     ])
     const pageSlice = paginateItems(filteredRecords, pageRequest)
-
     return {
       items: pageSlice.items.map(toExamPaperDto),
       pagination: pageSlice.pagination,

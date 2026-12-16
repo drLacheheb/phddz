@@ -38,9 +38,17 @@ export class ListAdminSubmissionsUseCase {
   async execute(
     filters: AdminSubmissionsListQueryInput = {}
   ): Promise<AdminSubmissionsListResponseDto> {
+    if (this.submissionRepository.listPage) {
+      const pageResult = await this.submissionRepository.listPage(filters)
+      return {
+        items: pageResult.items.map(toAdminSubmissionItemDto),
+        counts: pageResult.counts,
+        pagination: pageResult.pagination
+      }
+    }
+
     const allRecords = await this.submissionRepository.list()
     const counts = countSubmissionStatuses(allRecords)
-
     const filtered = allRecords.filter((record) => {
       if (filters.status && record.status !== filters.status) {
         return false
@@ -57,7 +65,6 @@ export class ListAdminSubmissionsUseCase {
     })
 
     const pageSlice = paginateItems(filtered, { page: filters.page, pageSize: filters.pageSize })
-
     return {
       items: pageSlice.items.map(toAdminSubmissionItemDto),
       counts,

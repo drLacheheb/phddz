@@ -1,4 +1,9 @@
-import type { SubmissionStatus } from 'contracts'
+import type {
+  AdminSubmissionsListQueryInput,
+  AdminSubmissionStatusCountsDto,
+  PaginatedSlice,
+  SubmissionStatus
+} from 'contracts'
 
 export interface CreateSubmissionFileRecordInput {
   id: string
@@ -50,8 +55,13 @@ export interface StoredSubmissionRecord {
   updatedAt: Date
 }
 
+export interface SubmissionPageResult extends PaginatedSlice<StoredSubmissionRecord> {
+  counts: AdminSubmissionStatusCountsDto
+}
+
 export interface ISubmissionRepository {
   list(): Promise<StoredSubmissionRecord[]>
+  listPage?(filters: AdminSubmissionsListQueryInput): Promise<SubmissionPageResult>
   create(input: CreateSubmissionRecordInput): Promise<StoredSubmissionRecord>
   findById(id: string): Promise<StoredSubmissionRecord | null>
   updateTriage(input: UpdateSubmissionTriageInput): Promise<StoredSubmissionRecord | null>

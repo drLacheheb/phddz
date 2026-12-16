@@ -9,14 +9,16 @@ import {
   SEMESTER_CODES,
   type SemesterCode
 } from 'contracts'
-import { eq, type SQL } from 'drizzle-orm'
+import { and, eq, exists, type SQL, sql } from 'drizzle-orm'
 
 import type {
+  CoursePackListOptions,
   StoredCoursePackRecord,
   StoredCourseSheetRecord
 } from '../../application/ports/ICoursePackRepository'
 import { normalizeSearchText, tokenizeSearchQuery } from '../../domain/search/searchMatching'
-import { coursePacks } from '../db/schema'
+import type { AppDatabase } from '../db'
+import { coursePacks, courseSheets } from '../db/schema'
 
 export interface JoinedCoursePackRow {
   id: string
@@ -114,7 +116,24 @@ export function toStoredPackRecord(
   }
 }
 
-export function buildCoursePackSqlConditions(filters: CoursePackFilterInput): SQL[] {
+export function buildNonEmptyPackSql(database: AppDatabase): SQL {
+  return exists(
+    database
+      .select({ one: sql`1` })
+      .from(courseSheets)
+      .where(eq(courseSheets.coursePackId, coursePacks.id))
+  )
+}
+
+function collectRequiredSheetCategories(filters: CoursePackFilterInput): CourseSheetCategory[] {
+  const categories = new Set<CourseSheetCategory>(filters.requiredCategories ?? [])
+  if (filters.hasCategory) {
+    categories.add(filters.hasCategory)
+  }
+  return Array.from(categories)
+}
+
+function buildExactCoursePackConditions(filters: CoursePackFilterInput): SQL[] {
   const conditions: SQL[] = []
   if (filters.universityId) {
     conditions.push(eq(coursePacks.universityId, filters.universityId))
@@ -133,6 +152,30 @@ export function buildCoursePackSqlConditions(filters: CoursePackFilterInput): SQ
   }
   if (filters.track) {
     conditions.push(eq(coursePacks.track, filters.track))
+  }
+  return conditions
+}
+
+export function buildCoursePackSqlConditions(
+  database: AppDatabase,
+  filters: CoursePackFilterInput,
+  options?: CoursePackListOptions
+): SQL[] {
+  const conditions = buildExactCoursePackConditions(filters)
+  if (options?.nonEmptyOnly) {
+    conditions.push(buildNonEmptyPackSql(database))
+  }
+  for (const category of collectRequiredSheetCategories(filters)) {
+    conditions.push(
+      exists(
+        database
+          .select({ one: sql`1` })
+          .from(courseSheets)
+          .where(
+            and(eq(courseSheets.coursePackId, coursePacks.id), eq(courseSheets.category, category))
+          )
+      )
+    )
   }
   return conditions
 }

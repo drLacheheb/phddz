@@ -2,7 +2,9 @@ import type {
   DocumentLanguage,
   ExamCoefficient,
   ExamPaperFilterInput,
-  ExamPaperMaterialDto
+  ExamPaperMaterialDto,
+  PaginatedSlice,
+  PublicExamFacetsDto
 } from 'contracts'
 
 export interface StoredExamPaperRecord {
@@ -47,8 +49,16 @@ export interface UpdateExamPaperRecordInput {
   now: Date
 }
 
+export interface ExamAdminSummary {
+  totalCount: number
+  availableYears: number[]
+}
+
 export interface IExamPaperRepository {
   list(filters: ExamPaperFilterInput): Promise<StoredExamPaperRecord[]>
+  listPage?(filters: ExamPaperFilterInput): Promise<PaginatedSlice<StoredExamPaperRecord>>
+  getAdminSummary?(): Promise<ExamAdminSummary>
+  getPublicFacets?(): Promise<PublicExamFacetsDto>
   findById(id: string): Promise<StoredExamPaperRecord | null>
   create(input: CreateExamPaperRecordInput): Promise<StoredExamPaperRecord>
   update(input: UpdateExamPaperRecordInput): Promise<StoredExamPaperRecord | null>

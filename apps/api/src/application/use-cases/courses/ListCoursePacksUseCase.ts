@@ -38,8 +38,20 @@ export class ListCoursePacksUseCase {
   }
 
   async execute(filters: CoursePackFilterInput = {}): Promise<AdminCoursePackListResponseDto> {
-    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
+    if (this.coursePackRepository.listPage && this.coursePackRepository.getAdminSummary) {
+      const [pageSlice, summary] = await Promise.all([
+        this.coursePackRepository.listPage(filters),
+        this.coursePackRepository.getAdminSummary()
+      ])
+      return {
+        items: pageSlice.items.map(toCoursePackDto),
+        pagination: pageSlice.pagination,
+        totalCount: summary.totalCount,
+        availableAcademicYears: summary.availableAcademicYears
+      }
+    }
 
+    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
     if (!hasActiveFilters(filters)) {
       const allRecords = await this.coursePackRepository.list({})
       const pageSlice = paginateItems(allRecords, pageRequest)
@@ -56,7 +68,6 @@ export class ListCoursePacksUseCase {
       this.coursePackRepository.list({})
     ])
     const pageSlice = paginateItems(filteredRecords, pageRequest)
-
     return {
       items: pageSlice.items.map(toCoursePackDto),
       pagination: pageSlice.pagination,

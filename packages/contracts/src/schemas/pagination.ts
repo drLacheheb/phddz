@@ -74,30 +74,40 @@ export function createEmptyPagination(pageSize = DEFAULT_PAGE_SIZE): PaginationM
   }
 }
 
+export function buildPaginationMeta(
+  totalItems: number,
+  request: PaginationRequest = {},
+  defaultPageSize = DEFAULT_PAGE_SIZE
+): PaginationMetaDto {
+  const safeDefaultSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(defaultPageSize)))
+  const rawPageSize = request.pageSize ?? safeDefaultSize
+  const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(rawPageSize)))
+  const safeTotal = Math.max(0, Math.trunc(totalItems))
+  const totalPages = Math.max(1, Math.ceil(safeTotal / pageSize))
+  const rawPage = request.page ?? DEFAULT_PAGE
+  const page = Math.min(totalPages, Math.max(1, Math.trunc(rawPage)))
+
+  return {
+    page,
+    pageSize,
+    totalItems: safeTotal,
+    totalPages,
+    hasPreviousPage: page > 1,
+    hasNextPage: page < totalPages
+  }
+}
+
 export function paginateItems<T>(
   items: readonly T[],
   request: PaginationRequest = {},
   defaultPageSize = DEFAULT_PAGE_SIZE
 ): PaginatedSlice<T> {
-  const safeDefaultSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(defaultPageSize)))
-  const rawPageSize = request.pageSize ?? safeDefaultSize
-  const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(rawPageSize)))
-  const totalItems = items.length
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
-  const rawPage = request.page ?? DEFAULT_PAGE
-  const page = Math.min(totalPages, Math.max(1, Math.trunc(rawPage)))
-  const startIndex = (page - 1) * pageSize
+  const pagination = buildPaginationMeta(items.length, request, defaultPageSize)
+  const startIndex = (pagination.page - 1) * pagination.pageSize
 
   return {
-    items: items.slice(startIndex, startIndex + pageSize),
-    pagination: {
-      page,
-      pageSize,
-      totalItems,
-      totalPages,
-      hasPreviousPage: page > 1,
-      hasNextPage: page < totalPages
-    }
+    items: items.slice(startIndex, startIndex + pagination.pageSize),
+    pagination
   }
 }
 

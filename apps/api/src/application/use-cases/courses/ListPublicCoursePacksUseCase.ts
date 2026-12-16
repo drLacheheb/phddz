@@ -30,8 +30,19 @@ export class ListPublicCoursePacksUseCase {
   }
 
   async execute(filters: CoursePackFilterInput = {}): Promise<PublicCoursePackListResponseDto> {
-    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
+    if (this.coursePackRepository.listPage && this.coursePackRepository.getPublicFacets) {
+      const [pageSlice, facets] = await Promise.all([
+        this.coursePackRepository.listPage(filters, { nonEmptyOnly: true }),
+        this.coursePackRepository.getPublicFacets()
+      ])
+      return {
+        items: pageSlice.items.map(toCoursePackDto),
+        facets,
+        pagination: pageSlice.pagination
+      }
+    }
 
+    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
     if (!hasActiveFilters(filters)) {
       const allNonEmpty = (await this.coursePackRepository.list({})).filter(
         (pack) => pack.counts.total > 0
@@ -48,7 +59,6 @@ export class ListPublicCoursePacksUseCase {
       this.coursePackRepository.list(filters),
       this.coursePackRepository.list({})
     ])
-
     const nonEmptyFiltered = filtered.filter((pack) => pack.counts.total > 0)
     const nonEmptyAll = all.filter((pack) => pack.counts.total > 0)
     const pageSlice = paginateItems(nonEmptyFiltered, pageRequest)

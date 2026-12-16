@@ -4,11 +4,12 @@ import type {
   ExamPaperFilterInput,
   ExamPaperMaterialDto
 } from 'contracts'
-import { eq, type SQL } from 'drizzle-orm'
+import { and, eq, exists, type SQL, sql } from 'drizzle-orm'
 
 import type { StoredExamPaperRecord } from '../../application/ports/IExamPaperRepository'
 import { normalizeSearchText, tokenizeSearchQuery } from '../../domain/search/searchMatching'
-import { examPapers } from '../db/schema'
+import type { AppDatabase } from '../db'
+import { examPaperMaterials, examPapers } from '../db/schema'
 
 export interface JoinedExamRow {
   id: string
@@ -31,11 +32,11 @@ export interface AttachedExamMaterial extends ExamPaperMaterialDto {
   aliases: string[]
 }
 
-function toCoeff(value: number): ExamCoefficient {
+export function toCoeff(value: number): ExamCoefficient {
   return value === 1 ? 1 : 3
 }
 
-function toLanguage(value: string): DocumentLanguage {
+export function toLanguage(value: string): DocumentLanguage {
   return value === 'EN' ? 'EN' : 'FR'
 }
 
@@ -60,7 +61,21 @@ export function toStoredExamRecord(
   }
 }
 
-export function buildExamSqlConditions(filters: ExamPaperFilterInput): SQL[] {
+export function collectRequiredMaterialIds(filters: ExamPaperFilterInput): string[] {
+  const required = new Set<string>()
+  if (filters.materialId) {
+    required.add(filters.materialId)
+  }
+  for (const materialId of filters.materialIds ?? []) {
+    required.add(materialId)
+  }
+  return Array.from(required)
+}
+
+export function buildExamSqlConditions(
+  database: AppDatabase,
+  filters: ExamPaperFilterInput
+): SQL[] {
   const conditions: SQL[] = []
   if (filters.universityId) {
     conditions.push(eq(examPapers.universityId, filters.universityId))
@@ -77,18 +92,22 @@ export function buildExamSqlConditions(filters: ExamPaperFilterInput): SQL[] {
   if (filters.language) {
     conditions.push(eq(examPapers.language, filters.language))
   }
+  for (const materialId of collectRequiredMaterialIds(filters)) {
+    conditions.push(
+      exists(
+        database
+          .select({ one: sql`1` })
+          .from(examPaperMaterials)
+          .where(
+            and(
+              eq(examPaperMaterials.examPaperId, examPapers.id),
+              eq(examPaperMaterials.materialId, materialId)
+            )
+          )
+      )
+    )
+  }
   return conditions
-}
-
-function collectRequiredMaterialIds(filters: ExamPaperFilterInput): string[] {
-  const required = new Set<string>()
-  if (filters.materialId) {
-    required.add(filters.materialId)
-  }
-  for (const materialId of filters.materialIds ?? []) {
-    required.add(materialId)
-  }
-  return Array.from(required)
 }
 
 export function matchesExamSearchAndMaterial(

@@ -1,8 +1,15 @@
-import type { ExamPaperFilterInput } from 'contracts'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import {
+  buildPaginationMeta,
+  type ExamPaperFilterInput,
+  type PaginatedSlice,
+  paginateItems,
+  type PublicExamFacetsDto
+} from 'contracts'
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
 
 import type {
   CreateExamPaperRecordInput,
+  ExamAdminSummary,
   IExamPaperRepository,
   StoredExamPaperRecord,
   UpdateExamPaperRecordInput
@@ -15,6 +22,7 @@ import {
   matchesExamSearchAndMaterial,
   toStoredExamRecord
 } from './examPaperRepositoryHelpers'
+import { queryExamAdminSummary, queryExamPublicFacets } from './examPaperRepositoryQueries'
 
 async function loadMaterialsMap(
   database: AppDatabase,
@@ -81,7 +89,7 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
   }
 
   async list(filters: ExamPaperFilterInput): Promise<StoredExamPaperRecord[]> {
-    const conditions = buildExamSqlConditions(filters)
+    const conditions = buildExamSqlConditions(this.database, filters)
     const query = baseExamQuery(this.database)
     const rows =
       conditions.length > 0
@@ -97,6 +105,57 @@ export class DrizzleExamPaperRepository implements IExamPaperRepository {
     return rows
       .filter((row) => matchesExamSearchAndMaterial(row, materialsMap.get(row.id) ?? [], filters))
       .map((row) => toStoredExamRecord(row, materialsMap.get(row.id) ?? []))
+  }
+
+  async listPage(filters: ExamPaperFilterInput): Promise<PaginatedSlice<StoredExamPaperRecord>> {
+    if (filters.query?.trim()) {
+      const matched = await this.list(filters)
+      return paginateItems(matched, { page: filters.page, pageSize: filters.pageSize })
+    }
+
+    const conditions = buildExamSqlConditions(this.database, filters)
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined
+    const countQuery = this.database.select({ total: count() }).from(examPapers)
+    const countRows = whereClause ? await countQuery.where(whereClause) : await countQuery
+    const totalItems = countRows[0]?.total ?? 0
+    const pagination = buildPaginationMeta(totalItems, {
+      page: filters.page,
+      pageSize: filters.pageSize
+    })
+
+    if (totalItems === 0) {
+      return { items: [], pagination }
+    }
+
+    const offset = (pagination.page - 1) * pagination.pageSize
+    const query = baseExamQuery(this.database)
+    const rows = whereClause
+      ? await query
+          .where(whereClause)
+          .orderBy(desc(examPapers.year), desc(examPapers.createdAt))
+          .limit(pagination.pageSize)
+          .offset(offset)
+      : await query
+          .orderBy(desc(examPapers.year), desc(examPapers.createdAt))
+          .limit(pagination.pageSize)
+          .offset(offset)
+
+    const materialsMap = await loadMaterialsMap(
+      this.database,
+      rows.map((row) => row.id)
+    )
+    return {
+      items: rows.map((row) => toStoredExamRecord(row, materialsMap.get(row.id) ?? [])),
+      pagination
+    }
+  }
+
+  getAdminSummary(): Promise<ExamAdminSummary> {
+    return queryExamAdminSummary(this.database)
+  }
+
+  getPublicFacets(): Promise<PublicExamFacetsDto> {
+    return queryExamPublicFacets(this.database)
   }
 
   async findById(id: string): Promise<StoredExamPaperRecord | null> {

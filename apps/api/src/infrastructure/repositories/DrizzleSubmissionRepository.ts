@@ -1,5 +1,12 @@
-import { SUBMISSION_STATUSES, type SubmissionStatus } from 'contracts'
-import { asc, desc, eq } from 'drizzle-orm'
+import {
+  type AdminSubmissionsListQueryInput,
+  type AdminSubmissionStatusCountsDto,
+  buildPaginationMeta,
+  paginateItems,
+  SUBMISSION_STATUSES,
+  type SubmissionStatus
+} from 'contracts'
+import { asc, count, desc, eq, inArray } from 'drizzle-orm'
 
 import type {
   CreateSubmissionRecordInput,
@@ -7,8 +14,10 @@ import type {
   PurgeSubmissionFilesInput,
   StoredSubmissionFileRecord,
   StoredSubmissionRecord,
+  SubmissionPageResult,
   UpdateSubmissionTriageInput
 } from '../../application/ports/ISubmissionRepository'
+import { matchesSubmissionSearchQuery } from '../../domain/submissions/submissionTriageValidation'
 import type { AppDatabase } from '../db'
 import { submissionFiles, submissions } from '../db/schema'
 
@@ -46,6 +55,83 @@ function toStoredSubmissionRecord(
   }
 }
 
+async function loadFilesBySubmissionIds(
+  database: AppDatabase,
+  submissionIds: string[]
+): Promise<Map<string, StoredSubmissionFileRecord[]>> {
+  const filesBySubmission = new Map<string, StoredSubmissionFileRecord[]>()
+  if (submissionIds.length === 0) {
+    return filesBySubmission
+  }
+
+  const fileRows = await database
+    .select()
+    .from(submissionFiles)
+    .where(inArray(submissionFiles.submissionId, submissionIds))
+    .orderBy(asc(submissionFiles.createdAt), asc(submissionFiles.id))
+
+  for (const fileRow of fileRows) {
+    const list = filesBySubmission.get(fileRow.submissionId) ?? []
+    list.push(toStoredFileRecord(fileRow))
+    filesBySubmission.set(fileRow.submissionId, list)
+  }
+  return filesBySubmission
+}
+
+async function queryStatusCounts(database: AppDatabase): Promise<AdminSubmissionStatusCountsDto> {
+  const grouped = await database
+    .select({ status: submissions.status, total: count() })
+    .from(submissions)
+    .groupBy(submissions.status)
+
+  const counts: AdminSubmissionStatusCountsDto = {
+    all: 0,
+    new: 0,
+    reviewed: 0,
+    done: 0,
+    archived: 0
+  }
+  for (const row of grouped) {
+    const status = toSubmissionStatus(row.status)
+    counts[status] += row.total
+    counts.all += row.total
+  }
+  return counts
+}
+
+function filterSubmissionsBySearch(
+  records: readonly StoredSubmissionRecord[],
+  filters: AdminSubmissionsListQueryInput
+): StoredSubmissionRecord[] {
+  return records.filter((record) => {
+    if (filters.status && record.status !== filters.status) {
+      return false
+    }
+    return matchesSubmissionSearchQuery(
+      {
+        contributorName: record.contributorName,
+        note: record.note,
+        adminNote: record.adminNote,
+        filenames: record.files.map((file) => file.originalFilename)
+      },
+      filters.query
+    )
+  })
+}
+
+async function fetchSubmissionPageRows(
+  database: AppDatabase,
+  statusFilter: SubmissionStatus | undefined,
+  pageRange: { limit: number; offset: number }
+) {
+  const query = database.select().from(submissions)
+  const scoped = statusFilter ? query.where(eq(submissions.status, statusFilter)) : query
+  return scoped
+    .orderBy(desc(submissions.createdAt), desc(submissions.id))
+    .limit(pageRange.limit)
+    .offset(pageRange.offset)
+}
+
 export class DrizzleSubmissionRepository implements ISubmissionRepository {
   private readonly database: AppDatabase
 
@@ -75,6 +161,40 @@ export class DrizzleSubmissionRepository implements ISubmissionRepository {
     return submissionRows.map((row) =>
       toStoredSubmissionRecord(row, filesBySubmission.get(row.id) ?? [])
     )
+  }
+
+  async listPage(filters: AdminSubmissionsListQueryInput): Promise<SubmissionPageResult> {
+    const counts = await queryStatusCounts(this.database)
+    const statusFilter = filters.status
+
+    if (filters.query?.trim()) {
+      const filtered = filterSubmissionsBySearch(await this.list(), filters)
+      const pageSlice = paginateItems(filtered, { page: filters.page, pageSize: filters.pageSize })
+      return { ...pageSlice, counts }
+    }
+
+    const totalItems = statusFilter ? counts[statusFilter] : counts.all
+    const pagination = buildPaginationMeta(totalItems, {
+      page: filters.page,
+      pageSize: filters.pageSize
+    })
+    if (totalItems === 0) {
+      return { items: [], pagination, counts }
+    }
+
+    const rows = await fetchSubmissionPageRows(this.database, statusFilter, {
+      limit: pagination.pageSize,
+      offset: (pagination.page - 1) * pagination.pageSize
+    })
+    const filesBySubmission = await loadFilesBySubmissionIds(
+      this.database,
+      rows.map((row) => row.id)
+    )
+    return {
+      items: rows.map((row) => toStoredSubmissionRecord(row, filesBySubmission.get(row.id) ?? [])),
+      pagination,
+      counts
+    }
   }
 
   async findById(id: string): Promise<StoredSubmissionRecord | null> {

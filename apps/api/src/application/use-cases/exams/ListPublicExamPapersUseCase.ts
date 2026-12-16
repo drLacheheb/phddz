@@ -25,8 +25,19 @@ export class ListPublicExamPapersUseCase {
   }
 
   async execute(filters: ExamPaperFilterInput = {}): Promise<PublicExamListResponseDto> {
-    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
+    if (this.examPaperRepository.listPage && this.examPaperRepository.getPublicFacets) {
+      const [pageSlice, facets] = await Promise.all([
+        this.examPaperRepository.listPage(filters),
+        this.examPaperRepository.getPublicFacets()
+      ])
+      return {
+        items: pageSlice.items.map(toExamPaperDto),
+        facets,
+        pagination: pageSlice.pagination
+      }
+    }
 
+    const pageRequest = { page: filters.page, pageSize: filters.pageSize }
     if (!hasActiveFilters(filters)) {
       const allRecords = await this.examPaperRepository.list({})
       const pageSlice = paginateItems(allRecords, pageRequest)
@@ -42,7 +53,6 @@ export class ListPublicExamPapersUseCase {
       this.examPaperRepository.list({})
     ])
     const pageSlice = paginateItems(filteredRecords, pageRequest)
-
     return {
       items: pageSlice.items.map(toExamPaperDto),
       facets: buildPublicExamFacets(allRecords),

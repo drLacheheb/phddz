@@ -4,6 +4,8 @@ import type {
   CourseSheetCategory,
   CourseTrack,
   DocumentLanguage,
+  PaginatedSlice,
+  PublicCoursePackFacetsDto,
   SemesterCode
 } from 'contracts'
 
@@ -87,8 +89,26 @@ export interface ReorderCourseSheetsRecordInput {
   now: Date
 }
 
+export interface CoursePackAdminSummary {
+  totalCount: number
+  availableAcademicYears: string[]
+}
+
+export interface CoursePackListOptions {
+  nonEmptyOnly?: boolean | undefined
+}
+
 export interface ICoursePackRepository {
-  list(filters: CoursePackFilterInput): Promise<StoredCoursePackRecord[]>
+  list(
+    filters: CoursePackFilterInput,
+    options?: CoursePackListOptions
+  ): Promise<StoredCoursePackRecord[]>
+  listPage?(
+    filters: CoursePackFilterInput,
+    options?: CoursePackListOptions
+  ): Promise<PaginatedSlice<StoredCoursePackRecord>>
+  getAdminSummary?(): Promise<CoursePackAdminSummary>
+  getPublicFacets?(): Promise<PublicCoursePackFacetsDto>
   findById(id: string): Promise<StoredCoursePackDetailRecord | null>
   create(input: CreateCoursePackRecordInput): Promise<StoredCoursePackDetailRecord>
   update(input: UpdateCoursePackRecordInput): Promise<StoredCoursePackDetailRecord | null>
