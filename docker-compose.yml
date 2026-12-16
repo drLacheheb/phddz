@@ -3,6 +3,10 @@ services:
     image: postgres:17-alpine
     container_name: phddz-postgres
     restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-phddz}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-phddz}
@@ -22,10 +26,12 @@ services:
 
   # Optional self-hosted S3 storage container (start with: docker compose --profile s3 up)
   rustfs:
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:${RUSTFS_TAG:-latest}
     container_name: phddz-rustfs
     profiles: ['s3']
     restart: unless-stopped
+    init: true
+    mem_limit: 512m
     # Keep S3 API & console bound to loopback; the API container reaches rustfs over the internal Docker network
     ports:
       - '127.0.0.1:9000:9000'
@@ -53,11 +59,17 @@ services:
       dockerfile: Dockerfile.api
     container_name: phddz-api
     restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
     ports:
       - '4000:4000'
     environment:
       - PORT=${PORT:-4000}
+      - NODE_OPTIONS=--max-old-space-size=384
       - DATABASE_URL=${DATABASE_URL:-postgres://phddz:phddz@postgres:5432/phddz}
+      - AUTO_MIGRATE=${AUTO_MIGRATE:-true}
       - STORAGE_DRIVER=${STORAGE_DRIVER:-local}
       - STORAGE_ROOT=/app/storage
       - S3_ENDPOINT=${S3_ENDPOINT:-}
@@ -71,11 +83,23 @@ services:
       - BETTER_AUTH_URL=${BETTER_AUTH_URL}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
     volumes:
-      - ./data:/app/data
-      - ./storage:/app/storage
+      - api_data:/app/data
+      - api_storage:/app/storage
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
     logging:
       driver: 'json-file'
       options:
@@ -88,16 +112,34 @@ services:
       dockerfile: Dockerfile.student
     container_name: phddz-student
     restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
     ports:
       - '4321:4321'
     environment:
       - HOST=0.0.0.0
       - PORT=4321
+      - NODE_OPTIONS=--max-old-space-size=384
       - API_INTERNAL_URL=http://api:4000
       - PUBLIC_API_URL=${PUBLIC_API_URL:-http://localhost:4000}
       - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-http://localhost:4321}
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4321/robots.txt').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
     logging:
       driver: 'json-file'
       options:
@@ -110,10 +152,21 @@ services:
       dockerfile: Dockerfile.admin
     container_name: phddz-admin
     restart: unless-stopped
+    init: true
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - '8080:80'
+      - '8080:8080'
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1']
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
     logging:
       driver: 'json-file'
       options:
@@ -123,3 +176,5 @@ services:
 volumes:
   postgres_data:
   rustfs_data:
+  api_data:
+  api_storage:

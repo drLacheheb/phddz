@@ -1,0 +1,37 @@
+# Version control & CI
+.git
+.github
+.gitignore
+
+# Dependencies & build outputs
+**/node_modules
+**/dist
+**/build
+**/.astro
+**/coverage
+
+# Local runtime state & secrets
+.env
+.env.*
+!.env.example
+data
+storage
+
+# Tests, reports, & documentation
+docs
+e2e
+playwright.config.ts
+lighthouserc.json
+playwright-report
+lighthouse-report
+.lighthouseci
+test-results
+**/*.spec.ts
+**/*.test.ts
+**/*.md
+
+# Editor & OS artifacts
+.DS_Store
+.vscode
+.idea
+*.log

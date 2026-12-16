@@ -1,39 +1,51 @@
+# syntax=docker/dockerfile:1
+
 # Build stage for PhDDZ Student App (Astro SSR)
 FROM node:26-alpine AS builder
-
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+ENV ASTRO_TELEMETRY_DISABLED=1
 WORKDIR /app
 
-RUN npm install -g corepack && corepack enable && corepack prepare pnpm@12.28.0 --activate
+RUN npm install -g pnpm@12.28.0
 
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/admin/package.json ./apps/admin/
 COPY apps/student/package.json ./apps/student/
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/i18n/package.json ./packages/i18n/
 COPY packages/ui/package.json ./packages/ui/
 
-RUN pnpm install
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile --filter student...
 
+COPY tsconfig.json ./
 COPY apps/student ./apps/student
 COPY packages/contracts ./packages/contracts
 COPY packages/i18n ./packages/i18n
 COPY packages/ui ./packages/ui
 
 RUN pnpm --filter student run build
-RUN pnpm --filter student deploy --prod /prod/student
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm --filter student deploy --prod /prod/student
 
-# Runtime stage (Astro standalone Node SSR server)
+# Minimal non-root runtime stage (only react, react-dom, and i18next in node_modules)
 FROM node:26-alpine AS runner
-
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=4321
 
-COPY --from=builder /prod/student/node_modules ./node_modules
-COPY --from=builder /app/apps/student/dist ./dist
-COPY --from=builder /app/apps/student/package.json ./package.json
+COPY --from=builder --chown=node:node /prod/student/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/apps/student/dist ./dist
+COPY --from=builder --chown=node:node /app/apps/student/package.json ./package.json
 
+USER node
 EXPOSE 4321
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 4321) + '/robots.txt').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 CMD ["node", "dist/server/entry.mjs"]

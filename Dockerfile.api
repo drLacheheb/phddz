@@ -1,37 +1,48 @@
+# syntax=docker/dockerfile:1
+
 # Build stage for PhDDZ API Service
 FROM node:26-alpine AS builder
-
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
 WORKDIR /app
 
-RUN npm install -g corepack && corepack enable && corepack prepare pnpm@12.28.0 --activate
+RUN npm install -g pnpm@12.28.0
 
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/api/package.json ./apps/api/
+COPY apps/admin/package.json ./apps/admin/
+COPY apps/student/package.json ./apps/student/
 COPY packages/contracts/package.json ./packages/contracts/
+COPY packages/i18n/package.json ./packages/i18n/
+COPY packages/ui/package.json ./packages/ui/
 
-RUN pnpm install
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile --filter api...
 
+COPY tsconfig.json ./
 COPY apps/api ./apps/api
 COPY packages/contracts ./packages/contracts
 
 RUN pnpm --filter api run build
-RUN pnpm --filter api deploy --prod /prod/api
 
-# Runtime stage
+# Minimal non-root runtime stage (zero node_modules — pure-JS deps bundled into dist/index.js)
 FROM node:26-alpine AS runner
-
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=4000
 
-COPY --from=builder /prod/api/node_modules ./node_modules
-COPY --from=builder /app/apps/api/dist ./dist
-COPY --from=builder /app/apps/api/src/infrastructure/db/migrations ./migrations
-COPY --from=builder /app/apps/api/package.json ./package.json
+RUN mkdir -p /app/data /app/storage/published /app/storage/inbox \
+    && chown -R node:node /app
 
-RUN mkdir -p /app/data /app/storage/published /app/storage/inbox
+COPY --from=builder --chown=node:node /app/apps/api/dist/index.js ./dist/index.js
+COPY --from=builder --chown=node:node /app/apps/api/src/infrastructure/db/migrations ./migrations
+COPY --from=builder --chown=node:node /app/apps/api/package.json ./package.json
 
+USER node
 EXPOSE 4000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 4000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 CMD ["node", "dist/index.js"]
