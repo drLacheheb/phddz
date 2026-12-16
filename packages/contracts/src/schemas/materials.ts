@@ -2,29 +2,14 @@ import { z } from 'zod'
 
 import { coursePackSchema } from './courses'
 import { examPaperSchema } from './exams'
-
-const SYMBOL_WORDS: readonly (readonly [RegExp, string])[] = [
-  [/\+/g, ' plus '],
-  [/#/g, ' sharp '],
-  [/&/g, ' and ']
-]
+import { toUrlSlug } from './slugs'
 
 /**
  * Builds a deterministic, URL safe ASCII slug from a material name.
  * Examples: `Machine Learning` to `machine-learning`, `C++` to `c-plus-plus`.
  */
 export function toMaterialSlug(name: string): string {
-  const expanded = SYMBOL_WORDS.reduce(
-    (text, [pattern, word]) => text.replaceAll(pattern, word),
-    name
-  )
-  return expanded
-    .normalize('NFD')
-    .replaceAll(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+/g, '')
-    .replaceAll(/-+$/g, '')
+  return toUrlSlug(name)
 }
 
 export interface MaterialSlugSource {
