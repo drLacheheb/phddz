@@ -98,6 +98,7 @@ export const env = {
   port: parsePort(process.env.PORT),
   allowedOrigins: parseAllowedOrigins(process.env.ALLOWED_ORIGINS),
   databaseUrl: process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
+  autoMigrate: parseBooleanFlag(process.env.AUTO_MIGRATE),
   storageDriver: parseStorageDriver(process.env.STORAGE_DRIVER),
   storageRoot: process.env.STORAGE_ROOT ?? path.resolve(process.cwd(), '../../storage'),
   s3: s3Config,

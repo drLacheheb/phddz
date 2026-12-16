@@ -1,10 +1,12 @@
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
+import process from 'node:process'
 
-import { PGlite } from '@electric-sql/pglite'
+import type { PGlite as PGliteInstance } from '@electric-sql/pglite'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
-import { drizzle as drizzlePglite } from 'drizzle-orm/pglite'
 import { drizzle as drizzlePostgres } from 'drizzle-orm/postgres-js'
+import { migrate as migratePostgres } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 
 import { env } from '../config/env'
@@ -14,8 +16,23 @@ export type AppDatabase = PgDatabase<PgQueryResultHKT, typeof schema>
 
 interface DatabaseConnection {
   db: AppDatabase
+  migrate: (migrationsFolder: string) => Promise<void>
   close: () => Promise<void>
 }
+
+interface PgliteModule {
+  PGlite: new (dataDir: string) => PGliteInstance
+}
+
+interface DrizzlePgliteModule {
+  drizzle: (client: PGliteInstance, config: { schema: typeof schema }) => AppDatabase
+}
+
+interface DrizzlePgliteMigratorModule {
+  migrate: (db: AppDatabase, config: { migrationsFolder: string }) => Promise<void>
+}
+
+const nodeRequire = createRequire(import.meta.url)
 
 function isPostgresUrl(databaseUrl: string): boolean {
   return databaseUrl.startsWith('postgres://') || databaseUrl.startsWith('postgresql://')
@@ -31,20 +48,49 @@ function resolvePgliteDataDir(databaseUrl: string): string {
   return resolved
 }
 
+function createPgliteConnection(databaseUrl: string): DatabaseConnection {
+  const { PGlite } = nodeRequire('@electric-sql/pglite') as PgliteModule
+  const { drizzle: drizzlePglite } = nodeRequire('drizzle-orm/pglite') as DrizzlePgliteModule
+  const pgliteClient = new PGlite(resolvePgliteDataDir(databaseUrl))
+  const db = drizzlePglite(pgliteClient, { schema })
+  return {
+    db,
+    migrate: async (migrationsFolder) => {
+      const { migrate: migratePglite } = nodeRequire(
+        'drizzle-orm/pglite/migrator'
+      ) as DrizzlePgliteMigratorModule
+      await migratePglite(db, { migrationsFolder })
+    },
+    close: () => pgliteClient.close()
+  }
+}
+
 function createDatabaseConnection(databaseUrl: string): DatabaseConnection {
   if (isPostgresUrl(databaseUrl)) {
     const sqlClient = postgres(databaseUrl)
+    const db = drizzlePostgres(sqlClient, { schema })
     return {
-      db: drizzlePostgres(sqlClient, { schema }),
+      db,
+      migrate: (migrationsFolder) => migratePostgres(db, { migrationsFolder }),
       close: () => sqlClient.end()
     }
   }
 
-  const pgliteClient = new PGlite(resolvePgliteDataDir(databaseUrl))
-  return {
-    db: drizzlePglite(pgliteClient, { schema }),
-    close: () => pgliteClient.close()
+  return createPgliteConnection(databaseUrl)
+}
+
+function resolveMigrationsFolder(): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'migrations'),
+    path.resolve(process.cwd(), 'src/infrastructure/db/migrations'),
+    path.resolve(process.cwd(), 'apps/api/src/infrastructure/db/migrations')
+  ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate
+    }
   }
+  throw new Error(`Could not locate Drizzle migrations folder (checked: ${candidates.join(', ')})`)
 }
 
 const GLOBAL_DB_SYMBOL = Symbol.for('phddz.databaseConnection')
@@ -55,9 +101,18 @@ interface GlobalWithDatabase {
 
 const globalForDatabase = globalThis as GlobalWithDatabase
 
-export function getDatabase(): AppDatabase {
+function getOrCreateConnection(): DatabaseConnection {
   globalForDatabase[GLOBAL_DB_SYMBOL] ??= createDatabaseConnection(env.databaseUrl)
-  return globalForDatabase[GLOBAL_DB_SYMBOL].db
+  return globalForDatabase[GLOBAL_DB_SYMBOL]
+}
+
+export function getDatabase(): AppDatabase {
+  return getOrCreateConnection().db
+}
+
+export async function runDatabaseMigrations(): Promise<void> {
+  const connection = getOrCreateConnection()
+  await connection.migrate(resolveMigrationsFolder())
 }
 
 export async function closeDatabase(): Promise<void> {

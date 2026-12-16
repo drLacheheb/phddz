@@ -1,4 +1,6 @@
-import { serve } from '@hono/node-server'
+import process from 'node:process'
+
+import { serve, type ServerType } from '@hono/node-server'
 import { Hono } from 'hono'
 
 import { auth } from './auth'
@@ -42,6 +44,7 @@ import {
   updateExamPaperUseCase
 } from './container'
 import { env } from './infrastructure/config/env'
+import { closeDatabase, runDatabaseMigrations } from './infrastructure/db'
 import { corsMiddleware } from './presentation/http/middlewares/cors'
 import { createRequireAdminMiddleware } from './presentation/http/middlewares/require-admin'
 import { createAdminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
@@ -138,11 +141,44 @@ app.route('/api/admin/exams', adminExamsRoutes)
 app.route('/api/admin/courses', adminCoursesRoutes)
 app.route('/api/admin/submissions', adminSubmissionsRoutes)
 
-if (!('env' in import.meta)) {
+function registerGracefulShutdown(server: ServerType): void {
+  let shuttingDown = false
+  const shutdown = (signal: NodeJS.Signals): void => {
+    if (shuttingDown) {
+      return
+    }
+    shuttingDown = true
+    console.info(`Received ${signal}, shutting down PhDDZ API server...`)
+    server.close(() => {
+      void closeDatabase().finally(() => {
+        process.exit(0)
+      })
+    })
+  }
+  process.once('SIGTERM', () => {
+    shutdown('SIGTERM')
+  })
+  process.once('SIGINT', () => {
+    shutdown('SIGINT')
+  })
+}
+
+async function startServer(): Promise<void> {
+  if (env.autoMigrate) {
+    await runDatabaseMigrations()
+  }
   console.info(`PhDDZ API server running on http://localhost:${String(env.port)}`)
-  serve({
+  const server = serve({
     fetch: app.fetch,
     port: env.port
+  })
+  registerGracefulShutdown(server)
+}
+
+if (!('env' in import.meta)) {
+  startServer().catch((error: unknown) => {
+    console.error('Failed to start PhDDZ API server:', error)
+    process.exit(1)
   })
 }
 
