@@ -21,6 +21,8 @@
 
 ## Screenshots
 
+### Desktop
+
 <div align="center">
 <table>
   <tr>
@@ -45,12 +47,43 @@
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/admin-exams-studio.png" alt="PhDDZ Admin Curation Studio" width="420" /><br />
-      <sub><b>Admin Curation Studio</b>: Protected taxonomy, exam publishing, and course sheet management</sub>
+      <img src="docs/screenshots/student-contribute-light.png" alt="PhDDZ Community Contributions page" width="420" /><br />
+      <sub><b>Community Contributions</b>: Guided 3-mode drop box for files, Drive links/notes, or both with zero login</sub>
     </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/admin-exams-studio.png" alt="PhDDZ Admin Curation Studio" width="420" /><br />
+      <sub><b>Admin Curation Studio</b>: Protected exam publishing, quick filters, and metadata management</sub>
+    </td>
+  </tr>
+  <tr>
     <td align="center" width="50%">
       <img src="docs/screenshots/admin-inbox-drawer.png" alt="PhDDZ Admin Submissions Inbox" width="420" /><br />
       <sub><b>Submissions Inbox</b>: Private contribution triage drawer with link copy, ZIP export, and safe file cleanup</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/admin-categories-light.png" alt="PhDDZ Categories and Search Aliases Drawer" width="420" /><br />
+      <sub><b>Categories &amp; Aliases</b>: Multilingual taxonomy curation with French, English, Arabic, and shorthand search aliases</sub>
+    </td>
+  </tr>
+</table>
+</div>
+
+### Mobile
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/mobile-student-exams-light.png" alt="PhDDZ Mobile PhD Exams in Light Mode" width="240" /><br />
+      <sub><b>Mobile Exams (Light)</b>: Compact filters, material pills, and touch-friendly preview/download cards</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/mobile-student-contribute-dark.png" alt="PhDDZ Mobile Contribute in Dark Mode" width="240" /><br />
+      <sub><b>Mobile Contribute (Dark)</b>: Step-by-step contribution mode picker sized for phone screens</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/mobile-admin-bottom-drawer.png" alt="PhDDZ Mobile Admin Bottom Drawer" width="240" /><br />
+      <sub><b>Mobile Admin Drawer</b>: Responsive bottom sheet for publishing and editing papers on mobile</sub>
     </td>
   </tr>
 </table>
