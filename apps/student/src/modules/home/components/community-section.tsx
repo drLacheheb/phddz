@@ -7,7 +7,7 @@ import LandingSection from './landing-section'
 const COMMUNITY_POINT_KEYS = [
   'home.community.points.noAccount',
   'home.community.points.privateReview',
-  'home.community.points.selfHosted'
+  'home.community.points.directHosted'
 ] as const
 
 export default function CommunitySection() {

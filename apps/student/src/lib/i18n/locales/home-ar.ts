@@ -103,7 +103,7 @@ export const homeAr = {
     points: {
       noAccount: 'دون إنشاء حساب',
       privateReview: 'مراجعة إشرافية خاصة',
-      selfHosted: 'ملفات PDF مستضافة مباشرة'
+      directHosted: 'ملفات PDF مستضافة مباشرة'
     },
     cta: 'أرسل امتحانات أو ملفات'
   },
