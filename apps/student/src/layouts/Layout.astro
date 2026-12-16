@@ -54,6 +54,15 @@ if (!existingVary) {
 } else if (!existingVary.toLowerCase().includes('cookie')) {
   Astro.response.headers.set('Vary', `${existingVary}, Cookie`)
 }
+if (!Astro.response.headers.has('Cache-Control')) {
+  const isCacheablePage = robots === 'index' && (Astro.response.status ?? 200) < 400
+  Astro.response.headers.set(
+    'Cache-Control',
+    isCacheablePage
+      ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600'
+      : 'private, no-cache'
+  )
+}
 
 const siteUrl = getSiteBaseUrl(Astro.url)
 const canonicalUrl = canonicalPath ? `${siteUrl}${canonicalPath}` : null

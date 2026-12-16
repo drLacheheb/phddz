@@ -1,23 +1,5 @@
 import type { APIRoute } from 'astro'
 
-import { getApiBaseUrl } from '../../../lib/api'
+import { proxyPublicJson } from '../../../lib/json-proxy'
 
-export const GET: APIRoute = async ({ url }) => {
-  const upstreamUrl = `${getApiBaseUrl()}/api/courses${url.search}`
-  try {
-    const upstream = await fetch(upstreamUrl)
-    const body = await upstream.text()
-    return new Response(body, {
-      status: upstream.status,
-      headers: {
-        'Content-Type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
-        'Cache-Control': 'no-cache'
-      }
-    })
-  } catch {
-    return new Response(JSON.stringify({ error: 'Archive API is unavailable' }), {
-      status: 502,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' }
-    })
-  }
-}
+export const GET: APIRoute = ({ url }) => proxyPublicJson(`/api/courses${url.search}`)
