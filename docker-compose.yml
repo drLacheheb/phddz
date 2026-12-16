@@ -59,7 +59,7 @@ services:
         max-size: '10m'
         max-file: '3'
 
-  # Optional self-hosted S3 storage container (start with: docker compose --profile s3 up)
+  # Optional S3-compatible storage container (start with: docker compose --profile s3 up)
   rustfs:
     image: rustfs/rustfs:${RUSTFS_TAG:-latest}
     container_name: phddz-rustfs
