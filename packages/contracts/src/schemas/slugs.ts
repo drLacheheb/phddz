@@ -99,6 +99,27 @@ export function getCoursePackDetailPath(pack: CoursePackSlugSource, sheetId?: st
   return basePath
 }
 
+export interface ExamFilePathSource {
+  id: string
+  downloadFilename: string
+}
+
+export function getExamFilePath(exam: ExamFilePathSource, download = false): string {
+  const basePath = `/files/exams/${encodeURIComponent(exam.id)}/${encodeURIComponent(exam.downloadFilename)}`
+  return download ? `${basePath}?download=1` : basePath
+}
+
+export interface CourseSheetFilePathSource {
+  coursePackId: string
+  id: string
+  downloadFilename: string
+}
+
+export function getCourseSheetFilePath(sheet: CourseSheetFilePathSource, download = false): string {
+  const basePath = `/files/courses/${encodeURIComponent(sheet.coursePackId)}/${encodeURIComponent(sheet.id)}/${encodeURIComponent(sheet.downloadFilename)}`
+  return download ? `${basePath}?download=1` : basePath
+}
+
 /**
  * Extracts the immutable exam or course pack ID from a hybrid slug URL param.
  * Supports both new 10-char short IDs and legacy 36-char UUIDs, with or without a slug prefix.
