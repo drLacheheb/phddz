@@ -1,4 +1,5 @@
 export type { CreateInitialAdminRecordInput, IAdminSetupRepository } from './IAdminSetupRepository'
+export type { CacheIncrementResult, ICacheStore } from './ICacheStore'
 export type {
   CreateCategoryRecordInput,
   ICategoryRepository,

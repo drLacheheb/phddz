@@ -38,7 +38,11 @@ import {
   UpdateExamPaperUseCase
 } from './application/use-cases'
 import { getDatabase } from './infrastructure/db'
-import { BetterAuthPasswordHasher, createFileStorageGateway } from './infrastructure/gateways'
+import {
+  BetterAuthPasswordHasher,
+  createCacheStore,
+  createFileStorageGateway
+} from './infrastructure/gateways'
 import {
   DrizzleAdminSetupRepository,
   DrizzleCategoryRepository,
@@ -49,6 +53,7 @@ import {
 
 // 1. Instantiate Infrastructure Repositories & Gateways
 const database = getDatabase()
+export const cacheStore = createCacheStore()
 export const fileStorageGateway = createFileStorageGateway()
 export const passwordHasher = new BetterAuthPasswordHasher()
 export const adminSetupRepository = new DrizzleAdminSetupRepository(database)

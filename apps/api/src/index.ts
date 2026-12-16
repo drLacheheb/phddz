@@ -6,6 +6,7 @@ import { Hono } from 'hono'
 import { auth } from './auth'
 import {
   addCourseSheetsUseCase,
+  cacheStore,
   completeInitialSetupUseCase,
   createCategoryItemUseCase,
   createCoursePackUseCase,
@@ -45,8 +46,17 @@ import {
 } from './container'
 import { env } from './infrastructure/config/env'
 import { closeDatabase, runDatabaseMigrations } from './infrastructure/db'
+import {
+  createCatalogCacheMiddleware,
+  createCatalogInvalidationMiddleware,
+  createNoStoreMiddleware
+} from './presentation/http/middlewares/catalog-cache'
 import { corsMiddleware } from './presentation/http/middlewares/cors'
 import { createRequireAdminMiddleware } from './presentation/http/middlewares/require-admin'
+import {
+  PUBLIC_CATALOG_CACHE_CONTROL,
+  PUBLIC_SEARCH_CACHE_CONTROL
+} from './presentation/http/responses/cacheHeaders'
 import { createAdminCategoriesRoutes } from './presentation/http/routes/admin/categories.routes'
 import { createAdminCoursesRoutes } from './presentation/http/routes/admin/courses.routes'
 import { createAdminExamsRoutes } from './presentation/http/routes/admin/exams.routes'
@@ -120,14 +130,32 @@ const publicSubmissionsRoutes = createPublicSubmissionsRoutes({
   submitContributionUseCase,
   rateLimit: {
     maxRequests: env.submissionRateLimitMax,
-    windowMs: env.submissionRateLimitWindowMs
+    windowMs: env.submissionRateLimitWindowMs,
+    cacheStore
   }
 })
+const catalogCache = createCatalogCacheMiddleware({
+  cacheStore,
+  ttlSeconds: env.catalogCacheTtlSeconds,
+  cacheControl: PUBLIC_CATALOG_CACHE_CONTROL
+})
+const searchCache = createCatalogCacheMiddleware({
+  cacheStore,
+  ttlSeconds: Math.min(env.catalogCacheTtlSeconds, 120),
+  cacheControl: PUBLIC_SEARCH_CACHE_CONTROL
+})
+const invalidateCatalog = createCatalogInvalidationMiddleware(cacheStore)
+const adminNoStore = createNoStoreMiddleware()
 
 app.use('*', corsMiddleware)
 app.on(['POST', 'GET'], '/api/auth/*', (c) => auth.handler(c.req.raw))
 app.route('/api/health', healthRoutes)
 app.route('/api/setup', setupRoutes)
+app.use('/api/exams/*', catalogCache)
+app.use('/api/courses/*', catalogCache)
+app.use('/api/materials/*', catalogCache)
+app.use('/api/discovery/*', catalogCache)
+app.use('/api/search/*', searchCache)
 app.route('/api/exams', publicExamsRoutes)
 app.route('/api/courses', publicCoursesRoutes)
 app.route('/api/materials', publicMaterialsRoutes)
@@ -135,7 +163,11 @@ app.route('/api/discovery', publicDiscoveryRoutes)
 app.route('/api/search', publicSearchRoutes)
 app.route('/api/submissions', publicSubmissionsRoutes)
 
+app.use('/api/admin/*', adminNoStore)
 app.use('/api/admin/*', requireAdmin)
+app.use('/api/admin/categories/*', invalidateCatalog)
+app.use('/api/admin/exams/*', invalidateCatalog)
+app.use('/api/admin/courses/*', invalidateCatalog)
 app.route('/api/admin/categories', adminCategoriesRoutes)
 app.route('/api/admin/exams', adminExamsRoutes)
 app.route('/api/admin/courses', adminCoursesRoutes)
@@ -150,7 +182,7 @@ function registerGracefulShutdown(server: ServerType): void {
     shuttingDown = true
     console.info(`Received ${signal}, shutting down PhDDZ API server...`)
     server.close(() => {
-      void closeDatabase().finally(() => {
+      void Promise.allSettled([closeDatabase(), cacheStore.close()]).finally(() => {
         process.exit(0)
       })
     })

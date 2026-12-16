@@ -6,6 +6,7 @@ import type {
   ListPublicMaterialsUseCase
 } from '../../../../application/use-cases'
 import { respondWithDomainError } from '../../errors/map-domain-error'
+import { PUBLIC_CATALOG_CACHE_CONTROL } from '../../responses/cacheHeaders'
 
 export interface PublicMaterialsRouteDeps {
   listPublicMaterialsUseCase: ListPublicMaterialsUseCase
@@ -31,7 +32,9 @@ export function createPublicMaterialsRoutes(deps: PublicMaterialsRouteDeps): Hon
     }
 
     try {
-      return c.json(await deps.listPublicMaterialsUseCase.execute(parsed.data))
+      const result = await deps.listPublicMaterialsUseCase.execute(parsed.data)
+      c.header('Cache-Control', PUBLIC_CATALOG_CACHE_CONTROL)
+      return c.json(result)
     } catch (error: unknown) {
       return respondWithDomainError(c, error)
     }
@@ -39,7 +42,9 @@ export function createPublicMaterialsRoutes(deps: PublicMaterialsRouteDeps): Hon
 
   routes.get('/:slug', async (c) => {
     try {
-      return c.json(await deps.getPublicMaterialHubUseCase.execute(c.req.param('slug')))
+      const result = await deps.getPublicMaterialHubUseCase.execute(c.req.param('slug'))
+      c.header('Cache-Control', PUBLIC_CATALOG_CACHE_CONTROL)
+      return c.json(result)
     } catch (error: unknown) {
       return respondWithDomainError(c, error)
     }

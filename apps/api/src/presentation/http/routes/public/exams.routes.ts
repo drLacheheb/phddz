@@ -11,6 +11,7 @@ import {
   buildPdfFileResponse,
   PUBLIC_PDF_CACHE_CONTROL
 } from '../../responses/buildPdfFileResponse'
+import { PUBLIC_CATALOG_CACHE_CONTROL } from '../../responses/cacheHeaders'
 
 export interface PublicExamsRouteDeps {
   listPublicExamPapersUseCase: ListPublicExamPapersUseCase
@@ -63,6 +64,7 @@ function registerPublicListRoute(routes: Hono, deps: PublicExamsRouteDeps): void
 
     try {
       const result = await deps.listPublicExamPapersUseCase.execute(parsedFilters.data)
+      c.header('Cache-Control', PUBLIC_CATALOG_CACHE_CONTROL)
       return c.json(result)
     } catch (error: unknown) {
       return respondWithDomainError(c, error)
@@ -74,6 +76,7 @@ function registerPublicDetailRoutes(routes: Hono, deps: PublicExamsRouteDeps): v
   routes.get('/:id', async (c) => {
     try {
       const result = await deps.getPublicExamPaperUseCase.execute(c.req.param('id'))
+      c.header('Cache-Control', PUBLIC_CATALOG_CACHE_CONTROL)
       return c.json(result)
     } catch (error: unknown) {
       return respondWithDomainError(c, error)

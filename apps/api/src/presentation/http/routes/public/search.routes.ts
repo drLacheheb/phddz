@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 
 import type { SearchPublicArchiveUseCase } from '../../../../application/use-cases'
 import { respondWithDomainError } from '../../errors/map-domain-error'
+import { PUBLIC_SEARCH_CACHE_CONTROL } from '../../responses/cacheHeaders'
 
 export interface PublicSearchRouteDeps {
   searchPublicArchiveUseCase: SearchPublicArchiveUseCase
@@ -19,7 +20,9 @@ export function createPublicSearchRoutes(deps: PublicSearchRouteDeps): Hono {
     }
 
     try {
-      return c.json(await deps.searchPublicArchiveUseCase.execute(parsed.data.query))
+      const result = await deps.searchPublicArchiveUseCase.execute(parsed.data.query)
+      c.header('Cache-Control', PUBLIC_SEARCH_CACHE_CONTROL)
+      return c.json(result)
     } catch (error: unknown) {
       return respondWithDomainError(c, error)
     }

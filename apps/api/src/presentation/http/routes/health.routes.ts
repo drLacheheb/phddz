@@ -9,5 +9,6 @@ healthRoutes.get('/', (c) => {
     service: 'phddz-api',
     timestamp: new Date().toISOString()
   }
+  c.header('Cache-Control', 'no-store')
   return c.json(payload)
 })
