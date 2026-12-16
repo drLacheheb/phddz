@@ -11,6 +11,7 @@ import type {
   UpdateAdminSubmissionUseCase
 } from '../../../../application/use-cases'
 import { respondWithDomainError } from '../../errors/map-domain-error'
+import { buildAttachmentDownloadResponse } from '../../responses/buildPdfFileResponse'
 
 export interface AdminSubmissionsRouteDeps {
   listAdminSubmissionsUseCase: ListAdminSubmissionsUseCase
@@ -69,37 +70,29 @@ function registerSubmissionReadRoutes(routes: Hono, deps: AdminSubmissionsRouteD
 }
 
 function registerSubmissionDownloadRoutes(routes: Hono, deps: AdminSubmissionsRouteDeps): void {
-  routes.get('/:id/files/archive', async (c) => {
+  routes.on(['GET', 'HEAD'], '/:id/files/archive', async (c) => {
     try {
       const result = await deps.downloadSubmissionArchiveUseCase.execute(c.req.param('id'))
-      return new Response(result.bytes.slice(), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/zip',
-          'Content-Disposition': `attachment; filename="${result.downloadFilename}"`,
-          'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'private, no-store'
-        }
+      return buildAttachmentDownloadResponse(c.req.raw, {
+        bytes: result.bytes,
+        contentType: 'application/zip',
+        downloadFilename: result.downloadFilename
       })
     } catch (error: unknown) {
       return respondWithDomainError(c, error)
     }
   })
 
-  routes.get('/:id/files/:fileId', async (c) => {
+  routes.on(['GET', 'HEAD'], '/:id/files/:fileId', async (c) => {
     try {
       const result = await deps.getSubmissionFileUseCase.execute({
         submissionId: c.req.param('id'),
         fileId: c.req.param('fileId')
       })
-      return new Response(result.bytes.slice(), {
-        status: 200,
-        headers: {
-          'Content-Type': result.mimeType,
-          'Content-Disposition': `attachment; filename="${result.downloadFilename}"`,
-          'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'private, no-store'
-        }
+      return buildAttachmentDownloadResponse(c.req.raw, {
+        bytes: result.bytes,
+        contentType: result.mimeType,
+        downloadFilename: result.downloadFilename
       })
     } catch (error: unknown) {
       return respondWithDomainError(c, error)

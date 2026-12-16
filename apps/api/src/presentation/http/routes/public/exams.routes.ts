@@ -7,6 +7,10 @@ import type {
   ListPublicExamPapersUseCase
 } from '../../../../application/use-cases'
 import { respondWithDomainError } from '../../errors/map-domain-error'
+import {
+  buildPdfFileResponse,
+  PUBLIC_PDF_CACHE_CONTROL
+} from '../../responses/buildPdfFileResponse'
 
 export interface PublicExamsRouteDeps {
   listPublicExamPapersUseCase: ListPublicExamPapersUseCase
@@ -76,19 +80,18 @@ function registerPublicDetailRoutes(routes: Hono, deps: PublicExamsRouteDeps): v
     }
   })
 
-  routes.get('/:id/file', async (c) => {
+  routes.on(['GET', 'HEAD'], '/:id/file', async (c) => {
     try {
       const result = await deps.getExamPaperFileUseCase.execute(c.req.param('id'))
       const disposition = c.req.query('download') === '1' ? 'attachment' : 'inline'
 
-      return new Response(result.bytes.slice(), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `${disposition}; filename="${result.downloadFilename}"`,
-          'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'no-cache'
-        }
+      return buildPdfFileResponse(c.req.raw, {
+        bytes: result.bytes,
+        downloadFilename: result.downloadFilename,
+        updatedAt: result.updatedAt,
+        canonicalPath: result.canonicalPath,
+        disposition,
+        cacheControl: PUBLIC_PDF_CACHE_CONTROL
       })
     } catch (error: unknown) {
       return respondWithDomainError(c, error)

@@ -1,3 +1,5 @@
+import { getCoursePackDetailPath } from 'contracts'
+
 import { buildCourseSheetDownloadFilename } from '../../../domain/courses/buildCourseSheetDownloadFilename'
 import { DomainError } from '../../../domain/errors/DomainError'
 import type { ICoursePackRepository } from '../../ports/ICoursePackRepository'
@@ -11,6 +13,8 @@ export interface GetCourseSheetFileCommand {
 export interface CourseSheetFileResult {
   bytes: Uint8Array
   downloadFilename: string
+  updatedAt: Date
+  canonicalPath: string
 }
 
 export class GetCourseSheetFileUseCase {
@@ -45,7 +49,9 @@ export class GetCourseSheetFileUseCase {
         materialName: pack.materialName,
         category: sheet.category,
         title: sheet.title
-      })
+      }),
+      updatedAt: sheet.updatedAt,
+      canonicalPath: getCoursePackDetailPath(pack)
     }
   }
 }

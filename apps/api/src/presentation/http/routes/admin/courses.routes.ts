@@ -24,6 +24,10 @@ import type {
 } from '../../../../application/use-cases'
 import { DomainError, type PdfUploadPayload } from '../../../../domain'
 import { respondWithDomainError } from '../../errors/map-domain-error'
+import {
+  buildPdfFileResponse,
+  PRIVATE_PDF_CACHE_CONTROL
+} from '../../responses/buildPdfFileResponse'
 
 export interface AdminCoursesRouteDeps {
   listCoursePacksUseCase: ListCoursePacksUseCase
@@ -262,21 +266,20 @@ function registerCourseSheetItemRoutes(routes: Hono, deps: AdminCoursesRouteDeps
 }
 
 function registerCourseSheetFileRoute(routes: Hono, deps: AdminCoursesRouteDeps): void {
-  routes.get('/:id/sheets/:sheetId/file', async (c) => {
+  routes.on(['GET', 'HEAD'], '/:id/sheets/:sheetId/file', async (c) => {
     try {
       const result = await deps.getCourseSheetFileUseCase.execute({
         coursePackId: c.req.param('id'),
         sheetId: c.req.param('sheetId')
       })
       const disposition = c.req.query('download') === '1' ? 'attachment' : 'inline'
-      return new Response(result.bytes.slice(), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `${disposition}; filename="${result.downloadFilename}"`,
-          'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'private, no-store'
-        }
+      return buildPdfFileResponse(c.req.raw, {
+        bytes: result.bytes,
+        downloadFilename: result.downloadFilename,
+        updatedAt: result.updatedAt,
+        disposition,
+        cacheControl: PRIVATE_PDF_CACHE_CONTROL,
+        noIndex: true
       })
     } catch (error: unknown) {
       return respondWithDomainError(c, error)

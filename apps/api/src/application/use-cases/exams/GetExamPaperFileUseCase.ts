@@ -1,3 +1,5 @@
+import { getExamDetailPath } from 'contracts'
+
 import { DomainError } from '../../../domain/errors/DomainError'
 import { buildExamDownloadFilename } from '../../../domain/exams/buildExamDownloadFilename'
 import type { IExamPaperRepository } from '../../ports/IExamPaperRepository'
@@ -6,6 +8,8 @@ import type { IFileStorageGateway } from '../../ports/IFileStorageGateway'
 export interface ExamPaperFileResult {
   bytes: Uint8Array
   downloadFilename: string
+  updatedAt: Date
+  canonicalPath: string
 }
 
 export class GetExamPaperFileUseCase {
@@ -36,7 +40,9 @@ export class GetExamPaperFileUseCase {
         specialtyName: record.specialtyName,
         coeff: record.coeff,
         language: record.language
-      })
+      }),
+      updatedAt: record.updatedAt,
+      canonicalPath: getExamDetailPath(record)
     }
   }
 }

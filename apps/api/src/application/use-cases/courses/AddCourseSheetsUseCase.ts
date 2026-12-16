@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import type { CourseSheetCategory, CourseSheetDto } from 'contracts'
 
 import {
@@ -8,6 +6,7 @@ import {
 } from '../../../domain/courses/courseSheetTitleValidation'
 import { DomainError } from '../../../domain/errors/DomainError'
 import { assertValidPdfUpload, type PdfUploadPayload } from '../../../domain/exams/pdfValidation'
+import { generatePublicShortId } from '../../../domain/shared/generatePublicShortId'
 import type {
   CreateCourseSheetRecordInput,
   ICoursePackRepository
@@ -44,7 +43,7 @@ function prepareSheetUploads(items: CourseSheetUploadItem[]): PreparedSheetUploa
     const title = normalizeCourseSheetTitle(
       rawTitle && rawTitle.length > 0 ? rawTitle : deriveDefaultSheetTitle(item.file.fileName)
     )
-    const id = randomUUID()
+    const id = generatePublicShortId()
     return {
       id,
       title,
