@@ -9,9 +9,9 @@ export const homeEn = {
   resourceCount_one: '{{count}} resource',
   resourceCount_other: '{{count}} resources',
   hero: {
-    title: 'Clean Algerian CS PhD Exams & Course Packs.',
+    title: 'Clean Algerian PhD Exams & Course Packs.',
     subtitle:
-      'Curated Typst PDFs hosted directly on PhDDZ. Separate Coeff 1 and Coeff 3 exams, S1 to S10 university packs, zero login, zero dead Drive links.',
+      'Curated PDFs hosted directly on PhDDZ. Separate Coeff 1 and Coeff 3 exams, S1 to S10 university packs, zero login, zero dead Drive links.',
     searchLabel: 'Search archive',
     searchPlaceholder: "Search 'USTHB 2025', 'Compilation S5', 'reseaux'...",
     clearSearch: 'Clear search',
@@ -42,7 +42,7 @@ export const homeEn = {
   },
   workflows: {
     eyebrow: 'Structured Archive',
-    title: 'Two focused libraries, built for CS students in Algeria.',
+    title: 'Two focused libraries, built for university students in Algeria.',
     subtitle:
       'Switch seamlessly between doctoral entrance exams and undergraduate-to-master university course packs.',
     examsEyebrow: 'Concours de Doctorat',
@@ -74,9 +74,9 @@ export const homeEn = {
   },
   community: {
     eyebrow: 'Open Community Curation',
-    title: 'Help build the permanent Algerian CS archive.',
+    title: 'Help build the permanent Algerian PhD archive.',
     description:
-      'Raw exam photos, PDFs, ZIP folders, or Google Drive links are reviewed privately by curators and typeset cleanly in Typst before publishing.',
+      'Raw exam photos, PDFs, ZIP folders, or Google Drive links are reviewed privately by curators and formatted cleanly into PDFs before publishing.',
     points: {
       noAccount: 'Zero account needed',
       privateReview: 'Private admin review',

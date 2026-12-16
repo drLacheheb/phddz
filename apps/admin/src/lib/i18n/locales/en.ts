@@ -66,7 +66,7 @@ export const en = {
   },
   categories: {
     title: 'Categories',
-    subtitle: 'Algerian universities, CS materials, and PhD specialties.',
+    subtitle: 'Algerian universities, materials, and PhD specialties.',
     loading: 'Loading categories...',
     loadErrorTitle: 'Unable to load categories',
     loadErrorDescription: 'Could not reach the server to load categories.',
@@ -116,7 +116,7 @@ export const en = {
       },
       materials: {
         label: 'Materials',
-        placeholder: 'Add CS material (e.g. Algorithms & Complexity)...',
+        placeholder: 'Add material (e.g. Algorithms & Complexity)...',
         singular: 'material',
         editTitle: 'Edit Material',
         emptyTitle: 'No materials yet',

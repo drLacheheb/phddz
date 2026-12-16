@@ -55,7 +55,7 @@ export const submissionsEn = {
     filesPurgedNotice: 'Raw files were permanently purged from inbox storage.',
     noFilesNotice: 'No raw files were attached to this submission.',
     adminNoteLabel: 'Internal curator note',
-    adminNotePlaceholder: 'Add triage notes, Typst transcription status, or follow-up details...',
+    adminNotePlaceholder: 'Add triage notes, formatting status, or follow-up details...',
     adminNoteHint: 'Private to admins, never shown publicly',
     saveNote: 'Save note',
     savingNote: 'Saving...',

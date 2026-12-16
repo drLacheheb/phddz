@@ -9,7 +9,7 @@ export const en = {
     loadErrorTitle: 'Unable to load exam papers',
     loadErrorDescription: 'The archive server could not be reached. Please try again.',
     retry: 'Try again',
-    footerTagline: 'Open Algerian CS Archive.',
+    footerTagline: 'Open Algerian Academic Archive.',
     footerDisclaimer: 'Independent student archive. Not affiliated with any university.'
   },
   notFound: {
@@ -34,7 +34,7 @@ export const en = {
   archive: {
     title: 'PhD Exams',
     subtitle:
-      'Curated Algerian CS Concours de Doctorat papers. Preview in browser or download directly.',
+      'Curated Algerian Concours de Doctorat papers. Preview in browser or download directly.',
     paperCount_one: '{{count}} paper',
     paperCount_other: '{{count}} papers',
     paperCountFiltered_one: '{{shown}} of {{count}} paper',
@@ -86,7 +86,7 @@ export const en = {
   },
   courses: {
     title: 'Course Packs',
-    subtitle: 'Curated Algerian CS university Cours, TDs, and TPs organized from S1 to S10.',
+    subtitle: 'Curated Algerian university Cours, TDs, and TPs organized from S1 to S10.',
     packCount_one: '{{count}} pack',
     packCount_other: '{{count}} packs',
     packCountFiltered_one: '{{shown}} of {{count}} pack',
@@ -147,7 +147,7 @@ export const en = {
   },
   materials: {
     title: 'Materials',
-    subtitle: 'Every CS subject connected across PhD entrance exams and university course packs.',
+    subtitle: 'Every subject connected across PhD entrance exams and university course packs.',
     materialCount_one: '{{count}} material',
     materialCount_other: '{{count}} materials',
     materialCountFiltered_one: '{{shown}} of {{count}} material',
@@ -165,7 +165,7 @@ export const en = {
     examCount_other: '{{count}} PhD Exams',
     packCount_one: '{{count}} Course Pack',
     packCount_other: '{{count}} Course Packs',
-    directoryAria: 'CS materials directory',
+    directoryAria: 'Materials directory',
     loading: 'Loading materials...',
     loadErrorTitle: 'Unable to load materials',
     emptyTitle: 'No materials available yet',

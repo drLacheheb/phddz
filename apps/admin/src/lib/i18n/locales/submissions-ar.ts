@@ -75,7 +75,7 @@ export const submissionsAr = {
     filesPurgedNotice: 'تم حذف الملفات الأولية نهائيًا من تخزين الوارد.',
     noFilesNotice: 'لم تُرفق أي ملفات أولية مع هذه المساهمة.',
     adminNoteLabel: 'ملاحظة المشرف الداخلية',
-    adminNotePlaceholder: 'أضف ملاحظات الفرز أو حالة تحويل Typst أو تفاصيل المتابعة...',
+    adminNotePlaceholder: 'أضف ملاحظات الفرز أو حالة التحرير أو تفاصيل المتابعة...',
     adminNoteHint: 'خاصة بالمشرفين فقط، لا تظهر للعامة أبدًا',
     saveNote: 'حفظ الملاحظة',
     savingNote: 'جارٍ الحفظ...',

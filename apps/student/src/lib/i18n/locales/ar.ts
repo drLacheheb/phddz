@@ -9,7 +9,7 @@ export const ar = {
     loadErrorTitle: 'تعذر تحميل أوراق الامتحانات',
     loadErrorDescription: 'تعذر الاتصال بخادم الأرشيف. يرجى المحاولة مرة أخرى.',
     retry: 'إعادة المحاولة',
-    footerTagline: 'أرشيف مفتوح للإعلام الآلي بالجزائر.',
+    footerTagline: 'أرشيف أكاديمي مفتوح للطلبة بالجزائر.',
     footerDisclaimer: 'أرشيف طلابي مستقل، غير تابع لأي جامعة.'
   },
   notFound: {
@@ -33,8 +33,7 @@ export const ar = {
   },
   archive: {
     title: 'امتحانات الدكتوراه',
-    subtitle:
-      'أوراق مسابقات الدكتوراه في الإعلام الآلي بالجزائر. عاينها في المتصفح أو حمّلها مباشرة.',
+    subtitle: 'أوراق مسابقات الدكتوراه بالجزائر. عاينها في المتصفح أو حمّلها مباشرة.',
     paperCount_zero: '0 أوراق',
     paperCount_one: 'ورقة واحدة',
     paperCount_two: 'ورقتان',
@@ -94,7 +93,7 @@ export const ar = {
   },
   courses: {
     title: 'حزم الدروس',
-    subtitle: 'دروس وأعمال موجهة وتطبيقية مختارة لطلبة الإعلام الآلي بالجزائر منظمة من S1 إلى S10.',
+    subtitle: 'دروس وأعمال موجهة وتطبيقية جامعية مختارة بالجزائر منظمة من S1 إلى S10.',
     packCount_zero: '0 حزم',
     packCount_one: 'حزمة واحدة',
     packCount_two: 'حزمتان',
@@ -179,7 +178,7 @@ export const ar = {
   },
   materials: {
     title: 'المقاييس',
-    subtitle: 'كل مقاييس الإعلام الآلي مرتبطة بين مسابقات الدكتوراه وحزم الدروس الجامعية.',
+    subtitle: 'كل المقاييس مرتبطة بين مسابقات الدكتوراه وحزم الدروس الجامعية.',
     materialCount_zero: '0 مقاييس',
     materialCount_one: 'مقياس واحد',
     materialCount_two: 'مقياسان',
@@ -213,7 +212,7 @@ export const ar = {
     packCount_few: '{{count}} حزم دروس',
     packCount_many: '{{count}} حزمة دروس',
     packCount_other: '{{count}} حزمة دروس',
-    directoryAria: 'دليل مقاييس الإعلام الآلي',
+    directoryAria: 'دليل المقاييس',
     loading: 'جارٍ تحميل المقاييس...',
     loadErrorTitle: 'تعذر تحميل المقاييس',
     emptyTitle: 'لا توجد مقاييس متاحة بعد',

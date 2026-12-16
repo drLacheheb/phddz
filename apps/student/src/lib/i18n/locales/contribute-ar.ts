@@ -58,8 +58,7 @@ export const contributeAr = {
   },
   success: {
     title: 'تم استلام مساهمتك',
-    description:
-      'شكرًا لك. وصلت مساهمتك الآن إلى الصندوق الخاص بالمشرفين للمراجعة والتنسيق عبر Typst.',
+    description: 'شكرًا لك. وصلت مساهمتك الآن إلى الصندوق الخاص بالمشرفين للمراجعة والتدقيق.',
     referenceLabel: 'رقم المرجع',
     contributorLabel: 'أُرسلت باسم',
     anonymousName: 'مجهول',

@@ -54,7 +54,7 @@ export const contributeEn = {
   success: {
     title: 'Contribution received',
     description:
-      'Thank you. Your submission is now in the private curator inbox for review and Typst formatting.',
+      'Thank you. Your submission is now in the private curator inbox for review and verification.',
     referenceLabel: 'Reference ID',
     contributorLabel: 'Submitted as',
     anonymousName: 'Anonymous',
