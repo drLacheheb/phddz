@@ -234,34 +234,30 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
       (await ctx.app.request('/api/admin/submissions?page=0', { headers: AUTH_HEADER })).status
     ).toBe(400)
 
-    // Download single raw file securely
-    const firstFile = filesReceipt.files[0]
-    const fileRes = await ctx.app.request(
-      `/api/admin/submissions/${filesReceipt.id}/files/${firstFile?.id ?? ''}`,
-      { headers: AUTH_HEADER }
-    )
+    const fileUrl = `/api/admin/submissions/${filesReceipt.id}/files/${filesReceipt.files[0]?.id ?? ''}`
+    const fileRes = await ctx.app.request(fileUrl, { headers: AUTH_HEADER })
     expect(fileRes.status).toBe(200)
     expect(fileRes.headers.get('content-type')).toBe('application/pdf')
     expect(fileRes.headers.get('content-disposition')).toBe(
-      'attachment; filename="USTHB_2025_AI.pdf"'
+      'attachment; filename="USTHB_2025_AI.pdf"; filename*=UTF-8\'\'USTHB_2025_AI.pdf'
     )
-    expect(fileRes.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(fileRes.headers.get('content-security-policy')).toBe('sandbox')
+    expect(fileRes.headers.get('x-robots-tag')).toBe('noindex, nofollow')
     expect(new Uint8Array(await fileRes.arrayBuffer())).toEqual(SAMPLE_PDF)
 
-    // Download all files as ZIP archive
     const zipRes = await ctx.app.request(
       `/api/admin/submissions/${filesReceipt.id}/files/archive`,
-      {
-        headers: AUTH_HEADER
-      }
+      { headers: AUTH_HEADER }
     )
     expect(zipRes.status).toBe(200)
     expect(zipRes.headers.get('content-type')).toBe('application/zip')
+    expect(zipRes.headers.get('content-security-policy')).toBe('sandbox')
     expect(zipRes.headers.get('content-disposition')).toMatch(
-      /^attachment; filename="submission_amina-esi_.*\.zip"$/
+      /^attachment; filename="submission_amina-esi_.*\.zip"; filename\*=UTF-8''submission_amina-esi_.*\.zip$/
     )
-    const zipBytes = new Uint8Array(await zipRes.arrayBuffer())
-    expect(zipBytes.slice(0, 4)).toEqual(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))
+    expect(new Uint8Array(await zipRes.arrayBuffer()).slice(0, 4)).toEqual(
+      new Uint8Array([0x50, 0x4b, 0x03, 0x04])
+    )
 
     // Update status and internal curator note
     const patchRes = await ctx.app.request(`/api/admin/submissions/${filesReceipt.id}`, {

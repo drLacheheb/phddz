@@ -486,8 +486,12 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
       )
       expect(downloadRes.status()).toBe(200)
       expect(downloadRes.headers()['content-disposition']).toBe(
-        'attachment; filename="USTHB_2025_AI_Coeff1.pdf"'
+        `attachment; filename="USTHB_2025_AI_Coeff1.pdf"; filename*=UTF-8''USTHB_2025_AI_Coeff1.pdf`
       )
+      expect(downloadRes.headers()['cache-control']).toBe('private, no-store')
+      expect(downloadRes.headers()['content-security-policy']).toBe('sandbox')
+      expect(downloadRes.headers()['x-robots-tag']).toBe('noindex, nofollow')
+      expect(downloadRes.headers()['accept-ranges']).toBe('bytes')
       expect(await downloadRes.body()).toEqual(SAMPLE_PDF_BUFFER)
 
       const zipRes = await page.request.get(
@@ -495,6 +499,9 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
       )
       expect(zipRes.status()).toBe(200)
       expect(zipRes.headers()['content-type']).toBe('application/zip')
+      expect(zipRes.headers()['cache-control']).toBe('private, no-store')
+      expect(zipRes.headers()['content-security-policy']).toBe('sandbox')
+      expect(zipRes.headers()['x-robots-tag']).toBe('noindex, nofollow')
       expect((await zipRes.body()).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
 
       // Audit open Review Drawer in WCAG + UX/UI compliance
@@ -547,6 +554,10 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
         `/api/admin/exams/${publishedExam.id}/file`
       )
       expect(publishedPdfAfterPurge.status()).toBe(200)
+      expect(publishedPdfAfterPurge.headers()['cache-control']).toBe('private, no-cache')
+      expect(publishedPdfAfterPurge.headers()['x-robots-tag']).toBe('noindex, nofollow')
+      expect(publishedPdfAfterPurge.headers()['accept-ranges']).toBe('bytes')
+      expect(publishedPdfAfterPurge.headers().etag).toMatch(/^"[a-f0-9]{32}"$/)
       expect(await publishedPdfAfterPurge.body()).toEqual(SAMPLE_PDF_BUFFER)
 
       // Close drawer and verify Arabic RTL layout + drawer flipping left + WCAG

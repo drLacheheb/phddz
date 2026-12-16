@@ -149,13 +149,47 @@ describe('Public PhD exams HTTP routes (PGlite integration)', () => {
     expect(inlineRes.status).toBe(200)
     expect(inlineRes.headers.get('content-type')).toBe('application/pdf')
     expect(inlineRes.headers.get('content-disposition')).toBe(
-      'inline; filename="USTHB-Algiers_2025_AI_Coeff3_FR.pdf"'
+      'inline; filename="USTHB-Algiers_2025_AI_Coeff3_FR.pdf"; filename*=UTF-8\'\'USTHB-Algiers_2025_AI_Coeff3_FR.pdf'
     )
+    expect(inlineRes.headers.get('accept-ranges')).toBe('bytes')
+    expect(inlineRes.headers.get('cache-control')).toContain('public, max-age=3600')
+    expect(inlineRes.headers.get('last-modified')).toBeTruthy()
+    const etag = inlineRes.headers.get('etag')
+    expect(etag).toMatch(/^"[0-9a-f]{32}"$/)
+
+    const notModifiedRes = await ctx.app.request(`/api/exams/${exam.id}/file`, {
+      headers: { 'If-None-Match': etag ?? '' }
+    })
+    expect(notModifiedRes.status).toBe(304)
+    expect((await notModifiedRes.arrayBuffer()).byteLength).toBe(0)
+
+    const partialRes = await ctx.app.request(`/api/exams/${exam.id}/file`, {
+      headers: { Range: 'bytes=0-7' }
+    })
+    expect(partialRes.status).toBe(206)
+    expect(partialRes.headers.get('content-range')).toBe(
+      `bytes 0-7/${String(SAMPLE_PDF.byteLength)}`
+    )
+    expect(partialRes.headers.get('content-length')).toBe('8')
+    expect(await partialRes.text()).toBe('%PDF-1.7')
+
+    const badRangeRes = await ctx.app.request(`/api/exams/${exam.id}/file`, {
+      headers: { Range: 'bytes=9999-10000' }
+    })
+    expect(badRangeRes.status).toBe(416)
+    expect(badRangeRes.headers.get('content-range')).toBe(
+      `bytes */${String(SAMPLE_PDF.byteLength)}`
+    )
+
+    const headRes = await ctx.app.request(`/api/exams/${exam.id}/file`, { method: 'HEAD' })
+    expect(headRes.status).toBe(200)
+    expect(headRes.headers.get('content-length')).toBe(String(SAMPLE_PDF.byteLength))
+    expect((await headRes.arrayBuffer()).byteLength).toBe(0)
 
     const downloadRes = await ctx.app.request(`/api/exams/${exam.id}/file?download=1`)
     expect(downloadRes.status).toBe(200)
     expect(downloadRes.headers.get('content-disposition')).toBe(
-      'attachment; filename="USTHB-Algiers_2025_AI_Coeff3_FR.pdf"'
+      'attachment; filename="USTHB-Algiers_2025_AI_Coeff3_FR.pdf"; filename*=UTF-8\'\'USTHB-Algiers_2025_AI_Coeff3_FR.pdf'
     )
   })
 

@@ -200,8 +200,11 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
     )
     expect(fileRes.status).toBe(200)
     expect(fileRes.headers.get('content-disposition')).toBe(
-      'attachment; filename="USTHB_S5_Compilation_TD-01-Lexical-Analysis.pdf"'
+      'attachment; filename="USTHB_S5_Compilation_TD-01-Lexical-Analysis.pdf"; filename*=UTF-8\'\'USTHB_S5_Compilation_TD-01-Lexical-Analysis.pdf'
     )
+    expect(fileRes.headers.get('cache-control')).toBe('private, no-cache')
+    expect(fileRes.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+    expect(fileRes.headers.get('accept-ranges')).toBe('bytes')
 
     // Linked university and material cannot be deleted while referenced by a course pack
     const blockedUniDelete = await app.request(`/api/admin/categories/universities/${uni.id}`, {

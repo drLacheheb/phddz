@@ -204,12 +204,30 @@ describe('Public Course Packs HTTP routes (PGlite integration)', () => {
       throw new Error('Expected TD sheet in detail response')
     }
 
+    expect(tdSheet.id).toMatch(/^[a-z0-9]{10}$/)
+
     const fileRes = await app.request(
       `/api/courses/${populatedPack.id}/sheets/${tdSheet.id}/file?download=1`
     )
     expect(fileRes.status).toBe(200)
     expect(fileRes.headers.get('content-disposition')).toBe(
-      'attachment; filename="USTHB_S5_Compilation_TD-01-Lexical-Analysis.pdf"'
+      'attachment; filename="USTHB_S5_Compilation_TD-01-Lexical-Analysis.pdf"; filename*=UTF-8\'\'USTHB_S5_Compilation_TD-01-Lexical-Analysis.pdf'
     )
+    expect(fileRes.headers.get('accept-ranges')).toBe('bytes')
+    const etag = fileRes.headers.get('etag')
+    expect(etag).toMatch(/^"[0-9a-f]{32}"$/)
+
+    const notModifiedRes = await app.request(
+      `/api/courses/${populatedPack.id}/sheets/${tdSheet.id}/file`,
+      { headers: { 'If-None-Match': etag ?? '' } }
+    )
+    expect(notModifiedRes.status).toBe(304)
+
+    const partialRes = await app.request(
+      `/api/courses/${populatedPack.id}/sheets/${tdSheet.id}/file`,
+      { headers: { Range: 'bytes=0-3' } }
+    )
+    expect(partialRes.status).toBe(206)
+    expect(await partialRes.text()).toBe('%PDF')
   })
 })

@@ -159,6 +159,21 @@ describe('Admin & Setup HTTP routes (PGlite integration)', () => {
     const inlineRes = await app.request(`/api/admin/exams/${exam.id}/file`)
     expect(inlineRes.status).toBe(200)
     expect(inlineRes.headers.get('content-disposition')).toContain('inline; filename=')
+    expect(inlineRes.headers.get('content-disposition')).toContain("filename*=UTF-8''")
+    expect(inlineRes.headers.get('cache-control')).toBe('private, no-cache')
+    expect(inlineRes.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+    expect(inlineRes.headers.get('accept-ranges')).toBe('bytes')
+    const etag = inlineRes.headers.get('etag')
+    expect(etag).toMatch(/^"[0-9a-f]{32}"$/)
+
+    const notModifiedRes = await app.request(`/api/admin/exams/${exam.id}/file`, {
+      headers: { 'If-None-Match': etag ?? '' }
+    })
+    expect(notModifiedRes.status).toBe(304)
+
+    const headRes = await app.request(`/api/admin/exams/${exam.id}/file`, { method: 'HEAD' })
+    expect(headRes.status).toBe(200)
+    expect((await headRes.arrayBuffer()).byteLength).toBe(0)
 
     const downloadRes = await app.request(`/api/admin/exams/${exam.id}/file?download=1`)
     expect(downloadRes.headers.get('content-disposition')).toContain('attachment; filename=')

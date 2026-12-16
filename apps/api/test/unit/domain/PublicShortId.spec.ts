@@ -2,7 +2,9 @@ import {
   extractPublicResourceId,
   getCoursePackDetailPath,
   getCoursePackSlug,
+  getCourseSheetFilePath,
   getExamDetailPath,
+  getExamFilePath,
   getExamSlug,
   PUBLIC_SHORT_ID_LENGTH
 } from 'contracts'
@@ -77,5 +79,41 @@ describe('generatePublicShortId and hybrid slug URLs', () => {
     expect(extractPublicResourceId(legacyUuid)).toBe(legacyUuid)
     expect(extractPublicResourceId(`usthb-ai-2025-coeff-3-${legacyUuid}`)).toBe(legacyUuid)
     expect(extractPublicResourceId('does-not-exist')).toBe('does-not-exist')
+  })
+
+  it('builds clean public /files PDF URLs for exams and course sheets', () => {
+    expect(
+      getExamFilePath({
+        id: 'k7m2p9x4q1',
+        downloadFilename: 'USTHB_2025_AI_Coeff3_FR.pdf'
+      })
+    ).toBe('/files/exams/k7m2p9x4q1/USTHB_2025_AI_Coeff3_FR.pdf')
+    expect(
+      getExamFilePath(
+        {
+          id: 'k7m2p9x4q1',
+          downloadFilename: 'USTHB_2025_AI_Coeff3_FR.pdf'
+        },
+        true
+      )
+    ).toBe('/files/exams/k7m2p9x4q1/USTHB_2025_AI_Coeff3_FR.pdf?download=1')
+
+    expect(
+      getCourseSheetFilePath({
+        coursePackId: 'r4n8v2q1m3',
+        id: 'a1b2c3d4e5',
+        downloadFilename: 'USTHB_S5_Compilation_TD-01.pdf'
+      })
+    ).toBe('/files/courses/r4n8v2q1m3/a1b2c3d4e5/USTHB_S5_Compilation_TD-01.pdf')
+    expect(
+      getCourseSheetFilePath(
+        {
+          coursePackId: 'r4n8v2q1m3',
+          id: 'a1b2c3d4e5',
+          downloadFilename: 'USTHB_S5_Compilation_TD-01.pdf'
+        },
+        true
+      )
+    ).toBe('/files/courses/r4n8v2q1m3/a1b2c3d4e5/USTHB_S5_Compilation_TD-01.pdf?download=1')
   })
 })

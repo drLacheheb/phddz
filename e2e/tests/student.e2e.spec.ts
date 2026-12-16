@@ -354,7 +354,8 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await page.goto(`${STUDENT_URL}${coeff3Path}`)
     await expect(page.getByRole('heading', { name: 'Artificial Intelligence' })).toBeVisible()
     await expect(page.getByText(seeded.aiCoeff3.downloadFilename).first()).toBeVisible()
-    await expect(page.locator('iframe[src*="/file"]')).toBeVisible()
+    const examPdfPath = `/files/exams/${seeded.aiCoeff3.id}/${seeded.aiCoeff3.downloadFilename}`
+    await expect(page.locator(`iframe[src="${examPdfPath}"]`)).toBeVisible()
     await expect(page.getByText(/Companion paper from the same concours/i)).toBeVisible()
 
     // Audit preview page in both Light and Dark modes
@@ -374,15 +375,42 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expect(page.getByRole('heading', { name: 'Data Science' })).toBeVisible()
     await expect(page.getByText(/Companion paper from the same concours/i)).toHaveCount(0)
 
-    // Verify clean filename attachment download without auth
-    const downloadRes = await publicContext.request.get(
-      `${STUDENT_URL}/api/exams/${seeded.aiCoeff3.id}/file?download=1`
-    )
+    // Verify clean /files PDF URL delivery: attachment download, RFC 5987, ETag/304, Range/206, HEAD, canonical Link, and 301 filename redirect
+    const downloadRes = await publicContext.request.get(`${STUDENT_URL}${examPdfPath}?download=1`)
     expect(downloadRes.status()).toBe(200)
     expect(downloadRes.headers()['content-type']).toBe('application/pdf')
     expect(downloadRes.headers()['content-disposition']).toBe(
-      'attachment; filename="USTHB_2025_Artificial-Intelligence_Coeff3_FR.pdf"'
+      'attachment; filename="USTHB_2025_Artificial-Intelligence_Coeff3_FR.pdf"; filename*=UTF-8\'\'USTHB_2025_Artificial-Intelligence_Coeff3_FR.pdf'
     )
+    expect(downloadRes.headers()['accept-ranges']).toBe('bytes')
+    expect(downloadRes.headers()['cache-control']).toContain('public, max-age=3600')
+    expect(downloadRes.headers()['x-robots-tag']).toBe('noindex, nofollow')
+    expect(downloadRes.headers().link).toBe(`<${STUDENT_URL}${coeff3Path}>; rel="canonical"`)
+    const etag = downloadRes.headers().etag
+    expect(etag).toMatch(/^"[0-9a-f]{32}"$/)
+
+    const notModifiedRes = await publicContext.request.get(`${STUDENT_URL}${examPdfPath}`, {
+      headers: { 'If-None-Match': etag ?? '' }
+    })
+    expect(notModifiedRes.status()).toBe(304)
+
+    const partialRes = await publicContext.request.get(`${STUDENT_URL}${examPdfPath}`, {
+      headers: { Range: 'bytes=0-7' }
+    })
+    expect(partialRes.status()).toBe(206)
+    expect(partialRes.headers()['content-range']).toMatch(/^bytes 0-7\//)
+    expect(await partialRes.text()).toBe('%PDF-1.7')
+
+    const headRes = await publicContext.request.head(`${STUDENT_URL}${examPdfPath}`)
+    expect(headRes.status()).toBe(200)
+    expect(headRes.headers()['content-type']).toBe('application/pdf')
+
+    const staleFilenameRedirect = await publicContext.request.get(
+      `${STUDENT_URL}/files/exams/${seeded.aiCoeff3.id}/stale-old-name.pdf?download=1`,
+      { maxRedirects: 0 }
+    )
+    expect(staleFilenameRedirect.status()).toBe(301)
+    expect(staleFilenameRedirect.headers().location).toBe(`${examPdfPath}?download=1`)
 
     // Verify missing exam renders clean 404 page
     const missingRes = await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
@@ -508,23 +536,31 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       requireActiveNav: true
     })
 
-    // Switch docked preview to TD 02 and verify slug URL stays intact + clean download
+    // Switch docked preview to TD 02 and verify slug URL + clean /files PDF URL + headers
     await page.getByRole('button', { name: 'Preview TD 02: LL(1) Parsing' }).click()
     await expect(page).toHaveURL(new RegExp(`${compilationPath}\\?sheet=`))
     await expect(page.getByText('USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf')).toBeVisible()
-    const iframe = page.locator('iframe[src*="/sheets/"][src*="/file"]')
+    const iframe = page.locator(
+      `iframe[src*="/files/courses/${seeded.compilationPack.id}/"][src$="USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf"]`
+    )
     await expect(iframe).toBeVisible()
 
     const downloadHref = await page
       .getByRole('link', { name: 'Download TD 02: LL(1) Parsing' })
       .getAttribute('href')
-    expect(downloadHref).toContain('/file?download=1')
+    expect(downloadHref).toMatch(
+      new RegExp(
+        `^/files/courses/${seeded.compilationPack.id}/[a-z0-9]{10}/USTHB_S5_Compilation_TD-02-LL-1-Parsing\\.pdf\\?download=1$`
+      )
+    )
     const downloadRes = await publicContext.request.get(`${STUDENT_URL}${downloadHref ?? ''}`)
     expect(downloadRes.status()).toBe(200)
     expect(downloadRes.headers()['content-type']).toBe('application/pdf')
     expect(downloadRes.headers()['content-disposition']).toBe(
-      'attachment; filename="USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf"'
+      'attachment; filename="USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf"; filename*=UTF-8\'\'USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf'
     )
+    expect(downloadRes.headers()['x-robots-tag']).toBe('noindex, nofollow')
+    expect(downloadRes.headers().link).toBe(`<${STUDENT_URL}${compilationPath}>; rel="canonical"`)
 
     // CON-6: Pack with only TD sheets omits Cours and TPs sections completely
     await page.goto(`${STUDENT_URL}${osPath}`)
@@ -929,10 +965,11 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     }
 
     const pdfHeadersRes = await publicContext.request.get(
-      `${STUDENT_URL}/api/exams/${seeded.aiCoeff3.id}/file`
+      `${STUDENT_URL}/files/exams/${seeded.aiCoeff3.id}/${seeded.aiCoeff3.downloadFilename}`
     )
     expect(pdfHeadersRes.status()).toBe(200)
     expect(pdfHeadersRes.headers()['x-robots-tag']).toBe('noindex, nofollow')
+    expect(pdfHeadersRes.headers().link).toBe(`<${STUDENT_URL}${coeff3Path}>; rel="canonical"`)
 
     // 2. Verify / and /exams canonical metadata & JSON-LD
     await page.goto(`${STUDENT_URL}/`)
