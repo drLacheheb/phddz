@@ -1,7 +1,6 @@
-import type { StorageBucket } from 'contracts'
 import { describe, expect, it } from 'vitest'
 
-import type { StoredFileMetadata } from '../../../src/application/ports'
+import type { SaveFileInput, StoredFileMetadata } from '../../../src/application/ports'
 import { SubmitContributionUseCase } from '../../../src/application/use-cases'
 import { DomainError } from '../../../src/domain'
 import { FakeFileStorageGateway } from '../../mocks/FakeFileStorageGateway'
@@ -13,16 +12,12 @@ const SAMPLE_PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 class FailOnSecondSaveStorageGateway extends FakeFileStorageGateway {
   private saveCount = 0
 
-  override save(
-    bucket: StorageBucket,
-    storageKey: string,
-    content: Uint8Array
-  ): Promise<StoredFileMetadata> {
+  override save(input: SaveFileInput): Promise<StoredFileMetadata> {
     this.saveCount += 1
     if (this.saveCount === 2) {
       return Promise.reject(new Error('Disk full'))
     }
-    return super.save(bucket, storageKey, content)
+    return super.save(input)
   }
 }
 
@@ -47,6 +42,11 @@ describe('SubmitContributionUseCase', () => {
     expect(receipt.files.map((file) => file.originalFilename)).toEqual([
       'usthb_2025.pdf',
       'page2.png'
+    ])
+    const storedKeys = storage.listKeys('inbox')
+    expect(storedKeys.map((key) => storage.getContentType('inbox', key))).toEqual([
+      'application/pdf',
+      'image/png'
     ])
     expect('storageKey' in (receipt.files[0] as object)).toBe(false)
 

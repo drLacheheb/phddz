@@ -1,20 +1,46 @@
+import { createHash } from 'node:crypto'
+
 import type { StorageBucket } from 'contracts'
 
-import type { IFileStorageGateway, StoredFileMetadata } from '../../src/application/ports'
+import type {
+  FileByteRange,
+  IFileStorageGateway,
+  SaveFileInput,
+  StoredFileMetadata,
+  StoredFileStat,
+  StoredFileStream
+} from '../../src/application/ports'
+
+interface FakeStoredObject {
+  bytes: Uint8Array
+  contentType: string
+  etag: string
+  lastModified: Date
+}
+
+function computeDigestEtag(bytes: Uint8Array): string {
+  const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 32)
+  return `"${digest}"`
+}
 
 export class FakeFileStorageGateway implements IFileStorageGateway {
-  private readonly files = new Map<string, Uint8Array>()
+  private readonly files = new Map<string, FakeStoredObject>()
 
   private key(bucket: StorageBucket, storageKey: string): string {
     return `${bucket}:${storageKey}`
   }
 
-  save(
-    bucket: StorageBucket,
-    storageKey: string,
-    content: Uint8Array
-  ): Promise<StoredFileMetadata> {
-    this.files.set(this.key(bucket, storageKey), content)
+  save(input: SaveFileInput): Promise<StoredFileMetadata> {
+    const { bucket, storageKey, content } = input
+    const trimmedType = input.contentType?.trim()
+    const contentType =
+      trimmedType && trimmedType.length > 0 ? trimmedType : 'application/octet-stream'
+    this.files.set(this.key(bucket, storageKey), {
+      bytes: content,
+      contentType,
+      etag: computeDigestEtag(content),
+      lastModified: new Date()
+    })
     return Promise.resolve({
       storageKey,
       bucket,
@@ -23,7 +49,40 @@ export class FakeFileStorageGateway implements IFileStorageGateway {
   }
 
   read(bucket: StorageBucket, storageKey: string): Promise<Uint8Array | null> {
-    return Promise.resolve(this.files.get(this.key(bucket, storageKey)) ?? null)
+    return Promise.resolve(this.files.get(this.key(bucket, storageKey))?.bytes ?? null)
+  }
+
+  stat(bucket: StorageBucket, storageKey: string): Promise<StoredFileStat | null> {
+    const entry = this.files.get(this.key(bucket, storageKey))
+    if (!entry) {
+      return Promise.resolve(null)
+    }
+    return Promise.resolve({
+      sizeBytes: entry.bytes.byteLength,
+      etag: entry.etag,
+      lastModified: entry.lastModified
+    })
+  }
+
+  readStream(
+    bucket: StorageBucket,
+    storageKey: string,
+    range?: FileByteRange
+  ): Promise<StoredFileStream | null> {
+    const entry = this.files.get(this.key(bucket, storageKey))
+    if (!entry) {
+      return Promise.resolve(null)
+    }
+    const slice = range ? entry.bytes.slice(range.start, range.end + 1) : entry.bytes.slice()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        if (slice.byteLength > 0) {
+          controller.enqueue(slice)
+        }
+        controller.close()
+      }
+    })
+    return Promise.resolve({ stream, contentLength: slice.byteLength })
   }
 
   delete(bucket: StorageBucket, storageKey: string): Promise<boolean> {
@@ -32,6 +91,10 @@ export class FakeFileStorageGateway implements IFileStorageGateway {
 
   exists(bucket: StorageBucket, storageKey: string): Promise<boolean> {
     return Promise.resolve(this.files.has(this.key(bucket, storageKey)))
+  }
+
+  getContentType(bucket: StorageBucket, storageKey: string): string | undefined {
+    return this.files.get(this.key(bucket, storageKey))?.contentType
   }
 
   listKeys(bucket: StorageBucket): string[] {

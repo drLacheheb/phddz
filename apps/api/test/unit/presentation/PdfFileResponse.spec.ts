@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import type { FileByteRange, StoredFileStream } from '../../../src/application/ports'
 import {
   buildAttachmentDownloadResponse,
   buildPdfFileResponse,
@@ -10,10 +11,23 @@ import {
 const SAMPLE_BYTES = new TextEncoder().encode('%PDF-1.7\n0123456789abcdef\n%%EOF')
 const UPDATED_AT = new Date('2026-01-15T12:00:00.000Z')
 
+function createStreamOpener(bytes: Uint8Array) {
+  return vi.fn((range?: FileByteRange): Promise<StoredFileStream | null> => {
+    const slice = range ? bytes.slice(range.start, range.end + 1) : bytes.slice()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(slice)
+        controller.close()
+      }
+    })
+    return Promise.resolve({ stream, contentLength: slice.byteLength })
+  })
+}
+
 describe('buildPdfFileResponse and buildAttachmentDownloadResponse', () => {
-  it('sets strong ETag, RFC 5987 Content-Disposition, caching, and returns 304 on match', () => {
+  it('sets strong ETag, RFC 5987 Content-Disposition, caching, and returns 304 on match', async () => {
     const req = new Request('http://localhost/api/exams/abc/file')
-    const res = buildPdfFileResponse(req, {
+    const res = await buildPdfFileResponse(req, {
       bytes: SAMPLE_BYTES,
       downloadFilename: 'USTHB_2026_AI_Coeff3_EN.pdf',
       updatedAt: UPDATED_AT,
@@ -37,7 +51,7 @@ describe('buildPdfFileResponse and buildAttachmentDownloadResponse', () => {
     const conditionalReq = new Request('http://localhost/api/exams/abc/file', {
       headers: { 'If-None-Match': `W/${etag ?? ''}` }
     })
-    const notModified = buildPdfFileResponse(conditionalReq, {
+    const notModified = await buildPdfFileResponse(conditionalReq, {
       bytes: SAMPLE_BYTES,
       downloadFilename: 'USTHB_2026_AI_Coeff3_EN.pdf',
       updatedAt: UPDATED_AT,
@@ -47,87 +61,74 @@ describe('buildPdfFileResponse and buildAttachmentDownloadResponse', () => {
     expect(notModified.status).toBe(304)
   })
 
-  it('serves 206 byte ranges, suffix ranges, 416 unsatisfiable ranges, If-Range fallback, and HEAD', async () => {
-    const firstRes = buildPdfFileResponse(new Request('http://localhost/file'), {
-      bytes: SAMPLE_BYTES,
+  it('skips opening storage streams on 304, HEAD, and 416 while streaming exact byte ranges on 206', async () => {
+    const etag = '"0123456789abcdef0123456789abcdef"'
+    const openStream = createStreamOpener(SAMPLE_BYTES)
+    const baseOptions = {
+      sizeBytes: SAMPLE_BYTES.byteLength,
+      etag,
+      openStream,
       downloadFilename: 'exam.pdf',
       updatedAt: UPDATED_AT,
-      disposition: 'inline',
+      disposition: 'inline' as const,
       cacheControl: PRIVATE_PDF_CACHE_CONTROL,
       noIndex: true
-    })
-    expect(firstRes.headers.get('x-robots-tag')).toBe('noindex, nofollow')
-    const etag = firstRes.headers.get('etag') ?? ''
+    }
 
-    const partialRes = buildPdfFileResponse(
+    const notModified = await buildPdfFileResponse(
+      new Request('http://localhost/file', { headers: { 'If-None-Match': etag } }),
+      baseOptions
+    )
+    expect(notModified.status).toBe(304)
+    expect(notModified.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+
+    const headRes = await buildPdfFileResponse(
+      new Request('http://localhost/file', { method: 'HEAD' }),
+      baseOptions
+    )
+    expect(headRes.status).toBe(200)
+    expect(headRes.headers.get('content-length')).toBe(String(SAMPLE_BYTES.byteLength))
+    expect((await headRes.arrayBuffer()).byteLength).toBe(0)
+
+    const badRangeRes = await buildPdfFileResponse(
+      new Request('http://localhost/file', { headers: { Range: 'bytes=999-1200' } }),
+      baseOptions
+    )
+    expect(badRangeRes.status).toBe(416)
+    expect(openStream).not.toHaveBeenCalled()
+
+    const partialRes = await buildPdfFileResponse(
       new Request('http://localhost/file', { headers: { Range: 'bytes=0-7', 'If-Range': etag } }),
-      {
-        bytes: SAMPLE_BYTES,
-        downloadFilename: 'exam.pdf',
-        updatedAt: UPDATED_AT,
-        disposition: 'inline',
-        cacheControl: PRIVATE_PDF_CACHE_CONTROL
-      }
+      baseOptions
     )
     expect(partialRes.status).toBe(206)
     expect(await partialRes.text()).toBe('%PDF-1.7')
+    expect(openStream).toHaveBeenCalledWith({ start: 0, end: 7 })
 
-    const suffixRes = buildPdfFileResponse(
+    const suffixRes = await buildPdfFileResponse(
       new Request('http://localhost/file', { headers: { Range: 'bytes=-5' } }),
-      {
-        bytes: SAMPLE_BYTES,
-        downloadFilename: 'exam.pdf',
-        updatedAt: UPDATED_AT,
-        disposition: 'inline',
-        cacheControl: PRIVATE_PDF_CACHE_CONTROL
-      }
+      baseOptions
     )
     expect(suffixRes.status).toBe(206)
     expect(await suffixRes.text()).toBe('%%EOF')
 
-    const mismatchedIfRange = buildPdfFileResponse(
+    const mismatchedIfRange = await buildPdfFileResponse(
       new Request('http://localhost/file', {
         headers: { Range: 'bytes=0-7', 'If-Range': '"stale-etag"' }
       }),
-      {
-        bytes: SAMPLE_BYTES,
-        downloadFilename: 'exam.pdf',
-        updatedAt: UPDATED_AT,
-        disposition: 'inline',
-        cacheControl: PRIVATE_PDF_CACHE_CONTROL
-      }
+      baseOptions
     )
     expect(mismatchedIfRange.status).toBe(200)
-
-    const badRangeRes = buildPdfFileResponse(
-      new Request('http://localhost/file', { headers: { Range: 'bytes=999-1200' } }),
-      {
-        bytes: SAMPLE_BYTES,
-        downloadFilename: 'exam.pdf',
-        updatedAt: UPDATED_AT,
-        disposition: 'inline',
-        cacheControl: PRIVATE_PDF_CACHE_CONTROL
-      }
-    )
-    expect(badRangeRes.status).toBe(416)
-
-    const headRes = buildPdfFileResponse(new Request('http://localhost/file', { method: 'HEAD' }), {
-      bytes: SAMPLE_BYTES,
-      downloadFilename: 'exam.pdf',
-      updatedAt: UPDATED_AT,
-      disposition: 'inline',
-      cacheControl: PRIVATE_PDF_CACHE_CONTROL
-    })
-    expect(headRes.status).toBe(200)
-    expect(headRes.headers.get('content-length')).toBe(String(SAMPLE_BYTES.byteLength))
-    expect((await headRes.arrayBuffer()).byteLength).toBe(0)
+    expect(await mismatchedIfRange.text()).toBe(new TextDecoder().decode(SAMPLE_BYTES))
   })
 
-  it('hardens untrusted attachment downloads with sandbox CSP, no-store, noindex, and ranges', async () => {
-    const res = buildAttachmentDownloadResponse(
+  it('hardens untrusted attachment downloads with sandbox CSP, no-store, noindex, and streamed ranges', async () => {
+    const openStream = createStreamOpener(SAMPLE_BYTES)
+    const res = await buildAttachmentDownloadResponse(
       new Request('http://localhost/api/admin/submissions/1/files/2'),
       {
-        bytes: SAMPLE_BYTES,
+        sizeBytes: SAMPLE_BYTES.byteLength,
+        openStream,
         contentType: 'application/pdf',
         downloadFilename: 'raw_scan.pdf'
       }
@@ -141,17 +142,19 @@ describe('buildPdfFileResponse and buildAttachmentDownloadResponse', () => {
     expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow')
     expect(res.headers.get('accept-ranges')).toBe('bytes')
 
-    const partial = buildAttachmentDownloadResponse(
+    const partial = await buildAttachmentDownloadResponse(
       new Request('http://localhost/api/admin/submissions/1/files/2', {
         headers: { Range: 'bytes=0-3' }
       }),
       {
-        bytes: SAMPLE_BYTES,
+        sizeBytes: SAMPLE_BYTES.byteLength,
+        openStream,
         contentType: 'application/pdf',
         downloadFilename: 'raw_scan.pdf'
       }
     )
     expect(partial.status).toBe(206)
     expect(await partial.text()).toBe('%PDF')
+    expect(openStream).toHaveBeenLastCalledWith({ start: 0, end: 3 })
   })
 })

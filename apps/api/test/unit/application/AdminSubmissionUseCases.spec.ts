@@ -103,7 +103,10 @@ describe('Admin submissions use cases', () => {
     })
     expect(single.mimeType).toBe('application/pdf')
     expect(single.downloadFilename).toBe('coeff1.pdf')
-    expect(single.bytes).toEqual(SAMPLE_PDF)
+    const openedSingle = await single.openStream()
+    expect(new Uint8Array(await new Response(openedSingle?.stream).arrayBuffer())).toEqual(
+      SAMPLE_PDF
+    )
 
     const archive = await h.downloadArchive.execute(created.id)
     expect(archive.downloadFilename).toMatch(/^submission_amina-esi_.*\.zip$/)
@@ -112,7 +115,12 @@ describe('Admin submissions use cases', () => {
 
   it('purges raw files from inbox without touching published catalog storage (CON-1)', async () => {
     const h = createHarness()
-    await h.storage.save('published', 'exam_published_1.pdf', SAMPLE_PDF)
+    await h.storage.save({
+      bucket: 'published',
+      storageKey: 'exam_published_1.pdf',
+      content: SAMPLE_PDF,
+      contentType: 'application/pdf'
+    })
 
     const created = await h.submit.execute({
       mode: 'both',
@@ -141,7 +149,12 @@ describe('Admin submissions use cases', () => {
 
   it('deletes a submission and its inbox files while leaving published storage untouched', async () => {
     const h = createHarness()
-    await h.storage.save('published', 'exam_published_keep.pdf', SAMPLE_PDF)
+    await h.storage.save({
+      bucket: 'published',
+      storageKey: 'exam_published_keep.pdf',
+      content: SAMPLE_PDF,
+      contentType: 'application/pdf'
+    })
 
     const created = await h.submit.execute({
       mode: 'files',

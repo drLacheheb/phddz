@@ -248,7 +248,11 @@ describe('Course Pack & Sheet Use Cases', () => {
     expect(downloaded.downloadFilename).toBe(
       'USTHB-Algiers_S5_Compilation_TD-01-Lexical-Analysis.pdf'
     )
-    expect(downloaded.bytes).toEqual(VALID_PDF_2)
+    expect(downloaded.sizeBytes).toBe(VALID_PDF_2.byteLength)
+    const openedSheet = await downloaded.openStream()
+    expect(new Uint8Array(await new Response(openedSheet?.stream).arrayBuffer())).toEqual(
+      VALID_PDF_2
+    )
 
     await h.deleteSheet.execute({ coursePackId: pack.id, sheetId: second.id })
     expect(h.storage.listKeys('published').length).toBe(1)
