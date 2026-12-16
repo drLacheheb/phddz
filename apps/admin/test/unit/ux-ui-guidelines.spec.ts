@@ -67,7 +67,8 @@ const PLACEHOLDER_PATTERN = /\{\{(\w+)\}\}/g
 const BANNED_GLOSSARY_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
   { label: 'jargon "canonical"', pattern: /\bcanonical\b/i },
   { label: 'vague CTA "click here"', pattern: /\bclick here\b/i },
-  { label: 'inconsistent Arabic term "المادة" (use "المقياس")', pattern: /المادة/ }
+  { label: 'inconsistent Arabic term "المادة" (use "المقياس")', pattern: /المادة/ },
+  { label: 'em/en dash separator ("—" or "–")', pattern: /[—–]/ }
 ]
 
 function walkSourceFiles(dir: string): string[] {

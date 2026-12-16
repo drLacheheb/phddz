@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { expectAccessible } from '../helpers/a11y'
 import { expectStrictMobileLayout } from '../helpers/mobile-layout'
+import { expectValidSeoPage } from '../helpers/seo'
 import { expectUxUiCompliance } from '../helpers/ux-ui-audit'
 
 const ADMIN_EMAIL = 'curator@phddz.org'
@@ -93,12 +94,12 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
       await adminPage.goto('/exams')
       const adminPagination = adminPage.locator('[data-slot="pagination-bar"]')
       await expect(adminPagination).toBeVisible()
-      await expect(adminPagination.getByText(/^Showing 1–12 of /)).toBeVisible()
+      await expect(adminPagination.getByText(/^Showing 1 to 12 of /)).toBeVisible()
       await expect(adminPage.locator('tbody tr')).toHaveCount(12)
 
       await adminPagination.getByRole('button', { name: 'Go to page 2' }).click()
       await expect(adminPage).toHaveURL(/page=2/)
-      await expect(adminPagination.getByText(/^Showing 13–/)).toBeVisible()
+      await expect(adminPagination.getByText(/^Showing 13 to /)).toBeVisible()
       await expectAccessible(adminPage, 'admin /exams?page=2')
       await expectUxUiCompliance(adminPage, 'admin /exams?page=2', { requireActiveNav: true })
 
@@ -110,10 +111,10 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
       await adminPage.goto('/categories')
       const catPagination = adminPage.locator('[data-slot="pagination-bar"]')
       await expect(catPagination).toBeVisible()
-      await expect(catPagination.getByText(/^Showing 1–10 of /)).toBeVisible()
+      await expect(catPagination.getByText(/^Showing 1 to 10 of /)).toBeVisible()
       await catPagination.getByRole('button', { name: 'Go to page 2' }).click()
       await expect(adminPage).toHaveURL(/page=2/)
-      await expect(catPagination.getByText(/^Showing 11–/)).toBeVisible()
+      await expect(catPagination.getByText(/^Showing 11 to /)).toBeVisible()
 
       // Admin mobile 360px strict layout check on paginated /exams
       await adminPage.setViewportSize({ width: 360, height: 800 })
@@ -126,9 +127,17 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
       const studentPage = await studentContext.newPage()
 
       await studentPage.goto(`${STUDENT_URL}/exams`)
+      await expectValidSeoPage(studentPage, {
+        canonicalUrl: `${STUDENT_URL}/exams`,
+        ogType: 'website',
+        robotsPolicy: 'index',
+        expectedPrevUrl: null,
+        expectedNextUrl: `${STUDENT_URL}/exams?page=2`,
+        expectedSchemaTypes: ['WebSite', 'CollectionPage']
+      })
       const studentPagination = studentPage.locator('[data-slot="pagination-bar"]')
       await expect(studentPagination).toBeVisible()
-      await expect(studentPagination.getByText(/^Showing 1–12 of /)).toBeVisible()
+      await expect(studentPagination.getByText(/^Showing 1 to 12 of /)).toBeVisible()
       await expect(
         studentPage.getByRole('list', { name: 'Exam papers list' }).locator('[data-slot="item"]')
       ).toHaveCount(12)
@@ -136,7 +145,7 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
       // Navigate to page 2 via numbered link
       await studentPagination.getByRole('link', { name: 'Go to page 2' }).click()
       await expect(studentPage).toHaveURL(/\/exams\?page=2/)
-      await expect(studentPagination.getByText(/^Showing 13–/)).toBeVisible()
+      await expect(studentPagination.getByText(/^Showing 13 to /)).toBeVisible()
       await expectAccessible(studentPage, 'student /exams?page=2 (Desktop EN)')
       await expectUxUiCompliance(studentPage, 'student /exams?page=2 (Desktop EN)', {
         requireSkipLink: true,
@@ -146,11 +155,19 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
       // Browser Back returns to Page 1 cleanly
       await studentPage.goBack()
       await expect(studentPage).toHaveURL(`${STUDENT_URL}/exams`)
-      await expect(studentPagination.getByText(/^Showing 1–12 of /)).toBeVisible()
+      await expect(studentPagination.getByText(/^Showing 1 to 12 of /)).toBeVisible()
 
-      // Direct SSR load of /exams?page=2 renders page 2 immediately
+      // Direct SSR load of /exams?page=2 renders page 2 immediately with indexable self-canonical SEO
       await studentPage.goto(`${STUDENT_URL}/exams?page=2`)
-      await expect(studentPagination.getByText(/^Showing 13–/)).toBeVisible()
+      await expect(studentPagination.getByText(/^Showing 13 to /)).toBeVisible()
+      const page2Seo = await expectValidSeoPage(studentPage, {
+        canonicalUrl: `${STUDENT_URL}/exams?page=2`,
+        ogType: 'website',
+        robotsPolicy: 'index',
+        expectedPrevUrl: `${STUDENT_URL}/exams`,
+        expectedSchemaTypes: ['WebSite', 'CollectionPage']
+      })
+      expect(page2Seo.title).toContain('Page 2')
 
       // Applying a filter from page 2 resets back to page 1
       await studentPage

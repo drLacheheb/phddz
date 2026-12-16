@@ -859,37 +859,70 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       ['<h1', 'Compilation', 'TD 02: LL(1) Parsing', 'LearningResource', 'BreadcrumbList']
     )
 
+    // 1b. Verify Arabic SSR HTML responds with localized title, description, og:locale, og:image, and Vary: Cookie
+    await expectSsrHtmlContains(
+      publicContext.request,
+      `${STUDENT_URL}/`,
+      [
+        'lang="ar"',
+        'dir="rtl"',
+        'أرشيف امتحانات الدكتوراه ودروس الإعلام الآلي | PhDDZ',
+        'property="og:locale" content="ar_DZ"',
+        '/og-image-ar.png'
+      ],
+      { Cookie: 'phddz-lang=ar' }
+    )
+
+    // 1c. Verify social image, favicons, manifest, and PDF X-Robots-Tag header
+    for (const assetPath of [
+      '/og-image.png',
+      '/og-image-ar.png',
+      '/favicon.ico',
+      '/favicon-48x48.png',
+      '/apple-touch-icon.png',
+      '/site.webmanifest'
+    ]) {
+      const assetRes = await publicContext.request.get(`${STUDENT_URL}${assetPath}`)
+      expect(assetRes.status(), `Expected 200 for ${assetPath}`).toBe(200)
+    }
+
+    const pdfHeadersRes = await publicContext.request.get(
+      `${STUDENT_URL}/api/exams/${seeded.aiCoeff3.id}/file`
+    )
+    expect(pdfHeadersRes.status()).toBe(200)
+    expect(pdfHeadersRes.headers()['x-robots-tag']).toBe('noindex, nofollow')
+
     // 2. Verify / and /exams canonical metadata & JSON-LD
     await page.goto(`${STUDENT_URL}/`)
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/`,
       ogType: 'website',
-      expectNoIndex: false,
-      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+      robotsPolicy: 'index',
+      expectedSchemaTypes: ['Organization', 'WebSite', 'CollectionPage']
     })
 
     await page.goto(`${STUDENT_URL}/?q=Compilation`)
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/`,
       ogType: 'website',
-      expectNoIndex: true,
-      expectedSchemaTypes: ['WebSite', 'CollectionPage']
+      robotsPolicy: 'noindex-follow',
+      expectedSchemaTypes: ['Organization', 'WebSite', 'CollectionPage']
     })
 
     await page.goto(`${STUDENT_URL}/exams`)
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/exams`,
       ogType: 'website',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
     })
 
-    // 3. Verify filtered query URL emits noindex while pointing canonical to /exams
+    // 3. Verify filtered query URL emits noindex, follow while pointing canonical to /exams
     await page.goto(`${STUDENT_URL}/exams?language=FR`)
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/exams`,
       ogType: 'website',
-      expectNoIndex: true,
+      robotsPolicy: 'noindex-follow',
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
     })
 
@@ -898,7 +931,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/courses`,
       ogType: 'website',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
     })
 
@@ -906,7 +939,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/courses`,
       ogType: 'website',
-      expectNoIndex: true,
+      robotsPolicy: 'noindex-follow',
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
     })
 
@@ -914,15 +947,15 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/courses/${seeded.compilationPack.id}`,
       ogType: 'article',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
       expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
     })
 
     await page.goto(`${STUDENT_URL}/courses/does-not-exist`)
     await expectValidSeoPage(page, {
-      canonicalUrl: `${STUDENT_URL}/courses/does-not-exist`,
-      ogType: 'article',
-      expectNoIndex: true,
+      canonicalUrl: null,
+      ogType: 'website',
+      robotsPolicy: 'noindex-nofollow',
       expectedH1Count: 1
     })
 
@@ -931,7 +964,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/materials`,
       ogType: 'website',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
     })
 
@@ -939,7 +972,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/materials`,
       ogType: 'website',
-      expectNoIndex: true,
+      robotsPolicy: 'noindex-follow',
       expectedSchemaTypes: ['WebSite', 'CollectionPage']
     })
 
@@ -947,15 +980,15 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/materials/machine-learning`,
       ogType: 'website',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
       expectedSchemaTypes: ['CollectionPage', 'BreadcrumbList']
     })
 
     await page.goto(`${STUDENT_URL}/materials/hidden-empty-material`)
     await expectValidSeoPage(page, {
-      canonicalUrl: `${STUDENT_URL}/materials/hidden-empty-material`,
+      canonicalUrl: null,
       ogType: 'website',
-      expectNoIndex: true,
+      robotsPolicy: 'noindex-nofollow',
       expectedH1Count: 1
     })
 
@@ -964,7 +997,15 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/contribute`,
       ogType: 'website',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
+      expectedSchemaTypes: ['WebSite', 'WebPage']
+    })
+
+    await page.goto(`${STUDENT_URL}/contribute?mode=file`)
+    await expectValidSeoPage(page, {
+      canonicalUrl: `${STUDENT_URL}/contribute`,
+      ogType: 'website',
+      robotsPolicy: 'noindex-follow',
       expectedSchemaTypes: ['WebSite', 'WebPage']
     })
 
@@ -973,7 +1014,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const coeff3Seo = await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`,
       ogType: 'article',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
       expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
     })
 
@@ -981,27 +1022,29 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     const coeff1Seo = await expectValidSeoPage(page, {
       canonicalUrl: `${STUDENT_URL}/exams/${seeded.aiCoeff1.id}`,
       ogType: 'article',
-      expectNoIndex: false,
+      robotsPolicy: 'index',
       expectedSchemaTypes: ['LearningResource', 'BreadcrumbList']
     })
     expect(coeff3Seo.title).not.toBe(coeff1Seo.title)
 
-    // 5. Verify entity and global 404 pages return 404, emit noindex, and pass UX/UI + WCAG audits
+    // 5. Verify entity and global 404 pages return 404, omit canonical, emit noindex, nofollow, and sync title on language toggle
     await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
     await expectValidSeoPage(page, {
-      canonicalUrl: `${STUDENT_URL}/exams/does-not-exist`,
-      ogType: 'article',
-      expectNoIndex: true,
+      canonicalUrl: null,
+      ogType: 'website',
+      robotsPolicy: 'noindex-nofollow',
       expectedH1Count: 1
     })
 
     const globalNotFoundRes = await page.goto(`${STUDENT_URL}/this-page-does-not-exist`)
     expect(globalNotFoundRes?.status()).toBe(404)
     await expect(page.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible()
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      'content',
-      /noindex.*nofollow/i
-    )
+    await expectValidSeoPage(page, {
+      canonicalUrl: null,
+      ogType: 'website',
+      robotsPolicy: 'noindex-nofollow',
+      expectedH1Count: 1
+    })
     await expectAccessibleInBothThemes(page, 'student 404 page (English LTR)')
     await expectUxUiCompliance(page, 'student 404 page (English LTR)', {
       requireSkipLink: true
@@ -1010,6 +1053,7 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await page.getByRole('button', { name: 'Change language' }).click()
     await page.getByRole('menuitem', { name: 'Arabic' }).click()
     await expect(page.getByRole('heading', { name: 'الصفحة غير موجودة', level: 1 })).toBeVisible()
+    await expect(page).toHaveTitle('الصفحة غير موجودة | PhDDZ')
     await expectAccessibleInBothThemes(page, 'student 404 page (Arabic RTL)')
     await expectUxUiCompliance(page, 'student 404 page (Arabic RTL)', {
       requireSkipLink: true
@@ -1017,22 +1061,25 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
 
     await page.getByRole('button', { name: 'تغيير اللغة' }).click()
     await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
+    await expect(page).toHaveTitle('Page Not Found | PhDDZ')
     await page.getByRole('link', { name: 'Back to Home' }).click()
     await expect(page).toHaveURL(`${STUDENT_URL}/`)
 
-    // 6. Verify robots.txt blocks /api/ and links sitemap.xml
+    // 6. Verify robots.txt blocks /api/, sets Cache-Control, and links sitemap.xml
     const robotsRes = await publicContext.request.get(`${STUDENT_URL}/robots.txt`)
     expect(robotsRes.status()).toBe(200)
     expect(robotsRes.headers()['content-type']).toContain('text/plain')
+    expect(robotsRes.headers()['cache-control']).toContain('max-age=')
     const robotsText = await robotsRes.text()
     expect(robotsText).toContain('Allow: /')
     expect(robotsText).toContain('Disallow: /api/')
     expect(robotsText).toContain(`Sitemap: ${STUDENT_URL}/sitemap.xml`)
 
-    // 7. Verify sitemap.xml lists /exams and published exams with <lastmod>
+    // 7. Verify sitemap.xml lists /exams and published exams with <lastmod> and Cache-Control
     const sitemapRes = await publicContext.request.get(`${STUDENT_URL}/sitemap.xml`)
     expect(sitemapRes.status()).toBe(200)
     expect(sitemapRes.headers()['content-type']).toContain('application/xml')
+    expect(sitemapRes.headers()['cache-control']).toContain('max-age=')
     const sitemapXml = await sitemapRes.text()
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/</loc>`)
     expect(sitemapXml).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
