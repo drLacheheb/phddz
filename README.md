@@ -185,8 +185,27 @@ pnpm test
 pnpm build
 
 # End-to-end desktop, 360px mobile, SEO, and axe-core WCAG suites
+pnpm exec playwright install --with-deps chromium firefox webkit
 pnpm test:e2e
+
+# PDF scan rendering, scroll, rotation and recovery in all three browsers
+pnpm test:pdf
+
+# Production images with an isolated PostgreSQL database (Docker or CONTAINER_ENGINE=podman)
+pnpm test:production
+
+# Optional Chromium network benchmark (run separately from test:pdf)
+pnpm test:pdf:performance
 ```
+
+Both apps use `ui/pdf-assets` to serve PDF.js resources from the installed package.
+The production builds place the versioned resources under `/assets/pdfjs/` (Admin)
+and `/_astro/pdfjs/` (Student). Keep these directories with their respective builds.
+The Admin image expands the Nginx resolver from the container network at startup.
+
+The benchmark compares streaming and byte-range strategies on a synthetic 50-page
+document. Times are in milliseconds and transfer counts are PDF body bytes measured
+by Chromium. Results depend on document layout, browser and network conditions.
 
 ## Documentation
 

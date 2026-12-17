@@ -3,7 +3,7 @@ export function createSamplePdfBuffer(): Buffer {
     '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
     '2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n',
     '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>\nendobj\n',
-    '4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>\nendobj\n',
+    '4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1200 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>\nendobj\n',
     '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
     '6 0 obj\n<< /Length 44 >>\nstream\nBT /F1 18 Tf 72 720 Td (PhDDZ Page 1) Tj ET\nendstream\nendobj\n',
     '7 0 obj\n<< /Length 44 >>\nstream\nBT /F1 18 Tf 72 720 Td (PhDDZ Page 2) Tj ET\nendstream\nendobj\n'

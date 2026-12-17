@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { expectAccessibleInBothThemes } from '../helpers/a11y'
+import { expectFullPagePdf } from '../helpers/pdf-preview'
 import { createSamplePdfBuffer } from '../helpers/sample-pdf'
 import { expectSsrHtmlContains, expectValidSeoPage } from '../helpers/seo'
 import { expectUxUiCompliance, expectVisibleKeyboardFocus } from '../helpers/ux-ui-audit'
@@ -295,22 +296,12 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       .getByRole('button', { name: /Preview Artificial Intelligence USTHB 2025/i })
       .first()
       .click()
-    const examPreviewModal = page.getByRole('dialog')
-    await expect(examPreviewModal).toBeVisible()
+    const examPreviewModal = await expectFullPagePdf(page)
     await expect(
       examPreviewModal.locator('[data-pdf-viewer="custom"][data-pdf-src*="/files/exams/"]')
     ).toBeVisible()
     await expect(examPreviewModal.locator('canvas[aria-label="Page 1"]')).toBeVisible()
-    const desktopViewport = page.viewportSize()
-    const modalBox = await examPreviewModal.boundingBox()
-    expect(desktopViewport).not.toBeNull()
-    expect(modalBox).not.toBeNull()
-    if (desktopViewport && modalBox) {
-      expect(modalBox.width).toBeGreaterThanOrEqual(desktopViewport.width - 1)
-      expect(modalBox.height).toBeGreaterThanOrEqual(desktopViewport.height - 1)
-    }
     await expect(examPreviewModal.getByRole('toolbar')).toHaveCount(0)
-    await expect(examPreviewModal.getByRole('link', { name: /Download/i })).toHaveCount(0)
     // Click the translucent margin beside the centered PDF page to close the lightbox
     await page.mouse.click(24, 240)
     await expect(examPreviewModal).toBeHidden()

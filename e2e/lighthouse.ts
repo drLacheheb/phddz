@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdir, rm } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
@@ -159,6 +160,15 @@ async function seedForLighthouse(): Promise<{ examPath: string; coursePackPath: 
   return { examPath: `/exams/${examSlug}`, coursePackPath: `/courses/${coursePackSlug}` }
 }
 
+async function stopServer(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) {
+    return
+  }
+  const exited = once(child, 'exit')
+  child.kill('SIGTERM')
+  await exited
+}
+
 async function main(): Promise<void> {
   await rm(TMP_DIR, { recursive: true, force: true })
 
@@ -225,9 +235,8 @@ async function main(): Promise<void> {
       }
     )
   } finally {
-    for (const child of children) {
-      child.kill('SIGTERM')
-    }
+    // PGlite writes its final checkpoint while the API shuts down.
+    await Promise.all(children.map(stopServer))
     await rm(TMP_DIR, { recursive: true, force: true })
   }
 }

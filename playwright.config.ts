@@ -1,13 +1,9 @@
 import process from 'node:process'
 
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test'
 
-const API_PORT = '4100'
 const ADMIN_PORT = '4173'
-const STUDENT_PORT = '4322'
 const ADMIN_URL = `http://127.0.0.1:${ADMIN_PORT}`
-const STUDENT_URL = `http://127.0.0.1:${STUDENT_PORT}`
-const API_URL = `http://127.0.0.1:${API_PORT}`
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -39,46 +35,62 @@ export default defineConfig({
       }
     }
   ],
-  webServer: [
+  webServer: testServers('e2e', '4100', ADMIN_PORT, '4322')
+})
+
+export function testServers(
+  name: 'e2e' | 'pdf',
+  apiPort: string,
+  adminPort: string,
+  studentPort: string
+): PlaywrightTestConfig['webServer'] {
+  const apiUrl = `http://127.0.0.1:${apiPort}`
+  const adminUrl = `http://127.0.0.1:${adminPort}`
+  const studentUrl = `http://127.0.0.1:${studentPort}`
+  const dir = `/tmp/phddz-${name}`
+  return [
     {
-      command:
-        'rm -rf /tmp/phddz-e2e && pnpm --filter api db:migrate && node apps/api/dist/index.js',
-      url: `${API_URL}/api/health`,
+      cwd: process.cwd(),
+      command: `rm -rf ${dir} && pnpm --filter api db:migrate && node apps/api/dist/index.js`,
+      url: `${apiUrl}/api/health`,
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
         ...process.env,
-        PORT: API_PORT,
-        DATABASE_URL: '/tmp/phddz-e2e/pglite',
-        STORAGE_ROOT: '/tmp/phddz-e2e/storage',
-        BETTER_AUTH_URL: ADMIN_URL,
-        ALLOWED_ORIGINS: `${ADMIN_URL},${STUDENT_URL}`,
+        PORT: apiPort,
+        DATABASE_URL: `${dir}/pglite`,
+        STORAGE_ROOT: `${dir}/storage`,
+        BETTER_AUTH_URL: adminUrl,
+        ALLOWED_ORIGINS: `${adminUrl},${studentUrl}`,
         BETTER_AUTH_SECRET: 'e2e_test_secret_key_must_be_at_least_32_characters_long'
       }
     },
     {
-      command: `pnpm --filter admin preview --host 127.0.0.1 --port ${ADMIN_PORT} --strictPort`,
-      url: ADMIN_URL,
+      cwd: process.cwd(),
+      // Read-only preview servers can share the build on separate test ports.
+      command: `pnpm --filter admin preview --host 127.0.0.1 --port ${adminPort} --strictPort --bypass-lock`,
+      url: adminUrl,
       reuseExistingServer: false,
       timeout: 30_000,
       env: {
         ...process.env,
-        VITE_API_PROXY_TARGET: API_URL
+        VITE_API_PROXY_TARGET: apiUrl
       }
     },
     {
+      cwd: process.cwd(),
       command: 'node apps/student/dist/server/entry.mjs',
-      url: `${STUDENT_URL}/exams`,
+      url: `${studentUrl}/exams`,
       reuseExistingServer: false,
       timeout: 30_000,
       env: {
         ...process.env,
         HOST: '127.0.0.1',
-        PORT: STUDENT_PORT,
-        API_INTERNAL_URL: API_URL,
-        PUBLIC_API_URL: API_URL,
-        PUBLIC_SITE_URL: STUDENT_URL
+        PORT: studentPort,
+        API_INTERNAL_URL: apiUrl,
+        PUBLIC_API_URL: apiUrl,
+        PUBLIC_SITE_URL: studentUrl
       }
     }
   ]
-})
+}

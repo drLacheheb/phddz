@@ -1,12 +1,14 @@
 import { type Cookie, expect, type Page, test } from '@playwright/test'
 
 import { expectAccessible, expectAccessibleInBothThemes } from '../helpers/a11y'
+import { expectFullPagePdf } from '../helpers/pdf-preview'
+import { createSamplePdfBuffer } from '../helpers/sample-pdf'
 import { expectUxUiCompliance, expectVisibleKeyboardFocus } from '../helpers/ux-ui-audit'
 
 const ADMIN_NAME = 'PhDDZ Curator'
 const ADMIN_EMAIL = 'curator@phddz.org'
 const ADMIN_PASSWORD = 'strongpassword123'
-const SAMPLE_PDF_BUFFER = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+const SAMPLE_PDF_BUFFER = createSamplePdfBuffer()
 const SAMPLE_PNG_BUFFER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])
 
 async function signInAsAdmin(page: Page): Promise<void> {
@@ -181,6 +183,12 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(row.getByText('C3')).toBeVisible()
     await expect(row.getByText('Machine Learning')).toBeVisible()
 
+    // Open full-page custom PDF preview modal from Admin Exams row
+    await row.getByRole('button', { name: /Preview Artificial Intelligence C3/i }).click()
+    const examPreview = await expectFullPagePdf(page)
+    await examPreview.getByRole('button', { name: 'Close preview' }).click()
+    await expect(examPreview).toBeHidden()
+
     // Verify search filter
     await page.getByLabel('Filter exams').fill('Machine Learning')
     await expect(row).toBeVisible()
@@ -310,6 +318,15 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await expect(sheetsDrawer.getByText('Cours Complet')).toBeVisible()
     await expect(sheetsDrawer.getByRole('tab', { name: 'Cours (1)' })).toBeVisible()
 
+    // Open custom PDF preview modal stacked above Manage Sheets drawer; Escape closes only PDF modal
+    const previewSheet = sheetsDrawer.getByRole('button', { name: 'Preview Cours Complet' })
+    await previewSheet.click()
+    const sheetPreview = await expectFullPagePdf(page)
+    await page.keyboard.press('Escape')
+    await expect(sheetPreview).toBeHidden()
+    await expect(sheetsDrawer).toBeVisible()
+    await expect(previewSheet).toBeFocused()
+
     await sheetsDrawer.getByRole('button', { name: 'Done' }).click()
     await expect(sheetsDrawer).toBeHidden()
 
@@ -339,6 +356,11 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await page.getByRole('button', { name: 'إدارة الملفات' }).click()
     const arabicDrawer = page.getByRole('dialog', { name: /إدارة الملفات: Compilation/i })
     await expect(arabicDrawer).toHaveAttribute('data-side', 'left')
+    await arabicDrawer.getByRole('button', { name: 'معاينة TD 02 Parsing' }).click()
+    const arabicPreview = await expectFullPagePdf(page)
+    await expect(arabicPreview.locator('canvas').first()).toHaveAccessibleName('الصفحة 1')
+    await arabicPreview.getByRole('button', { name: 'إغلاق المعاينة' }).click()
+    await expect(arabicPreview).toBeHidden()
     await arabicDrawer.getByRole('button', { name: 'تم' }).click()
     await expect(arabicDrawer).toBeHidden()
 
@@ -405,7 +427,9 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
       )
       multiFileForm.append(
         'files',
-        new File([SAMPLE_PDF_BUFFER], 'USTHB_2025_AI_Coeff1.pdf', { type: 'application/pdf' })
+        new File([new Uint8Array(SAMPLE_PDF_BUFFER)], 'USTHB_2025_AI_Coeff1.pdf', {
+          type: 'application/pdf'
+        })
       )
       multiFileForm.append(
         'files',
@@ -479,6 +503,25 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
       await expect(drawer.getByText('Attached Raw Files (2)')).toBeVisible()
       await expect(drawer.getByRole('link', { name: 'Download all' })).toBeVisible()
       await expect(drawer.getByText('USTHB_2025_AI_Coeff1.pdf')).toBeVisible()
+      await expect(
+        drawer.getByRole('button', { name: 'Preview USTHB_2025_AI_Page2.png' })
+      ).toHaveCount(0)
+
+      // Open custom PDF preview modal for attached submission PDF above open Review Drawer
+      const previewFile = drawer.getByRole('button', {
+        name: 'Preview USTHB_2025_AI_Coeff1.pdf'
+      })
+      await previewFile.click()
+      const submissionPreview = await expectFullPagePdf(page)
+      await expect(submissionPreview).toHaveAccessibleName('Preview')
+      await page.keyboard.press('Escape')
+      await expect(submissionPreview).toBeHidden()
+      await expect(drawer).toBeVisible()
+      await expect(previewFile).toBeFocused()
+      await expect(page.locator('[data-slot="tooltip-content"][data-instant="focus"]')).toHaveCSS(
+        'animation-name',
+        'none'
+      )
 
       // Verify authenticated raw file & ZIP downloads succeed with safe attachment headers
       const downloadRes = await page.request.get(

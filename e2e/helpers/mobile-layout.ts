@@ -173,11 +173,15 @@ export async function collectMobileLayoutIssues(
     const modalOverlaySelector =
       '[role="dialog"], [data-slot="sheet-content"], [data-slot="drawer-popup"]'
 
-    const activePopups = Array.from(document.querySelectorAll(popupOverlaySelector)).filter((el) =>
-      isVisibleElement(el)
+    // A drawer behind a nested dialog stays mounted while its controls are inaccessible.
+    const isActiveOverlay = (el: Element): boolean =>
+      isVisibleElement(el) && !el.closest('[inert], [aria-hidden="true"]')
+
+    const activePopups = Array.from(document.querySelectorAll(popupOverlaySelector)).filter(
+      isActiveOverlay
     )
-    const activeModals = Array.from(document.querySelectorAll(modalOverlaySelector)).filter((el) =>
-      isVisibleElement(el)
+    const activeModals = Array.from(document.querySelectorAll(modalOverlaySelector)).filter(
+      isActiveOverlay
     )
     const activeOverlays = activePopups.length > 0 ? activePopups : activeModals
     const hasActiveOverlay = activeOverlays.length > 0

@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, type Page, test } from '@playwright/tes
 
 import { expectAccessibleInBothThemes } from '../helpers/a11y'
 import { expectStrictMobileLayout } from '../helpers/mobile-layout'
+import { expectFullPagePdf } from '../helpers/pdf-preview'
 import { createSamplePdfBuffer } from '../helpers/sample-pdf'
 import { expectUxUiCompliance } from '../helpers/ux-ui-audit'
 
@@ -273,8 +274,7 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
       .getByRole('button', { name: /^Preview / })
       .first()
       .tap()
-    const examModal = page.getByRole('dialog')
-    await expect(examModal).toBeVisible()
+    const examModal = await expectFullPagePdf(page)
     await expect(
       examModal.locator('[data-pdf-viewer="custom"][data-pdf-src*="/files/exams/"]')
     ).toBeVisible()

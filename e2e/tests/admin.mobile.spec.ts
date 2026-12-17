@@ -2,6 +2,8 @@ import { type Cookie, expect, type Page, test } from '@playwright/test'
 
 import { expectAccessibleInBothThemes } from '../helpers/a11y'
 import { expectStrictMobileLayout } from '../helpers/mobile-layout'
+import { expectFullPagePdf } from '../helpers/pdf-preview'
+import { createSamplePdfBuffer } from '../helpers/sample-pdf'
 import { expectUxUiCompliance } from '../helpers/ux-ui-audit'
 
 const ADMIN_NAME = 'PhDDZ Curator'
@@ -15,6 +17,7 @@ const MOBILE_VIEWPORTS = [
 
 async function ensureAdminAndSignIn(page: Page): Promise<Cookie[]> {
   await page.goto('/login')
+  await expect(page.getByLabel('Email')).toBeVisible()
   if (page.url().includes('/setup')) {
     await page.getByLabel('Name').fill(ADMIN_NAME)
     await page.getByLabel('Email').fill(ADMIN_EMAIL)
@@ -33,10 +36,11 @@ async function ensureAdminAndSignIn(page: Page): Promise<Cookie[]> {
 
 async function switchAdminMobileLanguage(page: Page, language: 'en' | 'ar'): Promise<void> {
   const sidebarToggle = page.getByRole('button', { name: /Toggle Sidebar/i })
+  const sidebar = page.getByRole('dialog', { name: 'Sidebar', exact: true })
   const needsSidebar = await sidebarToggle.isVisible().catch(() => false)
   if (needsSidebar) {
     await sidebarToggle.tap()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(sidebar).toBeVisible()
   }
 
   await page.getByRole('button', { name: /Change language|تغيير اللغة/ }).tap()
@@ -47,7 +51,7 @@ async function switchAdminMobileLanguage(page: Page, language: 'en' | 'ar'): Pro
 
   if (needsSidebar) {
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(sidebar).toBeHidden()
   }
 }
 
@@ -116,8 +120,29 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
 
     await auditAdminRouteOnMobile(page, '/exams', 'admin /exams')
 
-    // Audit Publish Exam bottom drawer on narrow 360px screen + Escape dismissal
+    // Audit compact Filters bottom drawer on narrow 360px /exams screen
     await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('button', { name: 'Filters' }).tap()
+    const examFiltersDrawer = page.getByRole('dialog', { name: 'Filters' })
+    await expect(examFiltersDrawer).toBeVisible()
+    await expect(examFiltersDrawer).toHaveAttribute('data-side', 'bottom')
+    await expectStrictMobileLayout(page, 'admin /exams [narrow-360, Filters drawer]')
+    await expectUxUiCompliance(page, 'admin /exams [narrow-360, Filters drawer]')
+    await examFiltersDrawer.getByRole('combobox', { name: 'Filter by university' }).tap()
+    await expectStrictMobileLayout(page, 'admin /exams [narrow-360, university combobox]')
+    await page.keyboard.press('Escape')
+    await examFiltersDrawer.getByRole('combobox', { name: 'Filter by coefficient' }).tap()
+    await page.getByRole('option', { name: 'Coeff 3' }).tap()
+    await expect(page).toHaveURL(/coeff=/)
+    await examFiltersDrawer.getByRole('button', { name: /^Show / }).tap()
+    await expect(examFiltersDrawer).toBeHidden()
+    await page.getByRole('button', { name: 'Filters (1 active)' }).tap()
+    await examFiltersDrawer.getByRole('button', { name: 'Reset' }).tap()
+    await expect(page).toHaveURL(/\/exams$/)
+    await page.keyboard.press('Escape')
+    await expect(examFiltersDrawer).toBeHidden()
+
+    // Audit Publish Exam bottom drawer on narrow 360px screen + Escape dismissal
     await page.getByRole('button', { name: 'Publish Exam' }).first().tap()
     const sheet = page.getByRole('dialog', { name: 'Publish Exam Paper' })
     await expect(sheet).toBeVisible()
@@ -185,8 +210,26 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
 
     await auditAdminRouteOnMobile(page, '/courses', 'admin /courses')
 
-    // Audit New Course Pack bottom drawer on 360px
+    // Audit compact Filters bottom drawer on narrow 360px /courses screen
     await page.setViewportSize({ width: 360, height: 800 })
+    await page.getByRole('button', { name: 'Filters' }).tap()
+    const courseFiltersDrawer = page.getByRole('dialog', { name: 'Filters' })
+    await expect(courseFiltersDrawer).toBeVisible()
+    await expect(courseFiltersDrawer).toHaveAttribute('data-side', 'bottom')
+    await expectStrictMobileLayout(page, 'admin /courses [narrow-360, Filters drawer]')
+    await expectUxUiCompliance(page, 'admin /courses [narrow-360, Filters drawer]')
+    await courseFiltersDrawer.getByRole('combobox', { name: 'Filter by semester' }).tap()
+    await page.getByRole('option', { name: /^S3 / }).tap()
+    await expect(page).toHaveURL(/semester=S3/)
+    await courseFiltersDrawer.getByRole('button', { name: /^Show / }).tap()
+    await expect(courseFiltersDrawer).toBeHidden()
+    await page.getByRole('button', { name: 'Filters (1 active)' }).tap()
+    await courseFiltersDrawer.getByRole('button', { name: 'Reset' }).tap()
+    await expect(page).toHaveURL(/\/courses$/)
+    await page.keyboard.press('Escape')
+    await expect(courseFiltersDrawer).toBeHidden()
+
+    // Audit New Course Pack bottom drawer on 360px
     await page.getByRole('button', { name: 'New Course Pack' }).first().tap()
     const packSheet = page.getByRole('dialog', { name: 'New Course Pack' })
     await expect(packSheet).toBeVisible()
@@ -232,7 +275,7 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
         files: {
           name: 'Mobile_Audit_Exam.pdf',
           mimeType: 'application/pdf',
-          buffer: Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+          buffer: createSamplePdfBuffer()
         }
       }
     })
@@ -249,6 +292,16 @@ test.describe.serial('PhDDZ Admin Studio Strict Mobile UI & UX Book Audit', () =
     await expect(drawer).toHaveAttribute('data-side', 'bottom')
     await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, Review Drawer EN]')
     await expectUxUiCompliance(page, 'admin /submissions [narrow-360, Review Drawer EN]')
+
+    // Open full-page custom PDF preview modal from mobile Review Drawer and verify clean return
+    await drawer.getByRole('button', { name: 'Preview Mobile_Audit_Exam.pdf' }).tap()
+    const mobilePdfPreview = await expectFullPagePdf(page)
+    await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, PDF preview]')
+    await mobilePdfPreview.getByRole('button', { name: 'Close preview' }).tap()
+    await expect(mobilePdfPreview).toBeHidden()
+    await expect(drawer).toBeVisible()
+    await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, Review Drawer restored]')
+
     await page.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
 

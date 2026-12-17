@@ -47,11 +47,17 @@ jobs:
       - name: Build all apps and packages
         run: pnpm build
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
       - name: Run browser E2E, WCAG, and SEO tests
         run: pnpm test:e2e
+
+      - name: Check PDF rendering in Chromium, Firefox and WebKit
+        run: pnpm test:pdf
+
+      - name: Verify PDF delivery through the production images
+        run: pnpm test:production
 
       - name: Run Google Lighthouse SEO and accessibility audits
         run: pnpm test:lighthouse
