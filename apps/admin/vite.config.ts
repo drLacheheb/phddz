@@ -4,6 +4,7 @@ import process from 'node:process'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
+import { pdfAssets } from 'ui/pdf-assets'
 import { defineConfig } from 'vite'
 import { compression } from 'vite-plugin-compression2'
 
@@ -19,6 +20,7 @@ export default defineConfig({
       autoCodeSplitting: true
     }),
     react(),
+    pdfAssets('assets'),
     compression({
       algorithms: ['gzip'],
       exclude: [/\.(map)$/]

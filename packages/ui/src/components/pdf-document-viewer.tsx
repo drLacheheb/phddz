@@ -1,12 +1,11 @@
 import { AlertCircle, ExternalLink, RotateCcw } from 'lucide-react'
-import { type MouseEvent, useEffect, useMemo, useState } from 'react'
+import { type MouseEvent, useState } from 'react'
 
 import { usePdfDocumentLoader } from '../hooks/use-pdf-document'
-import { computeFitWidthScale } from '../lib/pdf-viewer-math'
 import { cn } from '../lib/utils'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from './alert'
 import { Button, buttonVariants } from './button'
-import PdfCanvasPage from './pdf-canvas-page'
+import { PdfPages } from './pdf-pages'
 import { Skeleton } from './skeleton'
 
 export interface PdfDocumentViewerLabels {
@@ -28,27 +27,6 @@ interface PdfDocumentViewerProps {
   withCredentials?: boolean
   className?: string
   onBackdropClick?: () => void
-}
-
-function useContainerWidth(node: HTMLDivElement | null): number {
-  const [width, setWidth] = useState(0)
-
-  useEffect(() => {
-    if (!node) {
-      return undefined
-    }
-    const updateWidth = () => {
-      setWidth(node.clientWidth)
-    }
-    updateWidth()
-    const observer = new ResizeObserver(updateWidth)
-    observer.observe(node)
-    return () => {
-      observer.disconnect()
-    }
-  }, [node])
-
-  return width
 }
 
 function isScrollbarClick(event: MouseEvent<HTMLDivElement>): boolean {
@@ -134,18 +112,6 @@ export function PdfDocumentViewer({
 
   const { readyDoc, error, isLoading } = usePdfDocumentLoader(url, reloadNonce, withCredentials)
 
-  const containerWidth = useContainerWidth(scrollRoot)
-  const baseWidth = readyDoc?.baseWidth ?? 595
-  const baseHeight = readyDoc?.baseHeight ?? 842
-  const scale = computeFitWidthScale(containerWidth, baseWidth)
-  const estimatedWidth = baseWidth * scale
-  const estimatedHeight = baseHeight * scale
-
-  const pageNumbers = useMemo(
-    () => (readyDoc ? Array.from({ length: readyDoc.numPages }, (_, index) => index + 1) : []),
-    [readyDoc]
-  )
-
   function handleStageClick(event: MouseEvent<HTMLDivElement>): void {
     if (event.target === event.currentTarget && !isScrollbarClick(event)) {
       onBackdropClick?.()
@@ -185,19 +151,9 @@ export function PdfDocumentViewer({
           )
         )}
 
-        {readyDoc &&
-          pageNumbers.map((pageNumber) => (
-            <PdfCanvasPage
-              key={`${readyDoc.url}-${String(pageNumber)}`}
-              pdfDoc={readyDoc.pdfDoc}
-              pageNumber={pageNumber}
-              pageLabel={labels.pageAria(pageNumber)}
-              scale={scale}
-              estimatedWidth={estimatedWidth}
-              estimatedHeight={estimatedHeight}
-              scrollRoot={scrollRoot}
-            />
-          ))}
+        {readyDoc && scrollRoot && (
+          <PdfPages document={readyDoc} root={scrollRoot} labels={labels} />
+        )}
       </div>
     </div>
   )

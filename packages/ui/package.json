@@ -9,6 +9,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./pdf-assets": "./src/pdf-assets.ts",
     "./theme.css": "./src/styles/theme.css"
   },
   "scripts": {
@@ -40,6 +41,7 @@
     "@types/node": "^26.4.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vite": "^8.4.2"
   }
 }

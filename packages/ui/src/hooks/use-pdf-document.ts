@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 
 import { loadPdfRuntime } from '../lib/pdf-runtime'
 
+declare const __PDF_ASSETS_DIR__: string
+
 export interface LoadedPdfState {
   url: string
   pdfDoc: PDFDocumentProxy
@@ -30,7 +32,19 @@ async function fetchPdfState({
   if (isCancelled()) {
     return null
   }
-  const task = pdfjs.getDocument({ url, withCredentials, useSystemFonts: true })
+  const resources = new URL(
+    `/${__PDF_ASSETS_DIR__}/pdfjs/${pdfjs.version}/`,
+    window.location.origin
+  ).href
+  const task = pdfjs.getDocument({
+    url,
+    withCredentials,
+    useSystemFonts: true,
+    wasmUrl: `${resources}wasm/`,
+    cMapUrl: `${resources}cmaps/`,
+    standardFontDataUrl: `${resources}standard_fonts/`,
+    iccUrl: `${resources}iccs/`
+  })
   registerTask(task)
   const pdfDoc = await task.promise
   if (isCancelled()) {

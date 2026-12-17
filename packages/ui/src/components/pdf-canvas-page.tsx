@@ -1,146 +1,86 @@
-import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
-import { useEffect, useRef, useState } from 'react'
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
+import { useEffect, useRef } from 'react'
 
+import { canvasScale, computeFitWidthScale, type PdfPageSize } from '../lib/pdf-viewer-math'
 import { cn } from '../lib/utils'
+import type { PdfDocumentViewerLabels } from './pdf-document-viewer'
 import { Skeleton } from './skeleton'
 
-interface PdfCanvasPageProps {
+interface Props {
   pdfDoc: PDFDocumentProxy
-  pageNumber: number
-  pageLabel: string
-  scale: number
-  estimatedWidth: number
-  estimatedHeight: number
-  scrollRoot: HTMLDivElement | null
+  index: number
+  labels: PdfDocumentViewerLabels
+  painted: boolean
+  containerWidth: number
+  onMeasure: ((index: number, size: PdfPageSize) => void) | undefined
+  onComplete: (index: number, result: 'painted' | 'error') => void
 }
 
-function isCancellationError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    (error as { name?: unknown }).name === 'RenderingCancelledException'
-  )
-}
-
-function usePreloadVisibility(
-  wrapperRef: React.RefObject<HTMLDivElement | null>,
-  scrollRoot: HTMLDivElement | null,
-  pageNumber: number
-): boolean {
-  const [shouldRender, setShouldRender] = useState(pageNumber <= 2)
-
-  useEffect(() => {
-    if (shouldRender) {
-      return undefined
-    }
-    const element = wrapperRef.current
-    if (!element) {
-      return undefined
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldRender(true)
-        }
-      },
-      { root: scrollRoot, rootMargin: '600px 0px' }
-    )
-    observer.observe(element)
-    return () => {
-      observer.disconnect()
-    }
-  }, [wrapperRef, scrollRoot, shouldRender])
-
-  return shouldRender
-}
-
-export default function PdfCanvasPage({
+export function PdfCanvasPage({
   pdfDoc,
-  pageNumber,
-  pageLabel,
-  scale,
-  estimatedWidth,
-  estimatedHeight,
-  scrollRoot
-}: PdfCanvasPageProps) {
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const shouldRender = usePreloadVisibility(wrapperRef, scrollRoot, pageNumber)
-  const [renderedSize, setRenderedSize] = useState<{ width: number; height: number } | null>(null)
-  const [isPainted, setIsPainted] = useState(false)
+  index,
+  labels,
+  painted,
+  containerWidth,
+  onMeasure,
+  onComplete
+}: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const measure = useRef(onMeasure)
 
   useEffect(() => {
-    if (!shouldRender) {
-      return undefined
-    }
+    const canvas = canvasRef.current
+    if (!canvas) return
     const controller = new AbortController()
-    const isCancelled = () => controller.signal.aborted
-    let renderTask: RenderTask | null = null
-
-    async function paintPage(): Promise<void> {
+    const cancelled = () => controller.signal.aborted
+    let task: RenderTask | undefined
+    let page: PDFPageProxy | undefined
+    const timeout = setTimeout(() => {
+      controller.abort()
+      task?.cancel()
+      onComplete(index, 'error')
+    }, 90_000)
+    async function paint(target: HTMLCanvasElement) {
       try {
-        const page = await pdfDoc.getPage(pageNumber)
-        if (isCancelled()) {
-          return
-        }
-        const viewport = page.getViewport({ scale })
-        const canvas = canvasRef.current
-        if (!canvas) {
-          return
-        }
-        const outputScale = Math.min(window.devicePixelRatio || 1, 2)
-        canvas.width = Math.max(1, Math.floor(viewport.width * outputScale))
-        canvas.height = Math.max(1, Math.floor(viewport.height * outputScale))
-        canvas.style.width = `${String(Math.floor(viewport.width))}px`
-        canvas.style.height = `${String(Math.floor(viewport.height))}px`
-        setRenderedSize({
-          width: Math.floor(viewport.width),
-          height: Math.floor(viewport.height)
-        })
-
-        renderTask = page.render({
-          canvas,
-          viewport,
-          ...(outputScale !== 1 ? { transform: [outputScale, 0, 0, outputScale, 0, 0] } : {})
-        })
-        await renderTask.promise
-        if (!isCancelled()) {
-          setIsPainted(true)
-        }
-      } catch (error: unknown) {
-        if (!isCancelled() && !isCancellationError(error)) {
-          setIsPainted(false)
-        }
+        page = await pdfDoc.getPage(index + 1)
+        if (cancelled()) return
+        const { width, height } = page.getViewport({ scale: 1 })
+        measure.current?.(index, { width, height })
+        measure.current = undefined
+        const viewport = page.getViewport({ scale: computeFitWidthScale(containerWidth, width) })
+        const ratio = canvasScale(viewport, window.devicePixelRatio || 1)
+        target.width = Math.max(1, Math.floor(viewport.width * ratio))
+        target.height = Math.max(1, Math.floor(viewport.height * ratio))
+        task = page.render({ canvas: target, viewport, transform: [ratio, 0, 0, ratio, 0, 0] })
+        await task.promise
+        if (!cancelled()) onComplete(index, 'painted')
+      } catch {
+        if (!cancelled()) onComplete(index, 'error')
+      } finally {
+        clearTimeout(timeout)
       }
     }
-
-    void paintPage()
+    void paint(canvas)
     return () => {
+      clearTimeout(timeout)
       controller.abort()
-      renderTask?.cancel()
+      task?.cancel()
+      canvas.width = canvas.height = 0
+      page?.cleanup()
     }
-  }, [pdfDoc, pageNumber, scale, shouldRender])
-
-  const width = renderedSize?.width ?? Math.floor(estimatedWidth)
-  const height = renderedSize?.height ?? Math.floor(estimatedHeight)
+  }, [pdfDoc, index, containerWidth, onComplete])
 
   return (
-    <div
-      ref={wrapperRef}
-      data-pdf-page={pageNumber}
-      style={{ width: `${String(width)}px`, height: `${String(height)}px` }}
-      className="relative mx-auto shrink-0 bg-white rounded-xs shadow-2xl ring-1 ring-black/15 overflow-hidden"
-    >
-      {!isPainted && <Skeleton className="absolute inset-0 rounded-none" />}
+    <>
+      {!painted && <Skeleton className="absolute inset-0 rounded-none" />}
       <canvas
         ref={canvasRef}
-        aria-label={pageLabel}
+        aria-label={labels.pageAria(index + 1)}
         className={cn(
-          'block transition-opacity duration-150',
-          isPainted ? 'opacity-100' : 'opacity-0'
+          'block size-full transition-opacity duration-150',
+          painted ? 'opacity-100' : 'opacity-0'
         )}
       />
-    </div>
+    </>
   )
 }

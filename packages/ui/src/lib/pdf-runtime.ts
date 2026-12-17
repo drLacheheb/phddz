@@ -1,6 +1,7 @@
 import type { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 
 export interface PdfRuntime {
+  version: string
   getDocument: typeof getDocument
   GlobalWorkerOptions: typeof GlobalWorkerOptions
 }
