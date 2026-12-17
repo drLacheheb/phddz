@@ -243,21 +243,29 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
 
     await auditRouteAcrossViewports(page, `${STUDENT_URL}/exams`, 'student /exams')
 
-    // Interactive filter & combobox open states on 360px
+    // Open mobile Filters bottom drawer on 360px and audit comboboxes, toggles, and active chips
     await page.setViewportSize({ width: 360, height: 800 })
-    await page.getByRole('combobox', { name: 'Filter by university' }).tap()
+    await page.getByRole('button', { name: /^Filters/ }).tap()
+    const examFiltersDrawer = page.getByRole('dialog', { name: 'Filters' })
+    await expect(examFiltersDrawer).toBeVisible()
+    await expect(examFiltersDrawer).toHaveAttribute('data-side', 'bottom')
+    await expectStrictMobileLayout(page, 'student /exams [narrow-360, filters drawer open]')
+
+    await examFiltersDrawer.getByRole('combobox', { name: 'Filter by university' }).tap()
     await expectStrictMobileLayout(page, 'student /exams [narrow-360, university combobox open]')
     await page.keyboard.press('Escape')
 
-    await page.getByRole('combobox', { name: 'Filter by material tags' }).tap()
+    await examFiltersDrawer.getByRole('combobox', { name: 'Filter by material tags' }).tap()
     await expectStrictMobileLayout(page, 'student /exams [narrow-360, materials combobox open]')
     await page.getByRole('option', { name: /Machine Learning/i }).tap()
     await page.keyboard.press('Escape')
-    await expectStrictMobileLayout(page, 'student /exams [narrow-360, active material chip]')
-    await page.getByRole('button', { name: 'Remove Machine Learning filter' }).tap()
 
-    const coeffGroup = page.getByRole('group', { name: 'Filter by coefficient' })
+    const coeffGroup = examFiltersDrawer.getByRole('group', { name: 'Filter by coefficient' })
     await coeffGroup.getByRole('button', { name: 'Coeff 3', exact: true }).tap()
+    await examFiltersDrawer.getByRole('button', { name: /^Show / }).tap()
+    await expect(examFiltersDrawer).toBeHidden()
+    await expectStrictMobileLayout(page, 'student /exams?coeff=3 [narrow-360, filtered + chip]')
+    await page.getByRole('button', { name: 'Remove Machine Learning filter' }).tap()
     await expectStrictMobileLayout(page, 'student /exams?coeff=3 [narrow-360, filtered]')
 
     // Open fullscreen PDF modal from mobile exam card and audit strict touch targets & layout
@@ -297,11 +305,18 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
 
     await auditRouteAcrossViewports(page, `${STUDENT_URL}/courses`, 'student /courses')
 
-    // Interactive semester filter dropdown on 360px
+    // Open mobile Filters bottom drawer on /courses (360px) and select semester S5
     await page.setViewportSize({ width: 360, height: 800 })
-    await page.getByRole('combobox', { name: 'Filter by semester' }).tap()
+    await page.getByRole('button', { name: /^Filters/ }).tap()
+    const courseFiltersDrawer = page.getByRole('dialog', { name: 'Filters' })
+    await expect(courseFiltersDrawer).toBeVisible()
+    await expect(courseFiltersDrawer).toHaveAttribute('data-side', 'bottom')
+    await expectStrictMobileLayout(page, 'student /courses [narrow-360, filters drawer open]')
+    await courseFiltersDrawer.getByRole('combobox', { name: 'Filter by semester' }).tap()
     await expectStrictMobileLayout(page, 'student /courses [narrow-360, semester dropdown open]')
     await page.getByRole('option', { name: /^S5\b/ }).tap()
+    await courseFiltersDrawer.getByRole('button', { name: /^Show / }).tap()
+    await expect(courseFiltersDrawer).toBeHidden()
     await expectStrictMobileLayout(page, 'student /courses?semester=S5 [narrow-360, filtered]')
 
     // Course pack detail page

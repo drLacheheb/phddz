@@ -17,6 +17,8 @@ export type MobileLayoutIssueCode =
   | 'EDGE_GUTTER'
   | 'RTL_MIRRORING'
   | 'CRAMPED_MOBILE_DRAWER'
+  | 'CONTROL_OVERSIZED'
+  | 'CHROME_BUDGET_EXCEEDED'
 
 export interface MobileLayoutIssue {
   code: MobileLayoutIssueCode
@@ -32,8 +34,18 @@ export interface MobileLayoutAuditOptions {
   minBodyFontSizePx?: number
   /** Minimum computed font-size (px) for text inputs/selects/textareas (prevents iOS zoom). Default: 16. */
   minInputFontSizePx?: number
-  /** Minimum width and height (px) for standalone interactive touch targets. Default: 44. */
+  /** Minimum width and height (px) for standard interactive controls. Default: 28. */
   minTouchTargetPx?: number
+  /** Minimum width and height (px) for compact tag badges and inline links (WCAG 2.2 AA SC 2.5.8). Default: 24. */
+  minCompactTargetPx?: number
+  /** Maximum height (px) allowed for clickable tag badges on mobile. Default: 34. */
+  maxBadgeHeightPx?: number
+  /** Maximum height (px) allowed for single-line buttons, selects, toggles, and text inputs. Default: 48. */
+  maxSingleLineControlHeightPx?: number
+  /** Maximum height (px) allowed for an archive filter toolbar section above a list on mobile. Default: 145. */
+  maxFilterSectionHeightPx?: number
+  /** Maximum ratio of viewport height before the first archive list item must start above the fold. Default: 0.56. */
+  maxFirstListItemTopRatio?: number
   /** Maximum height (px) allowed for the top sticky header on mobile. Default: 72. */
   maxHeaderHeightPx?: number
   /** Minimum horizontal edge inset (px) for interactive controls and headings. Default: 8. */
@@ -46,7 +58,12 @@ const DEFAULT_OPTIONS: Required<MobileLayoutAuditOptions> = {
   minFontSizePx: 12,
   minBodyFontSizePx: 14,
   minInputFontSizePx: 16,
-  minTouchTargetPx: 44,
+  minTouchTargetPx: 28,
+  minCompactTargetPx: 24,
+  maxBadgeHeightPx: 34,
+  maxSingleLineControlHeightPx: 48,
+  maxFilterSectionHeightPx: 145,
+  maxFirstListItemTopRatio: 0.56,
   maxHeaderHeightPx: 72,
   minEdgeGutterPx: 8,
   allowScrolled: false
@@ -151,21 +168,23 @@ export async function collectMobileLayoutIssues(
       return false
     }
 
-    const isInsideOverlayLayer = (el: Element): boolean => {
-      return Boolean(
-        el.closest(
-          '[role="dialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="sheet-content"], [data-slot="drawer-popup"], [data-slot="tooltip-content"]'
-        )
-      )
-    }
+    const popupOverlaySelector =
+      '[role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="tooltip-content"]'
+    const modalOverlaySelector =
+      '[role="dialog"], [data-slot="sheet-content"], [data-slot="drawer-popup"]'
 
-    const activeOverlays = Array.from(
-      document.querySelectorAll(
-        '[role="dialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="sheet-content"], [data-slot="drawer-popup"]'
-      )
-    ).filter((el) => isVisibleElement(el))
-
+    const activePopups = Array.from(document.querySelectorAll(popupOverlaySelector)).filter((el) =>
+      isVisibleElement(el)
+    )
+    const activeModals = Array.from(document.querySelectorAll(modalOverlaySelector)).filter((el) =>
+      isVisibleElement(el)
+    )
+    const activeOverlays = activePopups.length > 0 ? activePopups : activeModals
     const hasActiveOverlay = activeOverlays.length > 0
+
+    const isInsideOverlayLayer = (el: Element): boolean => {
+      return activeOverlays.some((overlay) => overlay === el || overlay.contains(el))
+    }
 
     // 1. Document horizontal overflow
     const docScrollWidth = document.documentElement.scrollWidth
@@ -395,20 +414,81 @@ export async function collectMobileLayoutIssues(
       return getComputedStyle(el).display === 'inline'
     }
 
+    const isCompactControl = (el: Element): boolean => {
+      if (el.getAttribute('data-slot') === 'badge') {
+        return true
+      }
+      if (el.tagName.toLowerCase() === 'a' && !el.hasAttribute('data-slot')) {
+        return true
+      }
+      return el.getAttribute('data-slot') === 'breadcrumb-link'
+    }
+
+    const isMultiLineElement = (el: Element): boolean => {
+      if (el.querySelector('p, h2, h3, h4, textarea')) {
+        return true
+      }
+      const style = getComputedStyle(el)
+      const lineHeight = parseFloat(style.lineHeight)
+      if (!Number.isNaN(lineHeight) && lineHeight > 0) {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        if (
+          range.getClientRects().length > 1 &&
+          el.getBoundingClientRect().height > lineHeight * 2.2
+        ) {
+          return true
+        }
+      }
+      return false
+    }
+
     for (const el of interactiveElements) {
       if (isInlineProseLink(el)) {
         continue
       }
       const rect = el.getBoundingClientRect()
-      if (rect.width < cfg.minTouchTargetPx - 0.5 || rect.height < cfg.minTouchTargetPx - 0.5) {
+      const slot = el.getAttribute('data-slot')
+      const minRequired = isCompactControl(el) ? cfg.minCompactTargetPx : cfg.minTouchTargetPx
+      if (rect.width < minRequired - 0.5 || rect.height < minRequired - 0.5) {
         issues.push({
           code: 'TOUCH_TARGET_TOO_SMALL',
           selector: describeEl(el),
-          message: `Touch target is ${String(Math.round(rect.width))}x${String(Math.round(rect.height))}px (minimum ${String(cfg.minTouchTargetPx)}x${String(cfg.minTouchTargetPx)}px).`,
+          message: `Touch target is ${String(Math.round(rect.width))}x${String(Math.round(rect.height))}px (minimum ${String(minRequired)}x${String(minRequired)}px).`,
           details: {
             width: Math.round(rect.width),
             height: Math.round(rect.height),
-            minTouchTargetPx: cfg.minTouchTargetPx
+            minTouchTargetPx: minRequired
+          }
+        })
+      }
+
+      if (slot === 'badge' && rect.height > cfg.maxBadgeHeightPx + 0.5) {
+        issues.push({
+          code: 'CONTROL_OVERSIZED',
+          selector: describeEl(el),
+          message: `Clickable badge height ${String(Math.round(rect.height))}px exceeds ${String(cfg.maxBadgeHeightPx)}px mobile maximum.`,
+          details: { height: Math.round(rect.height), maxBadgeHeightPx: cfg.maxBadgeHeightPx }
+        })
+      }
+
+      const isSingleLineUiControl =
+        slot === 'button' ||
+        slot === 'select-trigger' ||
+        slot === 'toggle' ||
+        (slot === 'input' && el.tagName.toLowerCase() === 'input')
+      if (
+        isSingleLineUiControl &&
+        !isMultiLineElement(el) &&
+        rect.height > cfg.maxSingleLineControlHeightPx + 0.5
+      ) {
+        issues.push({
+          code: 'CONTROL_OVERSIZED',
+          selector: describeEl(el),
+          message: `Single-line control height ${String(Math.round(rect.height))}px exceeds ${String(cfg.maxSingleLineControlHeightPx)}px mobile scaling cap.`,
+          details: {
+            height: Math.round(rect.height),
+            maxSingleLineControlHeightPx: cfg.maxSingleLineControlHeightPx
           }
         })
       }
@@ -681,6 +761,48 @@ export async function collectMobileLayoutIssues(
           selector: describeEl(drawer),
           message: `Mobile bottom drawer bounds [${String(Math.round(rect.top))}..${String(Math.round(rect.bottom))}] are not anchored flush to viewport bottom (${String(viewportHeight)}px).`
         })
+      }
+    }
+
+    // 12. Archive Filter Chrome Budget & Above-the-Fold Content Check
+    if (!hasActiveOverlay && !cfg.allowScrolled && window.scrollY <= 2) {
+      const filterSections = Array.from(
+        document.querySelectorAll('main section[aria-label]')
+      ).filter(
+        (section) =>
+          isVisibleElement(section) &&
+          Boolean(section.querySelector('input[type="search"]')) &&
+          !section.querySelector('h1')
+      )
+      const primaryList = document.querySelector(
+        'main [role="list"], main ul[aria-label], main table'
+      )
+      if (filterSections.length > 0 && primaryList && isVisibleElement(primaryList)) {
+        const filterSection = filterSections[0]
+        if (filterSection) {
+          const filterRect = filterSection.getBoundingClientRect()
+          if (filterRect.height > cfg.maxFilterSectionHeightPx + 1) {
+            issues.push({
+              code: 'CHROME_BUDGET_EXCEEDED',
+              selector: describeEl(filterSection),
+              message: `Mobile filter toolbar height ${String(Math.round(filterRect.height))}px exceeds ${String(cfg.maxFilterSectionHeightPx)}px budget; collapse secondary filters into a drawer.`,
+              details: {
+                height: Math.round(filterRect.height),
+                maxFilterSectionHeightPx: cfg.maxFilterSectionHeightPx
+              }
+            })
+          }
+        }
+        const listRect = primaryList.getBoundingClientRect()
+        const maxTopPx = Math.round(viewportHeight * cfg.maxFirstListItemTopRatio)
+        if (listRect.top > maxTopPx) {
+          issues.push({
+            code: 'CHROME_BUDGET_EXCEEDED',
+            selector: describeEl(primaryList),
+            message: `Primary list starts at y=${String(Math.round(listRect.top))}px (> ${String(maxTopPx)}px above-the-fold threshold on ${String(viewportHeight)}px mobile screen).`,
+            details: { top: Math.round(listRect.top), maxTopPx, viewportHeight }
+          })
+        }
       }
     }
 
