@@ -7,7 +7,7 @@ import {
   type PublicSearchResponseDto
 } from 'contracts'
 import { ArrowRight, Download, Eye, SearchX } from 'lucide-react'
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
@@ -29,7 +29,9 @@ import {
   Skeleton
 } from 'ui'
 
+import PdfPreviewModal from '@/components/pdf-preview-modal'
 import { formatFileSize, getExamFileUrl } from '@/lib/exams'
+import { buildExamPreviewDocument } from '@/lib/pdf-preview'
 
 const SKELETON_ROWS = [0, 1, 2] as const
 
@@ -83,9 +85,16 @@ export function SearchEmptyResults({ onClearSearch }: { onClearSearch: () => voi
   )
 }
 
-function ExamSearchRow({ exam }: { exam: ExamPaperDto }) {
+function ExamSearchRow({
+  exam,
+  onPreview
+}: {
+  exam: ExamPaperDto
+  onPreview: (exam: ExamPaperDto) => void
+}) {
   const { t } = useTranslation()
   const previewHref = getExamDetailPath(exam)
+  const previewLabel = `${exam.specialtyName} ${exam.universityName} ${String(exam.year)}`
   const metaLine = [
     exam.universityName,
     String(exam.year),
@@ -126,13 +135,18 @@ function ExamSearchRow({ exam }: { exam: ExamPaperDto }) {
       </ItemContent>
 
       <ItemActions className="shrink-0">
-        <a
-          href={previewHref}
-          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+        <Button
+          type="button"
+          variant="outline"
+          size="default"
+          aria-label={t('preview.previewExamAria', { label: previewLabel })}
+          onClick={() => {
+            onPreview(exam)
+          }}
         >
           <Eye aria-hidden="true" />
           <span>{t('archive.preview')}</span>
-        </a>
+        </Button>
         <a
           href={getExamFileUrl(exam, true)}
           download={exam.downloadFilename}
@@ -232,6 +246,7 @@ export function MatchingMaterialsRow({
 
 export function SearchExamsSection({ exams }: { exams: ExamPaperDto[] }) {
   const { t } = useTranslation()
+  const [previewExam, setPreviewExam] = useState<ExamPaperDto | null>(null)
   if (exams.length === 0) {
     return null
   }
@@ -244,10 +259,17 @@ export function SearchExamsSection({ exams }: { exams: ExamPaperDto[] }) {
         {exams.map((exam, index) => (
           <Fragment key={exam.id}>
             {index > 0 && <ItemSeparator className="my-0" />}
-            <ExamSearchRow exam={exam} />
+            <ExamSearchRow exam={exam} onPreview={setPreviewExam} />
           </Fragment>
         ))}
       </ItemGroup>
+
+      <PdfPreviewModal
+        document={previewExam ? buildExamPreviewDocument(previewExam, t) : null}
+        onClose={() => {
+          setPreviewExam(null)
+        }}
+      />
     </section>
   )
 }

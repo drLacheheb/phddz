@@ -7,7 +7,7 @@ import {
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { ArrowLeft, ArrowRight, FileX2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
@@ -27,9 +27,10 @@ import {
   EmptyTitle
 } from 'ui'
 
+import PdfPreviewModal from '@/components/pdf-preview-modal'
 import StudentIsland from '@/components/student-island'
+import { buildCourseSheetPreviewDocument } from '@/lib/pdf-preview'
 
-import CourseSheetPreviewCard from '../components/course-sheet-preview-card'
 import SheetCategorySection from '../components/sheet-category-section'
 
 interface CoursePackDetailViewProps {
@@ -66,17 +67,14 @@ function MissingCoursePackView() {
   )
 }
 
-function resolveInitialSheet(
+function resolveDeepLinkedSheet(
   sheets: CourseSheetDto[],
   initialSheetId?: string
 ): CourseSheetDto | null {
-  if (initialSheetId) {
-    const matched = sheets.find((sheet) => sheet.id === initialSheetId)
-    if (matched) {
-      return matched
-    }
+  if (!initialSheetId) {
+    return null
   }
-  return sheets[0] ?? null
+  return sheets.find((sheet) => sheet.id === initialSheetId) ?? null
 }
 
 function CoursePackHeader({ pack }: { pack: CoursePackDetailDto }) {
@@ -129,6 +127,59 @@ function CoursePackHeader({ pack }: { pack: CoursePackDetailDto }) {
   )
 }
 
+function useCourseSheetModalState(
+  pack: CoursePackDetailDto,
+  orderedSheets: CourseSheetDto[],
+  initialSheetId?: string
+) {
+  const [selectedSheet, setSelectedSheet] = useState<CourseSheetDto | null>(() =>
+    resolveDeepLinkedSheet(orderedSheets, initialSheetId)
+  )
+  const pushedHistoryRef = useRef(false)
+
+  useEffect(() => {
+    function handlePopState(): void {
+      const sheetParam = new URLSearchParams(window.location.search).get('sheet')
+      if (!sheetParam) {
+        pushedHistoryRef.current = false
+        setSelectedSheet(null)
+        return
+      }
+      setSelectedSheet(orderedSheets.find((sheet) => sheet.id === sheetParam) ?? null)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [orderedSheets])
+
+  function openSheet(sheet: CourseSheetDto) {
+    const nextUrl = getCoursePackDetailPath(pack, sheet.id)
+    if (selectedSheet === null && !pushedHistoryRef.current) {
+      window.history.pushState({ phddzSheetModal: true }, '', nextUrl)
+      pushedHistoryRef.current = true
+    } else {
+      window.history.replaceState(window.history.state, '', nextUrl)
+    }
+    setSelectedSheet(sheet)
+  }
+
+  function closeSheet() {
+    setSelectedSheet(null)
+    if (pushedHistoryRef.current) {
+      pushedHistoryRef.current = false
+      const state = window.history.state as { phddzSheetModal?: boolean } | null
+      if (state?.phddzSheetModal) {
+        window.history.back()
+        return
+      }
+    }
+    window.history.replaceState(window.history.state, '', getCoursePackDetailPath(pack))
+  }
+
+  return { selectedSheet, openSheet, closeSheet }
+}
+
 function CoursePackDetailContent({
   pack,
   initialSheetId
@@ -137,22 +188,14 @@ function CoursePackDetailContent({
   initialSheetId?: string | undefined
 }) {
   const { t } = useTranslation()
-  const [selectedSheet, setSelectedSheet] = useState<CourseSheetDto | null>(() =>
-    resolveInitialSheet(pack.sheets, initialSheetId)
+  const { selectedSheet, openSheet, closeSheet } = useCourseSheetModalState(
+    pack,
+    pack.sheets,
+    initialSheetId
   )
 
   const breadcrumbLabel = `${pack.materialName} (${pack.universityName} · ${pack.semester})`
-
-  function handleSelectPreview(sheet: CourseSheetDto) {
-    setSelectedSheet(sheet)
-    const nextUrl = getCoursePackDetailPath(pack, sheet.id)
-    window.history.replaceState(window.history.state, '', nextUrl)
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    document.getElementById('sheet-preview')?.scrollIntoView({
-      behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      block: 'start'
-    })
-  }
+  const previewDoc = selectedSheet ? buildCourseSheetPreviewDocument(pack, selectedSheet, t) : null
 
   return (
     <div className="max-w-site mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
@@ -183,12 +226,12 @@ function CoursePackDetailContent({
             category={category}
             sheets={pack.sheets.filter((sheet) => sheet.category === category)}
             selectedSheetId={selectedSheet?.id ?? null}
-            onSelectPreview={handleSelectPreview}
+            onSelectPreview={openSheet}
           />
         ))}
       </div>
 
-      {selectedSheet && <CourseSheetPreviewCard pack={pack} sheet={selectedSheet} />}
+      <PdfPreviewModal document={previewDoc} manageHistory={false} onClose={closeSheet} />
     </div>
   )
 }

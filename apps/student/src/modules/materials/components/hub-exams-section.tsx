@@ -4,6 +4,7 @@ import { Fragment, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
+  Button,
   buttonVariants,
   cn,
   Item,
@@ -15,21 +16,26 @@ import {
 } from 'ui'
 
 import ArchivePagination from '@/components/archive-pagination'
+import PdfPreviewModal from '@/components/pdf-preview-modal'
 import { formatFileSize, getExamFileUrl } from '@/lib/exams'
 import { getExamsFilteredByMaterialUrl } from '@/lib/materials'
+import { buildExamPreviewDocument } from '@/lib/pdf-preview'
 
 const HUB_EXAMS_PAGE_SIZE = 8
 
 function HubExamRow({
   exam,
-  currentMaterialId
+  currentMaterialId,
+  onPreview
 }: {
   exam: ExamPaperDto
   currentMaterialId: string
+  onPreview: (exam: ExamPaperDto) => void
 }) {
   const { t } = useTranslation()
   const previewHref = getExamDetailPath(exam)
   const downloadHref = getExamFileUrl(exam, true)
+  const previewLabel = `${exam.specialtyName} ${exam.universityName} ${String(exam.year)}`
 
   const metadataLine = [
     exam.universityName,
@@ -78,13 +84,18 @@ function HubExamRow({
       </ItemContent>
 
       <ItemActions className="shrink-0">
-        <a
-          href={previewHref}
-          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+        <Button
+          type="button"
+          variant="outline"
+          size="default"
+          aria-label={t('preview.previewExamAria', { label: previewLabel })}
+          onClick={() => {
+            onPreview(exam)
+          }}
         >
           <Eye aria-hidden="true" />
           <span>{t('archive.preview')}</span>
-        </a>
+        </Button>
         <a
           href={downloadHref}
           download={exam.downloadFilename}
@@ -108,6 +119,7 @@ interface HubExamsSectionProps {
 export default function HubExamsSection({ materialId, materialName, exams }: HubExamsSectionProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
+  const [previewExam, setPreviewExam] = useState<ExamPaperDto | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
 
   if (exams.length === 0) {
@@ -138,7 +150,7 @@ export default function HubExamsSection({ materialId, materialName, exams }: Hub
         {pageSlice.items.map((exam, index) => (
           <Fragment key={exam.id}>
             {index > 0 && <ItemSeparator className="my-0" />}
-            <HubExamRow exam={exam} currentMaterialId={materialId} />
+            <HubExamRow exam={exam} currentMaterialId={materialId} onPreview={setPreviewExam} />
           </Fragment>
         ))}
       </ItemGroup>
@@ -147,6 +159,13 @@ export default function HubExamsSection({ materialId, materialName, exams }: Hub
         pagination={pageSlice.pagination}
         scrollTargetRef={sectionRef}
         onPageChange={setPage}
+      />
+
+      <PdfPreviewModal
+        document={previewExam ? buildExamPreviewDocument(previewExam, t) : null}
+        onClose={() => {
+          setPreviewExam(null)
+        }}
       />
     </section>
   )

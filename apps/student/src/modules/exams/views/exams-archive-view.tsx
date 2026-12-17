@@ -1,5 +1,6 @@
 import {
   createEmptyPagination,
+  type ExamPaperDto,
   type PublicExamFacetsDto,
   type PublicExamListResponseDto
 } from 'contracts'
@@ -8,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import ArchivePagination from '@/components/archive-pagination'
+import PdfPreviewModal from '@/components/pdf-preview-modal'
 import StudentIsland from '@/components/student-island'
 import { fetchPublicExamsClient } from '@/lib/api'
 import {
@@ -17,6 +19,7 @@ import {
   parseArchiveFiltersFromSearchParams,
   type PublicArchiveFilters
 } from '@/lib/exams'
+import { buildExamPreviewDocument } from '@/lib/pdf-preview'
 
 import ArchiveFilterBar from '../components/archive-filter-bar'
 import ExamPaperList from '../components/exam-paper-list'
@@ -66,8 +69,16 @@ function useExamsArchiveState(
 
   useEffect(() => {
     function handlePopState(): void {
-      historyMode.current = 'replace'
-      setFilters(parseArchiveFiltersFromSearchParams(new URLSearchParams(window.location.search)))
+      const nextFilters = parseArchiveFiltersFromSearchParams(
+        new URLSearchParams(window.location.search)
+      )
+      setFilters((current) => {
+        if (buildArchiveUrl(current) === buildArchiveUrl(nextFilters)) {
+          return current
+        }
+        historyMode.current = 'replace'
+        return nextFilters
+      })
     }
     window.addEventListener('popstate', handlePopState)
     return () => {
@@ -169,6 +180,7 @@ function useExamsArchiveState(
 
 function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewProps) {
   const { t } = useTranslation()
+  const [previewExam, setPreviewExam] = useState<ExamPaperDto | null>(null)
   const {
     filters,
     data,
@@ -219,6 +231,7 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
         hasActiveFilters={hasActive}
         onResetFilters={resetFilters}
         onRetry={retry}
+        onPreview={setPreviewExam}
       />
 
       {!isLoading && !hasError && (
@@ -228,6 +241,13 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
           onPageChange={setPage}
         />
       )}
+
+      <PdfPreviewModal
+        document={previewExam ? buildExamPreviewDocument(previewExam, t) : null}
+        onClose={() => {
+          setPreviewExam(null)
+        }}
+      />
     </div>
   )
 }

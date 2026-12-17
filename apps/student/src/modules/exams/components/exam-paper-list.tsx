@@ -65,12 +65,14 @@ function ExamListSkeleton({ loadingLabel }: { loadingLabel: string }) {
 interface ExamPaperRowProps {
   exam: ExamPaperDto
   selectedMaterialIds: string[]
+  onPreview: (exam: ExamPaperDto) => void
 }
 
-function ExamPaperRow({ exam, selectedMaterialIds }: ExamPaperRowProps) {
+function ExamPaperRow({ exam, selectedMaterialIds, onPreview }: ExamPaperRowProps) {
   const { t } = useTranslation()
   const previewHref = getExamDetailPath(exam)
   const downloadHref = getExamFileUrl(exam, true)
+  const previewLabel = `${exam.specialtyName} ${exam.universityName} ${String(exam.year)}`
 
   return (
     <Item className="rounded-none px-4 py-3.5 flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3">
@@ -112,13 +114,18 @@ function ExamPaperRow({ exam, selectedMaterialIds }: ExamPaperRowProps) {
       </ItemContent>
 
       <ItemActions className="shrink-0">
-        <a
-          href={previewHref}
-          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+        <Button
+          type="button"
+          variant="outline"
+          size="default"
+          aria-label={t('preview.previewExamAria', { label: previewLabel })}
+          onClick={() => {
+            onPreview(exam)
+          }}
         >
           <Eye aria-hidden="true" />
           <span>{t('archive.preview')}</span>
-        </a>
+        </Button>
         <a
           href={downloadHref}
           download={exam.downloadFilename}
@@ -141,6 +148,7 @@ interface ExamPaperListProps {
   hasActiveFilters: boolean
   onResetFilters: () => void
   onRetry: () => void
+  onPreview: (exam: ExamPaperDto) => void
 }
 
 export default function ExamPaperList({
@@ -150,7 +158,8 @@ export default function ExamPaperList({
   hasError,
   hasActiveFilters,
   onResetFilters,
-  onRetry
+  onRetry,
+  onPreview
 }: ExamPaperListProps) {
   const { t } = useTranslation()
 
@@ -217,7 +226,11 @@ export default function ExamPaperList({
       {items.map((exam, index) => (
         <Fragment key={exam.id}>
           {index > 0 && <ItemSeparator className="my-0" />}
-          <ExamPaperRow exam={exam} selectedMaterialIds={selectedMaterialIds} />
+          <ExamPaperRow
+            exam={exam}
+            selectedMaterialIds={selectedMaterialIds}
+            onPreview={onPreview}
+          />
         </Fragment>
       ))}
     </ItemGroup>

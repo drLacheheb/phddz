@@ -1,6 +1,7 @@
 import { getMaterialHubPath, type PublicExamDetailResponseDto } from 'contracts'
 import type { LanguageCode } from 'i18n'
-import { ArrowLeft, Download, FileX2 } from 'lucide-react'
+import { ArrowLeft, Download, Eye, FileX2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Badge,
@@ -10,6 +11,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
+  Button,
   buttonVariants,
   cn,
   Empty,
@@ -20,11 +22,12 @@ import {
   EmptyTitle
 } from 'ui'
 
+import PdfPreviewModal from '@/components/pdf-preview-modal'
 import StudentIsland from '@/components/student-island'
 import { formatFileSize, getExamFileUrl } from '@/lib/exams'
+import { buildExamPreviewDocument } from '@/lib/pdf-preview'
 
 import CompanionPaperStrip from '../components/companion-paper-strip'
-import PdfPreviewFrame from '../components/pdf-preview-frame'
 
 interface ExamPreviewViewProps {
   detail: PublicExamDetailResponseDto | null
@@ -58,6 +61,7 @@ function MissingExamView() {
 
 function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto }) {
   const { t } = useTranslation()
+  const [previewOpen, setPreviewOpen] = useState(false)
   const { exam, companion } = detail
   const downloadUrl = getExamFileUrl(exam, true)
   const breadcrumbTitle = `${exam.specialtyName} (${exam.universityName} ${String(exam.year)})`
@@ -112,6 +116,17 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            onClick={() => {
+              setPreviewOpen(true)
+            }}
+          >
+            <Eye aria-hidden="true" />
+            <span>{t('archive.preview')}</span>
+          </Button>
           <a
             href={downloadUrl}
             download={exam.downloadFilename}
@@ -126,7 +141,12 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
 
       {companion && <CompanionPaperStrip companion={companion} />}
 
-      <PdfPreviewFrame exam={exam} />
+      <PdfPreviewModal
+        document={previewOpen ? buildExamPreviewDocument(exam, t) : null}
+        onClose={() => {
+          setPreviewOpen(false)
+        }}
+      />
     </div>
   )
 }
