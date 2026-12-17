@@ -2,6 +2,7 @@ import { type APIRequestContext, expect, type Page, test } from '@playwright/tes
 
 import { expectAccessibleInBothThemes } from '../helpers/a11y'
 import { expectStrictMobileLayout } from '../helpers/mobile-layout'
+import { createSamplePdfBuffer } from '../helpers/sample-pdf'
 import { expectUxUiCompliance } from '../helpers/ux-ui-audit'
 
 const ADMIN_URL = 'http://127.0.0.1:4173'
@@ -9,7 +10,7 @@ const STUDENT_URL = 'http://127.0.0.1:4322'
 const ADMIN_NAME = 'PhDDZ Curator'
 const ADMIN_EMAIL = 'curator@phddz.org'
 const ADMIN_PASSWORD = 'strongpassword123'
-const SAMPLE_PDF_BUFFER = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+const SAMPLE_PDF_BUFFER = createSamplePdfBuffer()
 
 const MOBILE_VIEWPORTS = [
   { name: 'narrow-360', width: 360, height: 800 },
@@ -259,6 +260,21 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
     await coeffGroup.getByRole('button', { name: 'Coeff 3', exact: true }).tap()
     await expectStrictMobileLayout(page, 'student /exams?coeff=3 [narrow-360, filtered]')
 
+    // Open fullscreen PDF modal from mobile exam card and audit strict touch targets & layout
+    await page
+      .getByRole('button', { name: /^Preview / })
+      .first()
+      .tap()
+    const examModal = page.getByRole('dialog')
+    await expect(examModal).toBeVisible()
+    await expect(
+      examModal.locator('[data-pdf-viewer="custom"][data-pdf-src*="/files/exams/"]')
+    ).toBeVisible()
+    await expect(examModal.locator('canvas[aria-label="Page 1"]')).toBeVisible()
+    await expectStrictMobileLayout(page, 'student /exams [narrow-360, fullscreen PDF modal]')
+    await examModal.getByRole('button', { name: 'Close preview' }).tap()
+    await expect(examModal).toBeHidden()
+
     // Navigate to exam detail / preview page
     await auditRouteAcrossViewports(
       page,
@@ -294,6 +310,25 @@ test.describe('PhDDZ Student Strict Mobile UI & Layout Audit', () => {
       `${STUDENT_URL}${seeded.coursePackPath}`,
       'student /courses/:slug'
     )
+
+    // Open fullscreen PDF modal from mobile course sheet and verify zero overflow & touch targets
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page
+      .getByRole('button', { name: /^Preview / })
+      .first()
+      .tap()
+    const sheetModal = page.getByRole('dialog')
+    await expect(sheetModal).toBeVisible()
+    await expect(
+      sheetModal.locator('[data-pdf-viewer="custom"][data-pdf-src*="/files/courses/"]')
+    ).toBeVisible()
+    await expect(sheetModal.locator('canvas[aria-label="Page 1"]')).toBeVisible()
+    await expectStrictMobileLayout(
+      page,
+      'student /courses/:slug [narrow-360, fullscreen PDF modal]'
+    )
+    await sheetModal.getByRole('button', { name: 'Close preview' }).tap()
+    await expect(sheetModal).toBeHidden()
 
     await context.close()
   })

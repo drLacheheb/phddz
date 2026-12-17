@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { expectAccessibleInBothThemes } from '../helpers/a11y'
+import { createSamplePdfBuffer } from '../helpers/sample-pdf'
 import { expectSsrHtmlContains, expectValidSeoPage } from '../helpers/seo'
 import { expectUxUiCompliance, expectVisibleKeyboardFocus } from '../helpers/ux-ui-audit'
 
@@ -8,7 +9,7 @@ const ADMIN_URL = 'http://127.0.0.1:4173'
 const STUDENT_URL = 'http://127.0.0.1:4322'
 const ADMIN_EMAIL = 'curator@phddz.org'
 const ADMIN_PASSWORD = 'strongpassword123'
-const SAMPLE_PDF_BUFFER = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
+const SAMPLE_PDF_BUFFER = createSamplePdfBuffer()
 const SAMPLE_PNG_BUFFER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])
 const SAMPLE_ZIP_BUFFER = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00])
 
@@ -289,6 +290,32 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     await page.getByRole('button', { name: 'Reset' }).first().click()
     await expect(page.getByText('3 papers')).toBeVisible()
 
+    // Open fullscreen custom PDF.js preview modal directly from /exams without leaving the filtered archive
+    await page
+      .getByRole('button', { name: /Preview Artificial Intelligence USTHB 2025/i })
+      .first()
+      .click()
+    const examPreviewModal = page.getByRole('dialog')
+    await expect(examPreviewModal).toBeVisible()
+    await expect(
+      examPreviewModal.locator('[data-pdf-viewer="custom"][data-pdf-src*="/files/exams/"]')
+    ).toBeVisible()
+    await expect(examPreviewModal.locator('canvas[aria-label="Page 1"]')).toBeVisible()
+    const desktopViewport = page.viewportSize()
+    const modalBox = await examPreviewModal.boundingBox()
+    expect(desktopViewport).not.toBeNull()
+    expect(modalBox).not.toBeNull()
+    if (desktopViewport && modalBox) {
+      expect(modalBox.width).toBeGreaterThanOrEqual(desktopViewport.width - 1)
+      expect(modalBox.height).toBeGreaterThanOrEqual(desktopViewport.height - 1)
+    }
+    await expect(examPreviewModal.getByRole('toolbar')).toHaveCount(0)
+    await expect(examPreviewModal.getByRole('link', { name: /Download/i })).toHaveCount(0)
+    // Click the translucent margin beside the centered PDF page to close the lightbox
+    await page.mouse.click(24, 240)
+    await expect(examPreviewModal).toBeHidden()
+    await expect(page).toHaveURL(`${STUDENT_URL}/exams`)
+
     // Switch to Arabic (RTL) via top header language menu and audit WCAG in both themes
     await page.getByRole('button', { name: 'Change language' }).click()
     await page.getByRole('menuitem', { name: 'Arabic' }).click()
@@ -350,20 +377,33 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
     expect(staleSlugRedirect.status()).toBe(301)
     expect(staleSlugRedirect.headers().location).toBe(coeff3Path)
 
-    // Open Coeff 3 paper preview
+    // Open Coeff 3 paper detail page and launch full-page preview modal
     await page.goto(`${STUDENT_URL}${coeff3Path}`)
     await expect(page.getByRole('heading', { name: 'Artificial Intelligence' })).toBeVisible()
-    await expect(page.getByText(seeded.aiCoeff3.downloadFilename).first()).toBeVisible()
     const examPdfPath = `/files/exams/${seeded.aiCoeff3.id}/${seeded.aiCoeff3.downloadFilename}`
-    await expect(page.locator(`iframe[src="${examPdfPath}"]`)).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
+      'download',
+      seeded.aiCoeff3.downloadFilename
+    )
     await expect(page.getByText(/Companion paper from the same concours/i)).toBeVisible()
 
-    // Audit preview page in both Light and Dark modes
-    await expectAccessibleInBothThemes(page, 'student /exams/[slug] (preview + companion)')
-    await expectUxUiCompliance(page, 'student /exams/[slug] (preview + companion)', {
+    // Audit detail page in both Light and Dark modes
+    await expectAccessibleInBothThemes(page, 'student /exams/[slug] (detail + companion)')
+    await expectUxUiCompliance(page, 'student /exams/[slug] (detail + companion)', {
       requireSkipLink: true,
       requireActiveNav: true
     })
+
+    // Open full-page custom PDF preview modal from /exams/[slug] and dismiss with Escape
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const detailModal = page.getByRole('dialog')
+    await expect(detailModal).toBeVisible()
+    await expect(
+      detailModal.locator(`[data-pdf-viewer="custom"][data-pdf-src="${examPdfPath}"]`)
+    ).toBeVisible()
+    await expect(detailModal.locator('canvas[aria-label="Page 1"]')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(detailModal).toBeHidden()
 
     // Jump to Coeff 1 companion paper
     await page.getByRole('link', { name: 'Open Coeff 1' }).click()
@@ -536,14 +576,21 @@ test.describe.serial('PhDDZ Student Archive E2E, WCAG & SEO', () => {
       requireActiveNav: true
     })
 
-    // Switch docked preview to TD 02 and verify slug URL + clean /files PDF URL + headers
+    // Open fullscreen PDF modal for TD 02, read cleanly, then close back to list
     await page.getByRole('button', { name: 'Preview TD 02: LL(1) Parsing' }).click()
     await expect(page).toHaveURL(new RegExp(`${compilationPath}\\?sheet=`))
-    await expect(page.getByText('USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf')).toBeVisible()
-    const iframe = page.locator(
-      `iframe[src*="/files/courses/${seeded.compilationPack.id}/"][src$="USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf"]`
+    const sheetModal = page.getByRole('dialog')
+    await expect(sheetModal).toBeVisible()
+    await expect(sheetModal.getByRole('heading', { name: 'TD 02: LL(1) Parsing' })).toBeVisible()
+    const customViewer = sheetModal.locator(
+      `[data-pdf-viewer="custom"][data-pdf-src*="/files/courses/${seeded.compilationPack.id}/"][data-pdf-src$="USTHB_S5_Compilation_TD-02-LL-1-Parsing.pdf"]`
     )
-    await expect(iframe).toBeVisible()
+    await expect(customViewer).toBeVisible()
+    await expect(customViewer.locator('canvas[aria-label="Page 1"]')).toBeVisible()
+
+    await sheetModal.getByRole('button', { name: 'Close preview' }).click()
+    await expect(sheetModal).toBeHidden()
+    await expect(page).toHaveURL(`${STUDENT_URL}${compilationPath}`)
 
     const downloadHref = await page
       .getByRole('link', { name: 'Download TD 02: LL(1) Parsing' })
