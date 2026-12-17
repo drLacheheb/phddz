@@ -2,6 +2,7 @@ import { AlertCircle, ExternalLink, RotateCcw } from 'lucide-react'
 import { type MouseEvent, useState } from 'react'
 
 import { usePdfDocumentLoader } from '../hooks/use-pdf-document'
+import { MAX_FIT_WIDTH_PX } from '../lib/pdf-viewer-math'
 import { cn } from '../lib/utils'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from './alert'
 import { Button, buttonVariants } from './button'
@@ -25,6 +26,7 @@ interface PdfDocumentViewerProps {
   title: string
   labels: PdfDocumentViewerLabels
   withCredentials?: boolean
+  closing?: boolean
   className?: string
   onBackdropClick?: () => void
 }
@@ -44,9 +46,14 @@ function isScrollbarClick(event: MouseEvent<HTMLDivElement>): boolean {
 
 function PdfViewerLoadingSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-busy="true" className="mx-auto w-full max-w-3xl py-4 px-3">
+    <div
+      role="status"
+      aria-busy="true"
+      className="pdf-page-frame w-full aspect-[1/1.414]"
+      style={{ maxWidth: MAX_FIT_WIDTH_PX }}
+    >
       <span className="sr-only">{label}</span>
-      <Skeleton className="w-full aspect-[1/1.414] rounded-xs bg-white/15" />
+      <Skeleton className="absolute inset-0 rounded-none bg-white after:via-black/5" />
     </div>
   )
 }
@@ -104,16 +111,22 @@ export function PdfDocumentViewer({
   title,
   labels,
   withCredentials = false,
+  closing = false,
   className,
   onBackdropClick
 }: PdfDocumentViewerProps) {
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null)
   const [reloadNonce, setReloadNonce] = useState(0)
 
-  const { readyDoc, error, isLoading } = usePdfDocumentLoader(url, reloadNonce, withCredentials)
+  const { readyDoc, error, isLoading } = usePdfDocumentLoader(
+    url,
+    reloadNonce,
+    withCredentials,
+    closing
+  )
 
   function handleStageClick(event: MouseEvent<HTMLDivElement>): void {
-    if (event.target === event.currentTarget && !isScrollbarClick(event)) {
+    if (!closing && event.target === event.currentTarget && !isScrollbarClick(event)) {
       onBackdropClick?.()
     }
   }
@@ -130,7 +143,7 @@ export function PdfDocumentViewer({
         aria-label={title}
         tabIndex={0}
         onClick={handleStageClick}
-        className="pdf-lightbox-scroll flex-1 min-h-0 overflow-auto px-3 pb-8 pt-2 sm:pb-10 sm:pt-3 flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset"
+        className="pdf-lightbox-scroll flex-1 min-h-0 overflow-y-scroll px-3 pb-8 pt-2 sm:pb-10 sm:pt-3 flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset"
       >
         {isLoading && <PdfViewerLoadingSkeleton label={labels.loadingPdf} />}
 
@@ -152,7 +165,7 @@ export function PdfDocumentViewer({
         )}
 
         {readyDoc && scrollRoot && (
-          <PdfPages document={readyDoc} root={scrollRoot} labels={labels} />
+          <PdfPages document={readyDoc} root={scrollRoot} labels={labels} closing={closing} />
         )}
       </div>
     </div>

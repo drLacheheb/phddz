@@ -356,9 +356,24 @@ test.describe.serial('PhDDZ Admin E2E & WCAG Accessibility', () => {
     await page.getByRole('button', { name: 'إدارة الملفات' }).click()
     const arabicDrawer = page.getByRole('dialog', { name: /إدارة الملفات: Compilation/i })
     await expect(arabicDrawer).toHaveAttribute('data-side', 'left')
+    const nextPreview = await arabicDrawer
+      .getByRole('button', { name: 'معاينة TD 01: Lexical Analysis' })
+      .elementHandle()
     await arabicDrawer.getByRole('button', { name: 'معاينة TD 02 Parsing' }).click()
     const arabicPreview = await expectFullPagePdf(page)
     await expect(arabicPreview.locator('canvas').first()).toHaveAccessibleName('الصفحة 1')
+    // Request another sheet during the exit, before the previous close can complete.
+    await arabicPreview.evaluate((popup, next) => {
+      function switchSheet(event: Event) {
+        if (event.target !== popup || !popup.hasAttribute('data-closed')) return
+        popup.removeEventListener('transitionstart', switchSheet)
+        if (next instanceof HTMLButtonElement) next.click()
+      }
+      popup.addEventListener('transitionstart', switchSheet)
+      popup.querySelector('button')?.click()
+    }, nextPreview)
+    await expect(arabicPreview.getByRole('heading')).toHaveText('TD 01: Lexical Analysis')
+    await expectFullPagePdf(page)
     await arabicPreview.getByRole('button', { name: 'إغلاق المعاينة' }).click()
     await expect(arabicPreview).toBeHidden()
     await arabicDrawer.getByRole('button', { name: 'تم' }).click()

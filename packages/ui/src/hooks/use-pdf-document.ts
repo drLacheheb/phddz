@@ -78,7 +78,12 @@ function failureReason(error: unknown, authenticated: boolean): FailureReason {
   return 'unavailable'
 }
 
-export function usePdfDocumentLoader(url: string, reloadNonce: number, withCredentials = false) {
+export function usePdfDocumentLoader(
+  url: string,
+  reloadNonce: number,
+  withCredentials = false,
+  closing = false
+) {
   const [loaded, setLoaded] = useState<LoadedPdfState | null>(null)
   const [failure, setFailure] = useState<{
     url: string
@@ -86,7 +91,12 @@ export function usePdfDocumentLoader(url: string, reloadNonce: number, withCrede
     reason: FailureReason
   } | null>(null)
 
+  // Cancel pending loads immediately so the placeholder cannot turn into
+  // a document or error mid-fade. Keep an already loaded PDF until unmount.
+  const readyDoc = loaded?.url === url ? loaded : null
+  const paused = closing && !readyDoc
   useEffect(() => {
+    if (paused) return
     const controller = new AbortController()
     const isCancelled = () => controller.signal.aborted
     let loadingTask: DestroyableLoadingTask | null = null
@@ -138,9 +148,8 @@ export function usePdfDocumentLoader(url: string, reloadNonce: number, withCrede
       })
 
     return dispose
-  }, [url, reloadNonce, withCredentials])
+  }, [url, reloadNonce, withCredentials, paused])
 
-  const readyDoc = loaded?.url === url ? loaded : null
   const hasError = failure?.url === url && failure.attempt === reloadNonce && readyDoc === null
   return {
     readyDoc,

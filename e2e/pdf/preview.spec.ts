@@ -4,6 +4,10 @@ import { type BrowserContext, expect, type Page, test } from '@playwright/test'
 
 import { examPdf, lockedPdf } from './fixtures'
 import { admin, seed, student } from './seed'
+import { checkAdminTransition, checkReducedMotion } from './transitions'
+
+// Headless Chromium normally hides scrollbars, masking shifts on desktop.
+test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
 
 let id: string
 let cookies: Awaited<ReturnType<BrowserContext['cookies']>>
@@ -110,6 +114,17 @@ for (const app of [student, admin]) {
     }
   })
 }
+
+test('Admin keeps the background, page and backdrop stable throughout preview', async ({
+  page
+}) => {
+  await page.context().addCookies(cookies)
+  await checkAdminTransition(page)
+})
+
+test('reduced motion skips all preview fades and Back releases the document', async ({ page }) => {
+  await checkReducedMotion(page, id)
+})
 
 test('reports expired admin access and preserves the exam list', async ({ page }) => {
   await page.context().addCookies(cookies)

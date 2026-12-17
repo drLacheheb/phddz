@@ -169,6 +169,24 @@
   }
 }
 
+/* Override a parent drawer's inline gutter without changing its scroll lock.
+   Scrollbars can be on either physical edge regardless of text direction. */
+html[data-pdf-scroll-lock] {
+  overflow: hidden;
+  scrollbar-gutter: auto !important;
+  padding-left: var(--pdf-gutter-left);
+  padding-right: var(--pdf-gutter-right);
+}
+
+html[data-pdf-scroll-lock] :is([data-slot='sidebar-container'], [data-slot='sheet-content']) {
+  margin-left: var(--pdf-gutter-left);
+  margin-right: var(--pdf-gutter-right);
+}
+
+.pdf-page-frame {
+  @apply relative mx-auto shrink-0 bg-white rounded-xs shadow-2xl ring-1 ring-black/15 overflow-hidden;
+}
+
 .pdf-lightbox-scroll {
   color-scheme: dark;
   position: relative;

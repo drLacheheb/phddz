@@ -24,9 +24,10 @@ interface Props {
   document: LoadedPdfState
   root: HTMLDivElement
   labels: PdfDocumentViewerLabels
+  closing: boolean
 }
 
-export function PdfPages({ document: doc, root, labels }: Props) {
+export function PdfPages({ document: doc, root, labels, closing }: Props) {
   const [width, setWidth] = useState(root.clientWidth)
   const [sizes, setSizes] = useState(new Map<number, PdfPageSize>())
   const [queue, setQueue] = useState<number[]>([])
@@ -115,7 +116,7 @@ export function PdfPages({ document: doc, root, labels }: Props) {
 
   // A completed canvas remains mounted until it leaves the window. Only
   // allocate the next canvas once there is a free rendering slot.
-  const painting = queue.filter((p) => !finished.has(p)).slice(0, mobile ? 1 : 2)
+  const painting = closing ? [] : queue.filter((p) => !finished.has(p)).slice(0, mobile ? 1 : 2)
   return Array.from({ length: doc.numPages }, (_, index) => {
     const known = sizes.get(index)
     const size = known ?? { width: doc.baseWidth, height: doc.baseHeight }
@@ -130,7 +131,7 @@ export function PdfPages({ document: doc, root, labels }: Props) {
           width: Math.max(1, Math.floor(size.width * scale)),
           height: Math.max(1, Math.floor(size.height * scale))
         }}
-        className="relative mx-auto shrink-0 bg-white rounded-xs shadow-2xl ring-1 ring-black/15 overflow-hidden"
+        className="pdf-page-frame"
       >
         {active && (
           <PdfCanvasPage

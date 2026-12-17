@@ -72,12 +72,12 @@ export function PdfCanvasPage({
 
   return (
     <>
-      {!painted && <Skeleton className="absolute inset-0 rounded-none" />}
+      {!painted && <Skeleton className="absolute inset-0 rounded-none bg-white after:via-black/5" />}
       <canvas
         ref={canvasRef}
         aria-label={labels.pageAria(index + 1)}
         className={cn(
-          'block size-full transition-opacity duration-150',
+          'block size-full transition-opacity duration-150 motion-reduce:transition-none',
           painted ? 'opacity-100' : 'opacity-0'
         )}
       />

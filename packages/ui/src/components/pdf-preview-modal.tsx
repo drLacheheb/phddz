@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from './button'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from './dialog'
@@ -23,25 +23,22 @@ interface PdfPreviewModalProps {
   onClose: () => void
 }
 
-function useFullBleedScrollLock(open: boolean): void {
-  useEffect(() => {
-    if (!open) {
-      return undefined
-    }
+function useFullBleedScrollLock(mounted: boolean) {
+  useLayoutEffect(() => {
+    if (!mounted) return
+    // A stable viewport gutter clips even fixed backdrops. Reserve the same
+    // space inside the page instead, including when a drawer already owns it.
     const html = document.documentElement
-    const body = document.body
-    const previousHtmlOverflow = html.style.overflow
-    const previousHtmlGutter = html.style.scrollbarGutter
-    const previousBodyOverflow = body.style.overflow
-    html.style.overflow = 'hidden'
-    html.style.scrollbarGutter = 'auto'
-    body.style.overflow = 'hidden'
+    const { left, right } = html.getBoundingClientRect()
+    html.style.setProperty('--pdf-gutter-left', `${String(Math.max(0, left))}px`)
+    html.style.setProperty('--pdf-gutter-right', `${String(Math.max(0, window.innerWidth - right))}px`)
+    html.setAttribute('data-pdf-scroll-lock', '')
     return () => {
-      html.style.overflow = previousHtmlOverflow
-      html.style.scrollbarGutter = previousHtmlGutter
-      body.style.overflow = previousBodyOverflow
+      html.removeAttribute('data-pdf-scroll-lock')
+      html.style.removeProperty('--pdf-gutter-left')
+      html.style.removeProperty('--pdf-gutter-right')
     }
-  }, [open])
+  }, [mounted])
 }
 
 function useModalBackButtonSync(open: boolean, enabled: boolean, onClose: () => void): void {
@@ -91,14 +88,19 @@ function useModalBackButtonSync(open: boolean, enabled: boolean, onClose: () => 
 }
 
 export function PdfPreviewModal({
-  document: doc,
+  document: requested,
   labels,
   manageHistory = true,
   withCredentials = false,
   onClose
 }: PdfPreviewModalProps) {
-  const isOpen = doc !== null
-  useFullBleedScrollLock(isOpen)
+  const isOpen = requested !== null
+  // Keep the last page visible until Base UI unmounts the popup. A new
+  // request can interrupt the fade, including a switch to a different PDF.
+  const [doc, setDoc] = useState(requested)
+  if (requested && requested !== doc) setDoc(requested)
+
+  useFullBleedScrollLock(doc !== null)
   useModalBackButtonSync(isOpen, manageHistory, onClose)
 
   return (
@@ -106,16 +108,20 @@ export function PdfPreviewModal({
       open={isOpen}
       modal="trap-focus"
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
+        if (isOpen && !nextOpen) {
           onClose()
         }
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open && !isOpen) setDoc(null)
       }}
     >
       <DialogContent
         showCloseButton={false}
+        fadeOnly
         forceOverlay
         overlayClassName="z-60 bg-black/75 backdrop-blur-md"
-        className="z-60 flex flex-col gap-0 p-0 inset-0 translate-x-0 translate-y-0 w-full h-dvh max-w-none sm:max-w-none max-h-none rounded-none border-0 bg-transparent text-white overflow-hidden data-open:zoom-in-100 data-closed:zoom-out-100"
+        className="z-60 flex flex-col gap-0 p-0 inset-0 translate-x-0 translate-y-0 w-full h-dvh max-w-none sm:max-w-none max-h-none rounded-none border-0 bg-transparent text-white overflow-hidden"
       >
         {doc && (
           <>
@@ -145,6 +151,7 @@ export function PdfPreviewModal({
                 url={doc.inlineUrl}
                 title={doc.viewerTitle}
                 labels={labels}
+                closing={!isOpen}
                 withCredentials={withCredentials}
                 onBackdropClick={onClose}
               />
