@@ -127,6 +127,17 @@ export function hasActiveCourseFilters(filters: PublicCourseFilters): boolean {
   )
 }
 
+export function countActiveCourseDrawerFilters(filters: PublicCourseFilters): number {
+  const scalarCount = [
+    filters.universityId,
+    filters.materialId,
+    filters.semester,
+    filters.academicYear,
+    filters.language
+  ].filter(Boolean).length
+  return scalarCount + filters.requiredCategories.length
+}
+
 export function getCourseSheetFileUrl(sheet: CourseSheetFilePathSource, download = false): string {
   return getCourseSheetFilePath(sheet, download)
 }

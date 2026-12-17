@@ -218,6 +218,7 @@ function ExamsArchiveContent({ initialData, initialFilters }: ExamsArchiveViewPr
       <ArchiveFilterBar
         filters={filters}
         facets={data.facets}
+        resultsCountLabel={countLabel}
         onChange={updateFilters}
         onToggleMaterial={toggleMaterial}
         onReset={resetFilters}

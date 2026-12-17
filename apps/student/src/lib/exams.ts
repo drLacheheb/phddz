@@ -108,6 +108,17 @@ export function hasActiveArchiveFilters(filters: PublicArchiveFilters): boolean 
   )
 }
 
+export function countActiveArchiveDrawerFilters(filters: PublicArchiveFilters): number {
+  const scalarCount = [
+    filters.universityId,
+    filters.specialtyId,
+    filters.year,
+    filters.coeff,
+    filters.language
+  ].filter(Boolean).length
+  return scalarCount + filters.materialIds.length
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) {
     return `${String(bytes)} B`

@@ -210,6 +210,7 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
       <CourseFilterBar
         filters={filters}
         facets={data.facets}
+        resultsCountLabel={countLabel}
         onChange={updateFilters}
         onToggleCategory={toggleRequiredCategory}
         onReset={resetFilters}

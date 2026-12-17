@@ -4,6 +4,7 @@ import { useState } from 'react'
 import {
   Badge,
   Button,
+  cn,
   Command,
   CommandEmpty,
   CommandGroup,
@@ -23,6 +24,7 @@ interface MaterialFacetComboboxProps {
   searchPlaceholder: string
   emptyLabel: string
   options: PublicCategoryFacetDto[]
+  className?: string | undefined
   onToggle: (materialId: string) => void
   onClear: () => void
 }
@@ -48,6 +50,7 @@ export default function MaterialFacetCombobox({
   searchPlaceholder,
   emptyLabel,
   options,
+  className,
   onToggle,
   onClear
 }: MaterialFacetComboboxProps) {
@@ -65,7 +68,7 @@ export default function MaterialFacetCombobox({
             role="combobox"
             aria-label={triggerAriaLabel}
             aria-expanded={open}
-            className="font-normal justify-between gap-1.5"
+            className={cn('font-normal justify-between gap-1.5', className)}
           />
         }
       >
@@ -80,7 +83,7 @@ export default function MaterialFacetCombobox({
         )}
         <ChevronDown className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-0">
+      <PopoverContent align="start" className="w-(--anchor-width) min-w-64 p-0">
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import {
   Button,
+  cn,
   Command,
   CommandEmpty,
   CommandGroup,
@@ -22,6 +23,7 @@ interface CategoryFacetComboboxProps {
   searchPlaceholder: string
   emptyLabel: string
   options: PublicCategoryFacetDto[]
+  className?: string | undefined
   onSelect: (nextId: string) => void
 }
 
@@ -33,6 +35,7 @@ export default function CategoryFacetCombobox({
   searchPlaceholder,
   emptyLabel,
   options,
+  className,
   onSelect
 }: CategoryFacetComboboxProps) {
   const [open, setOpen] = useState(false)
@@ -49,7 +52,7 @@ export default function CategoryFacetCombobox({
             role="combobox"
             aria-label={triggerAriaLabel}
             aria-expanded={open}
-            className="font-normal justify-between gap-1.5"
+            className={cn('font-normal justify-between gap-1.5', className)}
           />
         }
       >
@@ -59,7 +62,7 @@ export default function CategoryFacetCombobox({
         )}
         <ChevronDown className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-0">
+      <PopoverContent align="start" className="w-(--anchor-width) min-w-64 p-0">
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
