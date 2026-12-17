@@ -84,7 +84,7 @@ function PreviousControl({
         size="default"
         disabled
         aria-label={labels.previousAria}
-        className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:ps-2"
+        className="min-h-9 min-w-9 sm:min-h-8 sm:min-w-8 sm:ps-2"
       >
         <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" aria-hidden="true" />
         <span className="hidden sm:inline">{labels.previous}</span>
@@ -114,7 +114,7 @@ function PreviousControl({
       variant="ghost"
       size="default"
       aria-label={labels.previousAria}
-      className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:ps-2"
+      className="min-h-9 min-w-9 sm:min-h-8 sm:min-w-8 sm:ps-2"
       onClick={() => {
         onNavigate(targetPage)
       }}
@@ -150,7 +150,7 @@ function NextControl({
         size="default"
         disabled
         aria-label={labels.nextAria}
-        className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:pe-2"
+        className="min-h-9 min-w-9 sm:min-h-8 sm:min-w-8 sm:pe-2"
       >
         <span className="hidden sm:inline">{labels.next}</span>
         <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" aria-hidden="true" />
@@ -180,7 +180,7 @@ function NextControl({
       variant="ghost"
       size="default"
       aria-label={labels.nextAria}
-      className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 sm:pe-2"
+      className="min-h-9 min-w-9 sm:min-h-8 sm:min-w-8 sm:pe-2"
       onClick={() => {
         onNavigate(targetPage)
       }}

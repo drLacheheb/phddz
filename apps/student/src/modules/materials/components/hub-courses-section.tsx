@@ -32,7 +32,7 @@ function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
             <h3>
               <a
                 href={packHref}
-                className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+                className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {pack.universityName}
               </a>
@@ -105,7 +105,7 @@ export default function HubCoursesSection({
         </h2>
         <a
           href={getCoursesFilteredByMaterialUrl(materialId)}
-          className="min-h-11 sm:min-h-0 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          className="min-h-7 sm:min-h-0 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
           <span>{t('materials.hub.browseCourses')}</span>
           <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />

@@ -20,14 +20,14 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-11 min-w-11 gap-1.5 px-3.5 text-sm sm:h-7 sm:min-w-0 sm:gap-1 sm:px-2 sm:text-xs/relaxed has-data-[icon=inline-end]:pe-2.5 sm:has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-2.5 sm:has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
-        xs: "h-11 min-w-11 gap-1 rounded-md px-3 text-xs sm:h-5 sm:min-w-0 sm:rounded-sm sm:px-2 sm:text-xs has-data-[icon=inline-end]:pe-2 sm:has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-2 sm:has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-2.5",
-        sm: "h-11 min-w-11 gap-1.5 px-3 text-sm sm:h-6 sm:min-w-0 sm:gap-1 sm:px-2 sm:text-xs/relaxed has-data-[icon=inline-end]:pe-2 sm:has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-2 sm:has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3",
-        lg: "h-11 min-w-11 gap-1.5 px-4 text-sm sm:h-8 sm:min-w-0 sm:gap-1 sm:px-2.5 sm:text-xs/relaxed has-data-[icon=inline-end]:pe-3 sm:has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-3 sm:has-data-[icon=inline-start]:ps-2 [&_svg:not([class*='size-'])]:size-4",
-        icon: "size-11 sm:size-7 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
-        "icon-xs": "size-11 rounded-md sm:size-5 sm:rounded-sm [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-2.5",
-        "icon-sm": "size-11 sm:size-6 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3",
-        "icon-lg": "size-11 sm:size-8 [&_svg:not([class*='size-'])]:size-4",
+          "h-9 min-w-9 gap-1.5 px-3 text-xs sm:h-7 sm:min-w-0 sm:gap-1 sm:px-2 sm:text-xs/relaxed has-data-[icon=inline-end]:pe-2 sm:has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-2 sm:has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        xs: "h-7 min-w-7 gap-1 rounded-md px-2 text-xs sm:h-5 sm:min-w-0 sm:rounded-sm sm:px-2 sm:text-xs has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3 sm:[&_svg:not([class*='size-'])]:size-2.5",
+        sm: "h-8 min-w-8 gap-1 px-2.5 text-xs sm:h-6 sm:min-w-0 sm:px-2 sm:text-xs/relaxed has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3",
+        lg: "h-10 min-w-10 gap-1.5 px-4 text-sm sm:h-8 sm:min-w-0 sm:px-2.5 sm:text-xs/relaxed has-data-[icon=inline-end]:pe-3 sm:has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-3 sm:has-data-[icon=inline-start]:ps-2 [&_svg:not([class*='size-'])]:size-4",
+        icon: "size-9 sm:size-7 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+        "icon-xs": "size-7 rounded-md sm:size-5 sm:rounded-sm [&_svg:not([class*='size-'])]:size-3 sm:[&_svg:not([class*='size-'])]:size-2.5",
+        "icon-sm": "size-8 sm:size-6 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3",
+        "icon-lg": "size-10 sm:size-8 [&_svg:not([class*='size-'])]:size-4",
       },
     },
     defaultVariants: {

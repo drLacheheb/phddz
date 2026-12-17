@@ -68,10 +68,10 @@ function SheetRow({
       <ItemContent className="min-w-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <CategoryIcon category={category} isActive={isSelected} />
-          <div className="flex flex-wrap items-baseline gap-2 min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
             <span className="text-sm font-medium text-foreground">{sheet.title}</span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              · {formatFileSize(sheet.fileSizeBytes)}
+              {formatFileSize(sheet.fileSizeBytes)}
             </span>
             {isSelected && <Badge variant="outline">{t('courses.detail.previewing')}</Badge>}
           </div>

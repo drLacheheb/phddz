@@ -82,7 +82,7 @@ function ExamPaperRow({ exam, selectedMaterialIds, onPreview }: ExamPaperRowProp
             <h2>
               <a
                 href={previewHref}
-                className="inline-flex items-center min-h-11 sm:min-h-0 hover:underline underline-offset-4"
+                className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {exam.specialtyName}
               </a>
