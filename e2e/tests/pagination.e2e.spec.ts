@@ -116,8 +116,10 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
       await expect(adminPage).toHaveURL(/page=2/)
       await expect(catPagination.getByText(/^Showing 11 to /)).toBeVisible()
 
-      // Admin mobile 360px strict layout check on paginated /exams
+      // Admin mobile 360px adapts page size to 8 rows and passes strict mobile layout check
       await adminPage.setViewportSize({ width: 360, height: 800 })
+      await adminPage.goto('/exams')
+      await expect(adminPage.locator('tbody tr')).toHaveCount(8)
       await adminPage.goto('/exams?page=2')
       await expect(adminPage.locator('[data-slot="pagination-bar"]')).toBeVisible()
       await expectStrictMobileLayout(adminPage, 'admin /exams?page=2 [narrow-360]')
@@ -185,12 +187,31 @@ test.describe('PhDDZ Pagination (Student & Admin Desktop + Strict Mobile)', () =
         expect(sitemapXml).toContain(`-${examId}</loc>`)
       }
 
-      // Strict 360px mobile layout audit on Student /exams?page=2 in EN LTR and AR RTL
+      // Strict 360px mobile adapts page size to 8 items and audits EN LTR and AR RTL
       await studentPage.setViewportSize({ width: 360, height: 800 })
+      await studentPage.goto(`${STUDENT_URL}/exams`)
+      const studentExamItems = studentPage
+        .getByRole('list', { name: 'Exam papers list' })
+        .locator('[data-slot="item"]')
+      await expect(studentExamItems).toHaveCount(8)
+
       await studentPage.goto(`${STUDENT_URL}/exams?page=2`)
       await expect(studentPagination.getByText(/^Page 2 of /)).toBeVisible()
       await expectStrictMobileLayout(studentPage, 'student /exams?page=2 [narrow-360, EN LTR]')
 
+      // Live resize from mobile (8/page) on page 2 to tall desktop (20/page) expands items and clamps URL
+      await studentPage.goto(`${STUDENT_URL}/exams?specialtyId=${tempSpecId}&page=2`)
+      await expect(studentExamItems).toHaveCount(6)
+      await expect(studentPagination.getByText('Page 2 of 2')).toBeVisible()
+      await studentPage.setViewportSize({ width: 1920, height: 1080 })
+      await expect(studentExamItems).toHaveCount(14)
+      await expect(studentPage).not.toHaveURL(/page=2/)
+      await expect(studentPagination).toHaveCount(0)
+
+      // Return to 360px mobile for AR RTL pagination layout audit
+      await studentPage.setViewportSize({ width: 360, height: 800 })
+      await studentPage.goto(`${STUDENT_URL}/exams?page=2`)
+      await expect(studentPagination.getByText(/^Page 2 of /)).toBeVisible()
       await studentPage.getByRole('button', { name: 'Change language' }).click()
       await studentPage.getByRole('menuitem', { name: 'Arabic' }).click()
       await expect(studentPage.locator('html')).toHaveAttribute('dir', 'rtl')
