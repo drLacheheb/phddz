@@ -1,10 +1,11 @@
-import type { AdminSubmissionItemDto } from 'contracts'
+import type { AdminSubmissionFileDto, AdminSubmissionItemDto } from 'contracts'
 import { useLocale } from 'i18n'
 import { FolderX, Trash2 } from 'lucide-react'
 import { type SubmitEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, SheetFooter } from 'ui'
 
+import AdminPdfPreviewModal from '@/modules/dashboard/ui/components/admin-pdf-preview-modal'
 import {
   ResponsiveDrawer,
   ResponsiveDrawerDescription,
@@ -28,6 +29,56 @@ interface SubmissionReviewSheetProps {
   onUpdated: (next: AdminSubmissionItemDto) => void
 }
 
+function SubmissionReviewFooter({
+  hasFiles,
+  isPurging,
+  isDeleting,
+  onRequestPurge,
+  onRequestDelete
+}: {
+  hasFiles: boolean
+  isPurging: boolean
+  isDeleting: boolean
+  onRequestPurge: () => void
+  onRequestDelete: () => void
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <SheetFooter className="border-t px-5 md:px-6 py-4 gap-2 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+          disabled={!hasFiles || isPurging}
+          onClick={onRequestPurge}
+        >
+          <FolderX aria-hidden="true" />
+          <span>{t('submissions.drawer.purgeFiles')}</span>
+        </Button>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+          disabled={isDeleting}
+          onClick={onRequestDelete}
+        >
+          <Trash2 aria-hidden="true" />
+          <span>{t('submissions.drawer.deleteSubmission')}</span>
+        </Button>
+      </div>
+
+      <p className="text-sm sm:text-xs text-muted-foreground">
+        {t('submissions.drawer.safeCleanupHint')}
+      </p>
+    </SheetFooter>
+  )
+}
+
 function SubmissionReviewBody({
   submission,
   contributorLabel,
@@ -43,6 +94,7 @@ function SubmissionReviewBody({
   const [noteDraft, setNoteDraft] = useState(submission.adminNote ?? '')
   const [confirmPurgeOpen, setConfirmPurgeOpen] = useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [previewFile, setPreviewFile] = useState<AdminSubmissionFileDto | null>(null)
   const actions = useReviewDrawerActions({ submission, contributorLabel, onClose, onUpdated })
 
   const isNoteDirty = noteDraft.trim() !== (submission.adminNote ?? '').trim()
@@ -73,6 +125,7 @@ function SubmissionReviewBody({
             submissionId={submission.id}
             files={submission.files}
             filesPurgedAt={submission.filesPurgedAt}
+            onPreviewPdf={setPreviewFile}
           />
 
           <AdminNoteForm
@@ -84,41 +137,17 @@ function SubmissionReviewBody({
           />
         </div>
 
-        <SheetFooter className="border-t px-5 md:px-6 py-4 gap-2 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              disabled={submission.fileCount === 0 || actions.isPurging}
-              onClick={() => {
-                setConfirmPurgeOpen(true)
-              }}
-            >
-              <FolderX aria-hidden="true" />
-              <span>{t('submissions.drawer.purgeFiles')}</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              disabled={actions.isDeleting}
-              onClick={() => {
-                setConfirmDeleteOpen(true)
-              }}
-            >
-              <Trash2 aria-hidden="true" />
-              <span>{t('submissions.drawer.deleteSubmission')}</span>
-            </Button>
-          </div>
-
-          <p className="text-sm sm:text-xs text-muted-foreground">
-            {t('submissions.drawer.safeCleanupHint')}
-          </p>
-        </SheetFooter>
+        <SubmissionReviewFooter
+          hasFiles={submission.fileCount > 0}
+          isPurging={actions.isPurging}
+          isDeleting={actions.isDeleting}
+          onRequestPurge={() => {
+            setConfirmPurgeOpen(true)
+          }}
+          onRequestDelete={() => {
+            setConfirmDeleteOpen(true)
+          }}
+        />
       </div>
 
       <PurgeFilesDialog
@@ -147,6 +176,21 @@ function SubmissionReviewBody({
           if (await actions.deleteSubmission()) {
             setConfirmDeleteOpen(false)
           }
+        }}
+      />
+
+      <AdminPdfPreviewModal
+        document={
+          previewFile
+            ? {
+                title: t('submissions.drawer.preview'),
+                inlineUrl: `/api/admin/submissions/${submission.id}/files/${previewFile.id}`,
+                viewerTitle: previewFile.originalFilename
+              }
+            : null
+        }
+        onClose={() => {
+          setPreviewFile(null)
         }}
       />
     </>

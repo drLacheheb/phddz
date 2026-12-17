@@ -2,7 +2,7 @@ import type { CourseSheetDto } from 'contracts'
 import { ArrowDown, ArrowUp, Eye, Pencil, Trash2, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, buttonVariants, cn, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from 'ui'
 
 function SheetIconAction({
   label,
@@ -48,6 +48,7 @@ export default function SheetRowActions({
   isBusy,
   onMoveUp,
   onMoveDown,
+  onPreview,
   onStartRename,
   onTriggerReplace,
   onRequestDelete
@@ -58,12 +59,12 @@ export default function SheetRowActions({
   isBusy: boolean
   onMoveUp: () => void
   onMoveDown: () => void
+  onPreview: () => void
   onStartRename: () => void
   onTriggerReplace: () => void
   onRequestDelete: () => void
 }) {
   const { t } = useTranslation()
-  const previewUrl = `/api/admin/courses/${sheet.coursePackId}/sheets/${sheet.id}/file`
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-0.5 shrink-0">
@@ -91,22 +92,13 @@ export default function SheetRowActions({
       >
         <Pencil aria-hidden="true" />
       </SheetIconAction>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <a
-              href={previewUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t('courses.sheets.previewAria', { title: sheet.title })}
-              className={cn(buttonVariants({ variant: 'ghost', size: 'icon-sm' }))}
-            >
-              <Eye aria-hidden="true" />
-            </a>
-          }
-        />
-        <TooltipContent>{t('courses.sheets.preview')}</TooltipContent>
-      </Tooltip>
+      <SheetIconAction
+        label={t('courses.sheets.previewAria', { title: sheet.title })}
+        tooltip={t('courses.sheets.preview')}
+        onClick={onPreview}
+      >
+        <Eye aria-hidden="true" />
+      </SheetIconAction>
       <SheetIconAction
         label={t('courses.sheets.replaceAria', { title: sheet.title })}
         tooltip={t('courses.sheets.replacePdf')}

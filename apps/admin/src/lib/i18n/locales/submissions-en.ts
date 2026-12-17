@@ -50,6 +50,8 @@ export const submissionsEn = {
     copyErrorToast: 'Unable to copy link',
     filesHeading: 'Attached Raw Files ({{count}})',
     downloadAll: 'Download all',
+    preview: 'Preview',
+    previewFileAria: 'Preview {{filename}}',
     download: 'Download',
     downloadFileAria: 'Download {{filename}}',
     filesPurgedNotice: 'Raw files were permanently purged from inbox storage.',

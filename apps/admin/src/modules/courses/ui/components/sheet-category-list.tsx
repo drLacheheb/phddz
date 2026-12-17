@@ -100,6 +100,7 @@ export function SheetCategoryList({
   isBusy,
   onRetry,
   onReorder,
+  onPreview,
   onRename,
   onReplacePdf,
   onRequestDelete
@@ -111,6 +112,7 @@ export function SheetCategoryList({
   isBusy: boolean
   onRetry: () => void
   onReorder: (fromIndex: number, toIndex: number) => Promise<void>
+  onPreview: (sheet: CourseSheetDto) => void
   onRename: (sheetId: string, nextTitle: string) => Promise<boolean>
   onReplacePdf: (sheet: CourseSheetDto, file: File) => Promise<void>
   onRequestDelete: (sheet: CourseSheetDto) => void
@@ -188,6 +190,9 @@ export function SheetCategoryList({
           }}
           onMoveDown={() => {
             void onReorder(index, index + 1)
+          }}
+          onPreview={() => {
+            onPreview(sheet)
           }}
           onRename={(nextTitle) => onRename(sheet.id, nextTitle)}
           onReplacePdf={(file) => onReplacePdf(sheet, file)}

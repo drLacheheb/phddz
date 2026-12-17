@@ -1,4 +1,4 @@
-import { sharedCommonAr, sharedLanguagesAr, sharedPaginationAr } from 'i18n'
+import { sharedCommonAr, sharedLanguagesAr, sharedPaginationAr, sharedPdfPreviewAr } from 'i18n'
 
 import { coursesAr } from './courses-ar'
 import { submissionsAr } from './submissions-ar'
@@ -19,6 +19,10 @@ export const ar = {
   },
   languages: sharedLanguagesAr,
   pagination: sharedPaginationAr,
+  preview: {
+    ...sharedPdfPreviewAr,
+    sessionExpired: 'أغلق المعاينة وسجّل الدخول مجددا لعرض هذا الملف.'
+  },
   nav: {
     primaryAria: 'التنقل الرئيسي',
     phdExams: 'امتحانات الدكتوراه',

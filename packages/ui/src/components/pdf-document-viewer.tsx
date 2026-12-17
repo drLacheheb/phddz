@@ -1,25 +1,31 @@
 import { AlertCircle, ExternalLink, RotateCcw } from 'lucide-react'
-import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  buttonVariants,
-  cn,
-  Skeleton
-} from 'ui'
+import { type MouseEvent, useEffect, useMemo, useState } from 'react'
 
-import { usePdfDocumentLoader } from '@/hooks/use-pdf-document'
-import { computeFitWidthScale } from '@/lib/pdf-viewer-math'
-
+import { usePdfDocumentLoader } from '../hooks/use-pdf-document'
+import { computeFitWidthScale } from '../lib/pdf-viewer-math'
+import { cn } from '../lib/utils'
+import { Alert, AlertAction, AlertDescription, AlertTitle } from './alert'
+import { Button, buttonVariants } from './button'
 import PdfCanvasPage from './pdf-canvas-page'
+import { Skeleton } from './skeleton'
+
+export interface PdfDocumentViewerLabels {
+  loadingPdf: string
+  pageAria: (page: number) => string
+  loadPdfError: string
+  pageError: string
+  lockedPdf: string
+  sessionExpired?: string
+  loadPdfHint: string
+  retry: string
+  openInNewTab: string
+}
 
 interface PdfDocumentViewerProps {
   url: string
   title: string
+  labels: PdfDocumentViewerLabels
+  withCredentials?: boolean
   className?: string
   onBackdropClick?: () => void
 }
@@ -60,32 +66,43 @@ function isScrollbarClick(event: MouseEvent<HTMLDivElement>): boolean {
 
 function PdfViewerLoadingSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-busy="true" className="mx-auto w-full max-w-[780px] py-4 px-3">
+    <div role="status" aria-busy="true" className="mx-auto w-full max-w-3xl py-4 px-3">
       <span className="sr-only">{label}</span>
       <Skeleton className="w-full aspect-[1/1.414] rounded-xs bg-white/15" />
     </div>
   )
 }
 
-function PdfViewerErrorFallback({ url, onRetry }: { url: string; onRetry: () => void }) {
-  const { t } = useTranslation()
+function PdfViewerErrorFallback({
+  url,
+  labels,
+  locked,
+  onRetry
+}: {
+  url: string
+  labels: PdfDocumentViewerLabels
+  locked: boolean
+  onRetry: () => void
+}) {
   return (
     <div className="mx-auto max-w-md my-12 px-4">
       <Alert variant="destructive" className="bg-background text-foreground shadow-lg">
         <AlertCircle aria-hidden="true" />
-        <AlertTitle>{t('preview.loadPdfError')}</AlertTitle>
-        <AlertDescription>{t('preview.mobilePreviewHint')}</AlertDescription>
+        <AlertTitle>{locked ? labels.lockedPdf : labels.loadPdfError}</AlertTitle>
+        <AlertDescription>{labels.loadPdfHint}</AlertDescription>
         <AlertAction className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="min-h-11 sm:min-h-8"
-            onClick={onRetry}
-          >
-            <RotateCcw aria-hidden="true" />
-            <span>{t('common.retry')}</span>
-          </Button>
+          {!locked && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-h-11 sm:min-h-8"
+              onClick={onRetry}
+            >
+              <RotateCcw aria-hidden="true" />
+              <span>{labels.retry}</span>
+            </Button>
+          )}
           <a
             href={url}
             target="_blank"
@@ -96,7 +113,7 @@ function PdfViewerErrorFallback({ url, onRetry }: { url: string; onRetry: () => 
             )}
           >
             <ExternalLink className="rtl:-scale-x-100" aria-hidden="true" />
-            <span>{t('preview.openInNewTab')}</span>
+            <span>{labels.openInNewTab}</span>
           </a>
         </AlertAction>
       </Alert>
@@ -104,23 +121,20 @@ function PdfViewerErrorFallback({ url, onRetry }: { url: string; onRetry: () => 
   )
 }
 
-export default function PdfDocumentViewer({
+export function PdfDocumentViewer({
   url,
   title,
+  labels,
+  withCredentials = false,
   className,
   onBackdropClick
 }: PdfDocumentViewerProps) {
-  const { t } = useTranslation()
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null)
   const [reloadNonce, setReloadNonce] = useState(0)
 
+  const { readyDoc, error, isLoading } = usePdfDocumentLoader(url, reloadNonce, withCredentials)
+
   const containerWidth = useContainerWidth(scrollRoot)
-  const { readyDoc, hasError, isLoading } = usePdfDocumentLoader(url, reloadNonce)
-
-  const setContainerNode = useCallback((node: HTMLDivElement | null) => {
-    setScrollRoot(node)
-  }, [])
-
   const baseWidth = readyDoc?.baseWidth ?? 595
   const baseHeight = readyDoc?.baseHeight ?? 842
   const scale = computeFitWidthScale(containerWidth, baseWidth)
@@ -145,22 +159,30 @@ export default function PdfDocumentViewer({
       className={cn('flex flex-col min-h-0 h-full bg-transparent', className)}
     >
       <div
-        ref={setContainerNode}
+        ref={setScrollRoot}
         role="region"
         aria-label={title}
         tabIndex={0}
         onClick={handleStageClick}
-        className="pdf-lightbox-scroll flex-1 min-h-0 overflow-auto px-3 pb-8 pt-2 sm:px-6 sm:pb-10 sm:pt-3 flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset"
+        className="pdf-lightbox-scroll flex-1 min-h-0 overflow-auto px-3 pb-8 pt-2 sm:pb-10 sm:pt-3 flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset"
       >
-        {isLoading && <PdfViewerLoadingSkeleton label={t('preview.loadingPdf')} />}
+        {isLoading && <PdfViewerLoadingSkeleton label={labels.loadingPdf} />}
 
-        {hasError && (
-          <PdfViewerErrorFallback
-            url={url}
-            onRetry={() => {
-              setReloadNonce((current) => current + 1)
-            }}
-          />
+        {error === 'session' && labels.sessionExpired ? (
+          <Alert className="mx-auto my-12 max-w-md">
+            <AlertTitle>{labels.sessionExpired}</AlertTitle>
+          </Alert>
+        ) : (
+          error && (
+            <PdfViewerErrorFallback
+              url={url}
+              labels={labels}
+              locked={error === 'locked'}
+              onRetry={() => {
+                setReloadNonce((current) => current + 1)
+              }}
+            />
+          )
         )}
 
         {readyDoc &&
@@ -169,6 +191,7 @@ export default function PdfDocumentViewer({
               key={`${readyDoc.url}-${String(pageNumber)}`}
               pdfDoc={readyDoc.pdfDoc}
               pageNumber={pageNumber}
+              pageLabel={labels.pageAria(pageNumber)}
               scale={scale}
               estimatedWidth={estimatedWidth}
               estimatedHeight={estimatedHeight}

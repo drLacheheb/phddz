@@ -1,4 +1,4 @@
-import { sharedCommonEn, sharedLanguagesEn, sharedPaginationEn } from 'i18n'
+import { sharedCommonEn, sharedLanguagesEn, sharedPaginationEn, sharedPdfPreviewEn } from 'i18n'
 
 import { coursesEn } from './courses-en'
 import { submissionsEn } from './submissions-en'
@@ -19,6 +19,10 @@ export const en = {
   },
   languages: sharedLanguagesEn,
   pagination: sharedPaginationEn,
+  preview: {
+    ...sharedPdfPreviewEn,
+    sessionExpired: 'Close the preview and sign in again to view this document.'
+  },
   nav: {
     primaryAria: 'Primary navigation',
     phdExams: 'PhD Exams',

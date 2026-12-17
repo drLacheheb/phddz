@@ -11,6 +11,7 @@ export const sharedLanguagesAr = {
 export const sharedCommonEn = {
   brand: 'PhDDZ',
   reset: 'Reset',
+  retry: 'Retry',
   all: 'All',
   close: 'Close',
   clearSearch: 'Clear search',
@@ -27,6 +28,7 @@ export const sharedCommonEn = {
 export const sharedCommonAr = {
   brand: 'PhDDZ',
   reset: 'إعادة تعيين',
+  retry: 'إعادة المحاولة',
   all: 'الكل',
   close: 'إغلاق',
   clearSearch: 'مسح البحث',
@@ -38,6 +40,28 @@ export const sharedCommonAr = {
   switchToDark: 'التبديل إلى الوضع الداكن',
   switchToLight: 'التبديل إلى الوضع الفاتح',
   changeLanguage: 'تغيير اللغة'
+} as const
+
+export const sharedPdfPreviewEn = {
+  closePreview: 'Close preview',
+  pageAria: 'Page {{page}}',
+  loadingPdf: 'Loading PDF pages...',
+  loadPdfError: 'Unable to render this PDF in the browser.',
+  lockedPdf: 'This PDF requires a password. Open it in a PDF reader.',
+  pageError: 'Unable to display this page.',
+  mobilePreviewHint: 'Open raw PDF in a new tab',
+  openInNewTab: 'Open in new tab'
+} as const
+
+export const sharedPdfPreviewAr = {
+  closePreview: 'إغلاق المعاينة',
+  pageAria: 'الصفحة {{page}}',
+  loadingPdf: 'جارٍ تحميل صفحات PDF...',
+  loadPdfError: 'تعذر عرض ملف PDF داخل المتصفح.',
+  lockedPdf: 'يتطلب هذا الملف كلمة مرور. افتحه باستخدام قارئ PDF.',
+  pageError: 'تعذر عرض هذه الصفحة.',
+  mobilePreviewHint: 'فتح ملف PDF الأصلي في تبويب جديد',
+  openInNewTab: 'فتح في تبويب جديد'
 } as const
 
 export const sharedPaginationEn = {

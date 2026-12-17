@@ -1,10 +1,13 @@
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import { useEffect, useRef, useState } from 'react'
-import { cn, Skeleton } from 'ui'
+
+import { cn } from '../lib/utils'
+import { Skeleton } from './skeleton'
 
 interface PdfCanvasPageProps {
   pdfDoc: PDFDocumentProxy
   pageNumber: number
+  pageLabel: string
   scale: number
   estimatedWidth: number
   estimatedHeight: number
@@ -55,6 +58,7 @@ function usePreloadVisibility(
 export default function PdfCanvasPage({
   pdfDoc,
   pageNumber,
+  pageLabel,
   scale,
   estimatedWidth,
   estimatedHeight,
@@ -131,7 +135,7 @@ export default function PdfCanvasPage({
       {!isPainted && <Skeleton className="absolute inset-0 rounded-none" />}
       <canvas
         ref={canvasRef}
-        aria-label={`Page ${String(pageNumber)}`}
+        aria-label={pageLabel}
         className={cn(
           'block transition-opacity duration-150',
           isPainted ? 'opacity-100' : 'opacity-0'

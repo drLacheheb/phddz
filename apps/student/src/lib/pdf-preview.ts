@@ -1,7 +1,7 @@
 import type { CoursePackDetailDto, CourseSheetDto, ExamPaperDto } from 'contracts'
 import type { TFunction } from 'i18next'
+import type { PdfPreviewDocument } from 'ui'
 
-import type { PdfPreviewDocument } from '@/components/pdf-preview-modal'
 import { getCourseSheetFileUrl } from '@/lib/courses'
 import { getExamFileUrl } from '@/lib/exams'
 

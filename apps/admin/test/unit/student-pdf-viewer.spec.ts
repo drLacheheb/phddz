@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { computeFitWidthScale } from '../../../student/src/lib/pdf-viewer-math'
+import { computeFitWidthScale } from '../../../../packages/ui/src/lib/pdf-viewer-math'
 
 describe('Custom PDF preview scaling', () => {
   it('computes fit-width scale for mobile and clamps desktop width cleanly', () => {

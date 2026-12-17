@@ -20,6 +20,7 @@ interface SheetRowItemProps {
   onDragEnd: () => void
   onMoveUp: () => void
   onMoveDown: () => void
+  onPreview: () => void
   onRename: (nextTitle: string) => Promise<boolean>
   onReplacePdf: (file: File) => Promise<void>
   onRequestDelete: () => void
@@ -98,6 +99,7 @@ export default function SheetRowItem({
   onDragEnd,
   onMoveUp,
   onMoveDown,
+  onPreview,
   onRename,
   onReplacePdf,
   onRequestDelete
@@ -185,6 +187,7 @@ export default function SheetRowItem({
           isBusy={isBusy}
           onMoveUp={onMoveUp}
           onMoveDown={onMoveDown}
+          onPreview={onPreview}
           onStartRename={() => {
             setDraftTitle(sheet.title)
             setEditing(true)

@@ -1,8 +1,20 @@
 import type { AdminSubmissionFileDto } from 'contracts'
-import { Download, FileArchive, FileText, Image } from 'lucide-react'
+import { Download, Eye, FileArchive, FileText, Image } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { buttonVariants, cn, Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from 'ui'
+import {
+  Button,
+  buttonVariants,
+  cn,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemSeparator,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from 'ui'
 
 import { formatFileSize } from '@/modules/exams/hooks/use-exams'
 
@@ -10,6 +22,7 @@ interface SubmissionFilesSectionProps {
   submissionId: string
   files: AdminSubmissionFileDto[]
   filesPurgedAt: string | null
+  onPreviewPdf: (file: AdminSubmissionFileDto) => void
 }
 
 function FileTypeIcon({ mimeType }: { mimeType: string }) {
@@ -25,7 +38,8 @@ function FileTypeIcon({ mimeType }: { mimeType: string }) {
 export default function SubmissionFilesSection({
   submissionId,
   files,
-  filesPurgedAt
+  filesPurgedAt,
+  onPreviewPdf
 }: SubmissionFilesSectionProps) {
   const { t } = useTranslation()
 
@@ -73,6 +87,28 @@ export default function SubmissionFilesSection({
                   </span>
                 </ItemContent>
                 <ItemActions className="shrink-0">
+                  {file.mimeType === 'application/pdf' && (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-sm"
+                            aria-label={t('submissions.drawer.previewFileAria', {
+                              filename: file.originalFilename
+                            })}
+                            onClick={() => {
+                              onPreviewPdf(file)
+                            }}
+                          >
+                            <Eye aria-hidden="true" />
+                          </Button>
+                        }
+                      />
+                      <TooltipContent>{t('submissions.drawer.preview')}</TooltipContent>
+                    </Tooltip>
+                  )}
                   <a
                     href={`/api/admin/submissions/${submissionId}/files/${file.id}`}
                     download={file.originalFilename}

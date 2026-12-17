@@ -204,6 +204,7 @@ export default function CoursesView() {
         filters={state.displayFilters}
         universities={catalog?.universities ?? []}
         academicYears={state.availableYears}
+        resultsCountLabel={packsLabel}
         onChange={state.updateFilters}
         onReset={state.resetFilters}
       />

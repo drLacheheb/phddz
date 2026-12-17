@@ -70,6 +70,8 @@ export const submissionsAr = {
     copyErrorToast: 'تعذر نسخ الرابط',
     filesHeading: 'الملفات الأولية المرفقة ({{count}})',
     downloadAll: 'تحميل الكل',
+    preview: 'معاينة',
+    previewFileAria: 'معاينة {{filename}}',
     download: 'تحميل',
     downloadFileAria: 'تحميل {{filename}}',
     filesPurgedNotice: 'تم حذف الملفات الأولية نهائيًا من تخزين الوارد.',

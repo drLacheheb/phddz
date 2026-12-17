@@ -20,6 +20,7 @@ import {
 import { useCategoryCatalog } from '@/modules/categories/hooks/use-categories'
 import { useClampPage } from '@/modules/dashboard/hooks/use-clamp-page'
 import AdminPagination from '@/modules/dashboard/ui/components/admin-pagination'
+import AdminPdfPreviewModal from '@/modules/dashboard/ui/components/admin-pdf-preview-modal'
 
 import { useExamFilters } from '../../hooks/use-exam-filters'
 import { useDeleteExamPaper, useExamPapers } from '../../hooks/use-exams'
@@ -142,6 +143,7 @@ export default function ExamsView() {
   const state = useExamListViewState()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editingExam, setEditingExam] = useState<ExamPaperDto | null>(null)
+  const [previewExam, setPreviewExam] = useState<ExamPaperDto | null>(null)
   const deleteAction = useDeleteExamAction()
   const { data: catalog } = useCategoryCatalog()
 
@@ -176,6 +178,7 @@ export default function ExamsView() {
         filters={state.displayFilters}
         universities={catalog?.universities ?? []}
         years={state.availableYears}
+        resultsCountLabel={papersLabel}
         onChange={state.updateFilters}
         onReset={state.resetFilters}
       />
@@ -190,6 +193,7 @@ export default function ExamsView() {
         }}
         onResetFilters={state.resetFilters}
         onPublish={openPublishSheet}
+        onPreview={setPreviewExam}
         onEdit={(exam) => {
           setEditingExam(exam)
           setSheetOpen(true)
@@ -221,6 +225,21 @@ export default function ExamsView() {
         isDeleting={deleteAction.isDeleting}
         onClose={deleteAction.clearDelete}
         onConfirm={deleteAction.confirmDelete}
+      />
+
+      <AdminPdfPreviewModal
+        document={
+          previewExam
+            ? {
+                title: `${previewExam.specialtyName} (C${String(previewExam.coeff)})`,
+                inlineUrl: `/api/admin/exams/${previewExam.id}/file`,
+                viewerTitle: previewExam.downloadFilename
+              }
+            : null
+        }
+        onClose={() => {
+          setPreviewExam(null)
+        }}
       />
     </div>
   )

@@ -1,4 +1,4 @@
-import { sharedCommonAr, sharedLanguagesAr, sharedPaginationAr } from 'i18n'
+import { sharedCommonAr, sharedLanguagesAr, sharedPaginationAr, sharedPdfPreviewAr } from 'i18n'
 
 import { contributeAr } from './contribute-ar'
 import { homeAr } from './home-ar'
@@ -77,20 +77,16 @@ export const ar = {
     emptyFilteredDescription: 'جرّب إزالة أحد المرشحات النشطة أو إعادة ضبط البحث.'
   },
   preview: {
+    ...sharedPdfPreviewAr,
     breadcrumbAria: 'مسار التنقل',
     backToExams: 'امتحانات الدكتوراه',
     downloadPdf: 'تحميل PDF',
-    openInNewTab: 'فتح في تبويب جديد',
-    closePreview: 'إغلاق المعاينة',
     previewExamAria: 'معاينة {{label}}',
     companionLabel: 'الورقة المرافقة من نفس المسابقة:',
     companionCommonCore: 'الجذع المشترك',
     companionSpecialty: 'التخصص',
     openCompanion: 'فتح معامل {{coeff}}',
     viewerTitle: 'معاينة ملف PDF لتخصص {{specialty}} ({{university}} {{year}})',
-    loadingPdf: 'جارٍ تحميل صفحات PDF...',
-    loadPdfError: 'تعذر عرض ملف PDF داخل المتصفح.',
-    mobilePreviewHint: 'فتح ملف PDF الأصلي في تبويب جديد',
     notFoundTitle: 'ورقة الامتحان غير موجودة',
     notFoundDescription: 'قد تكون هذه الورقة قد حُذفت أو أن الرابط لم يعد صالحًا.'
   },

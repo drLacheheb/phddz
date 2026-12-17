@@ -8,8 +8,6 @@ import {
   AlertTitle,
   Badge,
   Button,
-  buttonVariants,
-  cn,
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -36,16 +34,19 @@ interface ExamsTableProps {
   onRetry: () => void
   onResetFilters: () => void
   onPublish: () => void
+  onPreview: (exam: ExamPaperDto) => void
   onEdit: (exam: ExamPaperDto) => void
   onRequestDelete: (exam: ExamPaperDto) => void
 }
 
 function ExamRowActions({
   exam,
+  onPreview,
   onEdit,
   onRequestDelete
 }: {
   exam: ExamPaperDto
+  onPreview: (exam: ExamPaperDto) => void
   onEdit: (exam: ExamPaperDto) => void
   onRequestDelete: (exam: ExamPaperDto) => void
 }) {
@@ -57,15 +58,17 @@ function ExamRowActions({
       <Tooltip>
         <TooltipTrigger
           render={
-            <a
-              href={`/api/admin/exams/${exam.id}/file`}
-              target="_blank"
-              rel="noreferrer"
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               aria-label={t('exams.actions.previewAria', { label })}
-              className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
+              onClick={() => {
+                onPreview(exam)
+              }}
             >
               <Eye aria-hidden="true" />
-            </a>
+            </Button>
           }
         />
         <TooltipContent>{t('exams.actions.previewPdf')}</TooltipContent>
@@ -115,10 +118,12 @@ function ExamRowActions({
 
 function ExamTableRow({
   exam,
+  onPreview,
   onEdit,
   onRequestDelete
 }: {
   exam: ExamPaperDto
+  onPreview: (exam: ExamPaperDto) => void
   onEdit: (exam: ExamPaperDto) => void
   onRequestDelete: (exam: ExamPaperDto) => void
 }) {
@@ -145,7 +150,12 @@ function ExamTableRow({
         </div>
       </TableCell>
       <TableCell className="py-3 px-4 text-end">
-        <ExamRowActions exam={exam} onEdit={onEdit} onRequestDelete={onRequestDelete} />
+        <ExamRowActions
+          exam={exam}
+          onPreview={onPreview}
+          onEdit={onEdit}
+          onRequestDelete={onRequestDelete}
+        />
       </TableCell>
     </TableRow>
   )
@@ -205,6 +215,7 @@ export default function ExamsTable({
   onRetry,
   onResetFilters,
   onPublish,
+  onPreview,
   onEdit,
   onRequestDelete
 }: ExamsTableProps) {
@@ -279,6 +290,7 @@ export default function ExamsTable({
               <ExamTableRow
                 key={exam.id}
                 exam={exam}
+                onPreview={onPreview}
                 onEdit={onEdit}
                 onRequestDelete={onRequestDelete}
               />

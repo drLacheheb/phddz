@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger, toast } from 'ui'
 
+import AdminPdfPreviewModal from '@/modules/dashboard/ui/components/admin-pdf-preview-modal'
 import {
   ResponsiveDrawer,
   ResponsiveDrawerDescription,
@@ -165,6 +166,7 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
   const { t } = useTranslation()
   const [activeCategory, setActiveCategory] = useState<CourseSheetCategory>('td')
   const [pendingDelete, setPendingDelete] = useState<CourseSheetDto | null>(null)
+  const [previewSheet, setPreviewSheet] = useState<CourseSheetDto | null>(null)
   const { data: detail, isLoading, isError, refetch } = useCoursePackDetail(pack.id)
 
   const counts = getCategoryCounts(pack, detail)
@@ -225,6 +227,7 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
                   void refetch()
                 }}
                 onReorder={actions.reorder}
+                onPreview={setPreviewSheet}
                 onRename={actions.rename}
                 onReplacePdf={actions.replacePdf}
                 onRequestDelete={setPendingDelete}
@@ -247,6 +250,21 @@ function ManageSheetsDrawerBody({ pack, onClose }: { pack: CoursePackDto; onClos
           setPendingDelete(null)
         }}
         onConfirm={handleConfirmDelete}
+      />
+
+      <AdminPdfPreviewModal
+        document={
+          previewSheet
+            ? {
+                title: previewSheet.title,
+                inlineUrl: `/api/admin/courses/${pack.id}/sheets/${previewSheet.id}/file`,
+                viewerTitle: previewSheet.title
+              }
+            : null
+        }
+        onClose={() => {
+          setPreviewSheet(null)
+        }}
       />
     </>
   )

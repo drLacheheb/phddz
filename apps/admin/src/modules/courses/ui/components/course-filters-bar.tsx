@@ -1,28 +1,14 @@
 import { type CategoryItemDto, SEMESTER_CODES } from 'contracts'
-import { ChevronDown, RotateCcw, Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { RotateCcw, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Button, InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from 'ui'
+
 import {
-  Button,
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from 'ui'
+  AdminFilterDropdown,
+  type AdminFilterOption,
+  AdminUniversityFilterCombobox
+} from '@/modules/dashboard/ui/components/admin-filter-controls'
+import AdminMobileFilterDrawer from '@/modules/dashboard/ui/components/admin-mobile-filter-drawer'
 
 export interface CourseFilterState {
   query: string
@@ -31,129 +17,62 @@ export interface CourseFilterState {
   academicYear: string
 }
 
-interface FilterOption {
-  value: string
-  label: string
-}
-
-function UniversityFilterCombobox({
-  value,
-  universities,
-  onSelect
-}: {
-  value: string
+interface CourseFacetFieldsProps {
+  filters: CourseFilterState
   universities: CategoryItemDto[]
-  onSelect: (nextValue: string) => void
-}) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const activeLabel =
-    universities.find((item) => item.id === value)?.name ?? t('courses.filterUniversity')
-  const triggerAriaLabel = value
-    ? t('exams.filterSelectedAria', {
-        label: t('courses.filterUniversityAria'),
-        value: activeLabel
-      })
-    : t('courses.filterUniversityAria')
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            role="combobox"
-            aria-label={triggerAriaLabel}
-            aria-expanded={open}
-            className="font-normal justify-between gap-1.5"
-          />
-        }
-      >
-        <span className="truncate max-w-44">{activeLabel}</span>
-        <ChevronDown className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-60 p-0">
-        <Command>
-          <CommandInput placeholder={t('exams.searchUniversityPlaceholder')} />
-          <CommandList>
-            <CommandEmpty>{t('exams.noUniversityFound')}</CommandEmpty>
-            <CommandGroup>
-              <CommandItem
-                value={t('exams.allUniversities')}
-                data-checked={value === ''}
-                onSelect={() => {
-                  onSelect('')
-                  setOpen(false)
-                }}
-              >
-                {t('exams.allUniversities')}
-              </CommandItem>
-              {universities.map((university) => (
-                <CommandItem
-                  key={university.id}
-                  value={university.name}
-                  data-checked={value === university.id}
-                  onSelect={() => {
-                    onSelect(university.id)
-                    setOpen(false)
-                  }}
-                >
-                  <span className="truncate">{university.name}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  )
+  semesterOptions: AdminFilterOption[]
+  yearOptions: AdminFilterOption[]
+  fullWidth?: boolean
+  onChange: (next: CourseFilterState) => void
 }
 
-function FilterDropdown({
-  value,
-  placeholder,
-  ariaLabel,
-  allLabel,
-  options,
-  onSelect
-}: {
-  value: string
-  placeholder: string
-  ariaLabel: string
-  allLabel: string
-  options: FilterOption[]
-  onSelect: (nextValue: string) => void
-}) {
+function CourseFacetFields({
+  filters,
+  universities,
+  semesterOptions,
+  yearOptions,
+  fullWidth = false,
+  onChange
+}: CourseFacetFieldsProps) {
   const { t } = useTranslation()
-  const activeLabel = options.find((option) => option.value === value)?.label ?? placeholder
 
   return (
-    <Select
-      value={value || 'all'}
-      onValueChange={(next) => {
-        onSelect(!next || next === 'all' ? '' : next)
-      }}
-    >
-      <SelectTrigger
-        aria-label={
-          value
-            ? t('exams.filterSelectedAria', { label: ariaLabel, value: activeLabel })
-            : ariaLabel
-        }
-        className="tabular-nums"
-      >
-        <SelectValue>{activeLabel}</SelectValue>
-      </SelectTrigger>
-      <SelectContent align="start" className="tabular-nums">
-        <SelectItem value="all">{allLabel}</SelectItem>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <>
+      <AdminUniversityFilterCombobox
+        value={filters.universityId}
+        universities={universities}
+        placeholder={t('courses.filterUniversity')}
+        ariaLabel={t('courses.filterUniversityAria')}
+        fullWidth={fullWidth}
+        onSelect={(universityId) => {
+          onChange({ ...filters, universityId })
+        }}
+      />
+
+      <AdminFilterDropdown
+        value={filters.semester}
+        placeholder={t('courses.filterSemester')}
+        ariaLabel={t('courses.filterSemesterAria')}
+        allLabel={t('courses.allSemesters')}
+        options={semesterOptions}
+        fullWidth={fullWidth}
+        onSelect={(semester) => {
+          onChange({ ...filters, semester })
+        }}
+      />
+
+      <AdminFilterDropdown
+        value={filters.academicYear}
+        placeholder={t('courses.filterYear')}
+        ariaLabel={t('courses.filterYearAria')}
+        allLabel={t('courses.allYears')}
+        options={yearOptions}
+        fullWidth={fullWidth}
+        onSelect={(academicYear) => {
+          onChange({ ...filters, academicYear })
+        }}
+      />
+    </>
   )
 }
 
@@ -161,6 +80,7 @@ interface CourseFiltersBarProps {
   filters: CourseFilterState
   universities: CategoryItemDto[]
   academicYears: string[]
+  resultsCountLabel?: string
   onChange: (next: CourseFilterState) => void
   onReset: () => void
 }
@@ -169,26 +89,28 @@ export default function CourseFiltersBar({
   filters,
   universities,
   academicYears,
+  resultsCountLabel,
   onChange,
   onReset
 }: CourseFiltersBarProps) {
   const { t } = useTranslation()
-  const hasActiveFilter = [
-    filters.query.trim(),
-    filters.universityId,
-    filters.semester,
-    filters.academicYear
-  ].some((value) => value.length > 0)
+  const drawerActiveCount = [filters.universityId, filters.semester, filters.academicYear].filter(
+    (value) => value.length > 0
+  ).length
+  const hasActiveFilter = filters.query.trim().length > 0 || drawerActiveCount > 0
 
-  const semesterOptions: FilterOption[] = SEMESTER_CODES.map((code) => ({
+  const semesterOptions: AdminFilterOption[] = SEMESTER_CODES.map((code) => ({
     value: code,
     label: t(`courses.semesters.${code}`)
   }))
-  const yearOptions: FilterOption[] = academicYears.map((year) => ({ value: year, label: year }))
+  const yearOptions: AdminFilterOption[] = academicYears.map((year) => ({
+    value: year,
+    label: year
+  }))
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <InputGroup className="flex-1 min-w-sidebar-rail max-w-md">
+    <section aria-label={t('common.filters')} className="flex items-center sm:flex-wrap gap-2">
+      <InputGroup className="flex-1 min-w-0 sm:min-w-sidebar-rail sm:max-w-md">
         <InputGroupAddon align="inline-start">
           <Search aria-hidden="true" />
         </InputGroupAddon>
@@ -215,42 +137,39 @@ export default function CourseFiltersBar({
         )}
       </InputGroup>
 
-      <UniversityFilterCombobox
-        value={filters.universityId}
-        universities={universities}
-        onSelect={(universityId) => {
-          onChange({ ...filters, universityId })
-        }}
-      />
+      <AdminMobileFilterDrawer
+        activeCount={drawerActiveCount}
+        resultsLabel={resultsCountLabel}
+        onReset={onReset}
+      >
+        <div className="flex flex-col gap-3">
+          <CourseFacetFields
+            filters={filters}
+            universities={universities}
+            semesterOptions={semesterOptions}
+            yearOptions={yearOptions}
+            fullWidth
+            onChange={onChange}
+          />
+        </div>
+      </AdminMobileFilterDrawer>
 
-      <FilterDropdown
-        value={filters.semester}
-        placeholder={t('courses.filterSemester')}
-        ariaLabel={t('courses.filterSemesterAria')}
-        allLabel={t('courses.allSemesters')}
-        options={semesterOptions}
-        onSelect={(semester) => {
-          onChange({ ...filters, semester })
-        }}
-      />
+      <div className="hidden sm:contents">
+        <CourseFacetFields
+          filters={filters}
+          universities={universities}
+          semesterOptions={semesterOptions}
+          yearOptions={yearOptions}
+          onChange={onChange}
+        />
 
-      <FilterDropdown
-        value={filters.academicYear}
-        placeholder={t('courses.filterYear')}
-        ariaLabel={t('courses.filterYearAria')}
-        allLabel={t('courses.allYears')}
-        options={yearOptions}
-        onSelect={(academicYear) => {
-          onChange({ ...filters, academicYear })
-        }}
-      />
-
-      {hasActiveFilter && (
-        <Button type="button" variant="ghost" onClick={onReset}>
-          <RotateCcw aria-hidden="true" />
-          <span>{t('common.reset')}</span>
-        </Button>
-      )}
-    </div>
+        {hasActiveFilter && (
+          <Button type="button" variant="ghost" onClick={onReset}>
+            <RotateCcw aria-hidden="true" />
+            <span>{t('common.reset')}</span>
+          </Button>
+        )}
+      </div>
+    </section>
   )
 }

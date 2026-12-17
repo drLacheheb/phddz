@@ -4,7 +4,9 @@ export {
   sharedLanguagesAr,
   sharedLanguagesEn,
   sharedPaginationAr,
-  sharedPaginationEn
+  sharedPaginationEn,
+  sharedPdfPreviewAr,
+  sharedPdfPreviewEn
 } from './common-locales'
 export { broadcastLanguageChange, createI18nInstance, type CreateI18nOptions } from './create-i18n'
 export {

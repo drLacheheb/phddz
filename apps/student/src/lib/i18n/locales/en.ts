@@ -1,4 +1,4 @@
-import { sharedCommonEn, sharedLanguagesEn, sharedPaginationEn } from 'i18n'
+import { sharedCommonEn, sharedLanguagesEn, sharedPaginationEn, sharedPdfPreviewEn } from 'i18n'
 
 import { contributeEn } from './contribute-en'
 import { homeEn } from './home-en'
@@ -70,20 +70,16 @@ export const en = {
     emptyFilteredDescription: 'Try removing one of your active filters or resetting the search.'
   },
   preview: {
+    ...sharedPdfPreviewEn,
     breadcrumbAria: 'Breadcrumb',
     backToExams: 'PhD Exams',
     downloadPdf: 'Download PDF',
-    openInNewTab: 'Open in new tab',
-    closePreview: 'Close preview',
     previewExamAria: 'Preview {{label}}',
     companionLabel: 'Companion paper from the same concours:',
     companionCommonCore: 'Common Core',
     companionSpecialty: 'Specialty',
     openCompanion: 'Open Coeff {{coeff}}',
     viewerTitle: '{{specialty}} ({{university}} {{year}}) PDF preview',
-    loadingPdf: 'Loading PDF pages...',
-    loadPdfError: 'Unable to render this PDF in the browser.',
-    mobilePreviewHint: 'Open raw PDF in a new tab',
     notFoundTitle: 'Exam paper not found',
     notFoundDescription: 'This exam paper may have been removed or the link is no longer valid.'
   },
