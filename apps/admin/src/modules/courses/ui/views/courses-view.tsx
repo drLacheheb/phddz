@@ -11,8 +11,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  ARCHIVE_LIST_PAGE_SIZES,
   Button,
-  toast
+  toast,
+  useResponsivePageSize
 } from 'ui'
 
 import { useCategoryCatalog } from '@/modules/categories/hooks/use-categories'
@@ -136,7 +138,8 @@ const EMPTY_COURSE_LIST = {
 function useCourseListViewState() {
   const filters = useCourseFilters()
   const { setPage } = filters
-  const query = useCoursePacks(filters.apiFilters)
+  const pageSize = useResponsivePageSize(ARCHIVE_LIST_PAGE_SIZES)
+  const query = useCoursePacks({ ...filters.apiFilters, pageSize })
   const clampPage = useCallback(
     (nextPage: number) => {
       setPage(nextPage, true)

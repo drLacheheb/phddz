@@ -2,7 +2,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { type CategoryItemDto, type CategoryKind, paginateItems } from 'contracts'
 import { type SubmitEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Tabs, TabsContent, toast } from 'ui'
+import { ADMIN_CATEGORY_PAGE_SIZES, Tabs, TabsContent, toast, useResponsivePageSize } from 'ui'
 
 import { useClampPage } from '@/modules/dashboard/hooks/use-clamp-page'
 import AdminPagination from '@/modules/dashboard/ui/components/admin-pagination'
@@ -21,7 +21,6 @@ import {
   DeleteCategoryDialog
 } from '../components/category-view-controls'
 
-const CATEGORIES_PAGE_SIZE = 10
 const categoriesRouteApi = getRouteApi('/_authenticated/categories')
 
 function useCategoryViewActions(activeKind: CategoryKind) {
@@ -97,11 +96,12 @@ function useCategoryPaginationState() {
   const navigate = useNavigate({ from: '/categories' })
   const activeKind: CategoryKind = search.tab ?? 'universities'
   const page = search.page ?? 1
+  const pageSize = useResponsivePageSize(ADMIN_CATEGORY_PAGE_SIZES)
   const revealItemIdRef = useRef<string | null>(null)
   const { data: catalog, isLoading, isError, refetch } = useCategoryCatalog()
 
   const activeItems = useMemo(() => catalog?.[activeKind] ?? [], [catalog, activeKind])
-  const pageSlice = paginateItems(activeItems, { page, pageSize: CATEGORIES_PAGE_SIZE })
+  const pageSlice = paginateItems(activeItems, { page, pageSize })
 
   const setPage = useCallback(
     (nextPage: number, replace = false) => {
@@ -131,11 +131,11 @@ function useCategoryPaginationState() {
       return
     }
     revealItemIdRef.current = null
-    const targetPage = Math.floor(itemIndex / CATEGORIES_PAGE_SIZE) + 1
+    const targetPage = Math.floor(itemIndex / pageSize) + 1
     if (targetPage !== page) {
       setPage(targetPage, true)
     }
-  }, [activeItems, page, setPage])
+  }, [activeItems, page, pageSize, setPage])
 
   const setTab = (nextKind: CategoryKind) => {
     revealItemIdRef.current = null

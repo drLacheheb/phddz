@@ -1,7 +1,7 @@
 import { type AdminSubmissionItemDto, createEmptyPagination } from 'contracts'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Badge } from 'ui'
+import { ARCHIVE_LIST_PAGE_SIZES, Badge, useResponsivePageSize } from 'ui'
 
 import { useClampPage } from '@/modules/dashboard/hooks/use-clamp-page'
 import AdminPagination from '@/modules/dashboard/ui/components/admin-pagination'
@@ -31,7 +31,8 @@ const EMPTY_SUBMISSIONS_LIST = {
 function useSubmissionsListViewState() {
   const filters = useSubmissionFilters()
   const { setPage } = filters
-  const query = useSubmissions(filters.apiFilters)
+  const pageSize = useResponsivePageSize(ARCHIVE_LIST_PAGE_SIZES)
+  const query = useSubmissions({ ...filters.apiFilters, pageSize })
   const clampPage = useCallback(
     (nextPage: number) => {
       setPage(nextPage, true)

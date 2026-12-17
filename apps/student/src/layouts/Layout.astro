@@ -135,6 +135,21 @@ const skipToContentLabel =
           }
         }
 
+        function resolveViewportTier(width, height) {
+          if (width < 640) {
+            return 'mobile'
+          }
+          if (width < 1024) {
+            return 'tablet'
+          }
+          return height >= 960 ? 'tall' : 'desktop'
+        }
+
+        function syncViewportCookie() {
+          const vpTier = resolveViewportTier(window.innerWidth, window.innerHeight)
+          document.cookie = 'phddz-vp=' + vpTier + '; Path=/; Max-Age=2592000; SameSite=Lax'
+        }
+
         function applyDocumentPreferences(targetDoc) {
           try {
             const root = targetDoc.documentElement
@@ -157,6 +172,8 @@ const skipToContentLabel =
                 'phddz-lang=' + storedLang + '; Path=/; Max-Age=31536000; SameSite=Lax'
               syncLocalizedTitle(targetDoc, storedLang)
             }
+
+            syncViewportCookie()
           } catch {
             // Ignore storage errors in restricted environments
           }

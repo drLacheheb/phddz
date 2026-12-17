@@ -5,8 +5,16 @@ import {
   type PublicCoursePackListResponseDto
 } from 'contracts'
 import type { LanguageCode } from 'i18n'
-import { useEffect, useRef, useState } from 'react'
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 import { useTranslation } from 'react-i18next'
+import { ARCHIVE_LIST_PAGE_SIZES, useResponsivePageSize, type ViewportTier } from 'ui'
 
 import ArchivePagination from '@/components/archive-pagination'
 import StudentIsland from '@/components/student-island'
@@ -47,27 +55,45 @@ function buildCoursesUrl(filters: PublicCourseFilters): string {
 interface CoursesArchiveViewProps {
   initialData: PublicCoursePackListResponseDto | null
   initialFilters: PublicCourseFilters
-  initialLanguage?: LanguageCode
+  initialLanguage?: LanguageCode | undefined
+  initialViewportTier?: ViewportTier | undefined
 }
 
-function useCoursesArchiveState(
-  initialData: PublicCoursePackListResponseDto | null,
-  initialFilters: PublicCourseFilters
-) {
-  const [filters, setFilters] = useState<PublicCourseFilters>(() => ({
-    ...initialFilters,
-    page: initialData?.pagination.page ?? initialFilters.page
-  }))
-  const [data, setData] = useState<PublicCoursePackListResponseDto>(
-    initialData ?? { items: [], facets: EMPTY_FACETS, pagination: createEmptyPagination() }
-  )
-  const [isLoading, setIsLoading] = useState(initialData === null)
-  const [hasError, setHasError] = useState(false)
-  const [reloadNonce, setReloadNonce] = useState(0)
-  const isFirstRender = useRef(true)
-  const prevQuery = useRef(initialFilters.query)
-  const historyMode = useRef<'replace' | 'push'>('replace')
+function buildCourseRequestKey(url: string, pageSize: number, reloadNonce: number): string {
+  return `${url}::${String(pageSize)}::${String(reloadNonce)}`
+}
 
+function syncCourseHistory(nextUrl: string, mode: 'replace' | 'push'): void {
+  if (`${window.location.pathname}${window.location.search}` === nextUrl) {
+    return
+  }
+  if (mode === 'push') {
+    window.history.pushState(window.history.state, '', nextUrl)
+  } else {
+    window.history.replaceState(window.history.state, '', nextUrl)
+  }
+}
+
+function resolveCourseSyncUrl(params: {
+  filters: PublicCourseFilters
+  initialFilters: PublicCourseFilters
+  initialData: PublicCoursePackListResponseDto | null
+  pageSize: number
+}): string {
+  const { filters, initialFilters, initialData, pageSize } = params
+  const ssrClampedInitial =
+    initialData !== null &&
+    initialData.pagination.pageSize === pageSize &&
+    filters === initialFilters
+  return buildCoursesUrl(
+    ssrClampedInitial ? { ...filters, page: initialData.pagination.page } : filters
+  )
+}
+
+function useCoursePopState(
+  setFilters: Dispatch<SetStateAction<PublicCourseFilters>>,
+  historyMode: RefObject<'replace' | 'push'>
+): void {
   useEffect(() => {
     function handlePopState(): void {
       historyMode.current = 'replace'
@@ -77,24 +103,43 @@ function useCoursesArchiveState(
     return () => {
       window.removeEventListener('popstate', handlePopState)
     }
-  }, [])
+  }, [historyMode, setFilters])
+}
+
+function useCoursesArchiveState(
+  initialData: PublicCoursePackListResponseDto | null,
+  initialFilters: PublicCourseFilters,
+  pageSize: number
+) {
+  const [filters, setFilters] = useState<PublicCourseFilters>(() => initialFilters)
+  const [data, setData] = useState<PublicCoursePackListResponseDto>(
+    initialData ?? { items: [], facets: EMPTY_FACETS, pagination: createEmptyPagination() }
+  )
+  const [isLoading, setIsLoading] = useState(initialData === null)
+  const [hasError, setHasError] = useState(false)
+  const [reloadNonce, setReloadNonce] = useState(0)
+  const lastFetchedKey = useRef<string | null>(
+    initialData
+      ? buildCourseRequestKey(
+          buildCoursesUrl({ ...initialFilters, page: initialData.pagination.page }),
+          initialData.pagination.pageSize,
+          0
+        )
+      : null
+  )
+  const prevQuery = useRef(initialFilters.query)
+  const historyMode = useRef<'replace' | 'push'>('replace')
+
+  useCoursePopState(setFilters, historyMode)
 
   useEffect(() => {
-    const nextUrl = buildCoursesUrl(filters)
-    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      if (historyMode.current === 'push') {
-        window.history.pushState(window.history.state, '', nextUrl)
-      } else {
-        window.history.replaceState(window.history.state, '', nextUrl)
-      }
-    }
+    const nextUrl = resolveCourseSyncUrl({ filters, initialFilters, initialData, pageSize })
+    syncCourseHistory(nextUrl, historyMode.current)
     historyMode.current = 'replace'
 
-    if (isFirstRender.current) {
-      isFirstRender.current = false
-      if (initialData !== null) {
-        return
-      }
+    const requestKey = buildCourseRequestKey(nextUrl, pageSize, reloadNonce)
+    if (lastFetchedKey.current === requestKey) {
+      return
     }
 
     const queryChanged = prevQuery.current !== filters.query
@@ -104,13 +149,20 @@ function useCoursesArchiveState(
       () => {
         setIsLoading(true)
         setHasError(false)
-        fetchPublicCoursesClient(filters, controller.signal)
+        fetchPublicCoursesClient(filters, controller.signal, pageSize)
           .then((nextData) => {
+            const resolvedPage = nextData.pagination.page
+            const clampedUrl = buildCoursesUrl({ ...filters, page: resolvedPage })
+            lastFetchedKey.current = buildCourseRequestKey(
+              clampedUrl,
+              nextData.pagination.pageSize,
+              reloadNonce
+            )
             setData(nextData)
             setIsLoading(false)
-            if (nextData.pagination.page !== filters.page) {
+            if (resolvedPage !== filters.page) {
               historyMode.current = 'replace'
-              setFilters((current) => ({ ...current, page: nextData.pagination.page }))
+              setFilters((current) => ({ ...current, page: resolvedPage }))
             }
           })
           .catch((error: unknown) => {
@@ -128,14 +180,14 @@ function useCoursesArchiveState(
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [filters, initialData, reloadNonce])
+  }, [filters, initialData, initialFilters, pageSize, reloadNonce])
 
-  function updateFilters(next: PublicCourseFilters) {
+  const updateFilters = (next: PublicCourseFilters) => {
     historyMode.current = 'replace'
     setFilters({ ...next, page: 1 })
   }
 
-  function toggleRequiredCategory(category: CourseSheetCategory) {
+  const toggleRequiredCategory = (category: CourseSheetCategory) => {
     historyMode.current = 'replace'
     setFilters((current) => ({
       ...current,
@@ -144,17 +196,17 @@ function useCoursesArchiveState(
     }))
   }
 
-  function setPage(nextPage: number) {
+  const setPage = (nextPage: number) => {
     historyMode.current = 'push'
     setFilters((current) => ({ ...current, page: nextPage }))
   }
 
-  function resetFilters() {
+  const resetFilters = () => {
     historyMode.current = 'replace'
     setFilters(EMPTY_COURSE_FILTERS)
   }
 
-  function retry() {
+  const retry = () => {
     setReloadNonce((current) => current + 1)
   }
 
@@ -171,8 +223,13 @@ function useCoursesArchiveState(
   }
 }
 
-function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveViewProps) {
+function CoursesArchiveContent({
+  initialData,
+  initialFilters,
+  initialViewportTier
+}: CoursesArchiveViewProps) {
   const { t } = useTranslation()
+  const pageSize = useResponsivePageSize(ARCHIVE_LIST_PAGE_SIZES, initialViewportTier)
   const {
     filters,
     data,
@@ -183,7 +240,7 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
     setPage,
     resetFilters,
     retry
-  } = useCoursesArchiveState(initialData, initialFilters)
+  } = useCoursesArchiveState(initialData, initialFilters, pageSize)
 
   const hasActive = hasActiveCourseFilters(filters)
   const shown = data.pagination.totalItems
@@ -239,11 +296,16 @@ function CoursesArchiveContent({ initialData, initialFilters }: CoursesArchiveVi
 export default function CoursesArchiveView({
   initialData,
   initialFilters,
-  initialLanguage
+  initialLanguage,
+  initialViewportTier
 }: CoursesArchiveViewProps) {
   return (
     <StudentIsland initialLanguage={initialLanguage}>
-      <CoursesArchiveContent initialData={initialData} initialFilters={initialFilters} />
+      <CoursesArchiveContent
+        initialData={initialData}
+        initialFilters={initialFilters}
+        initialViewportTier={initialViewportTier}
+      />
     </StudentIsland>
   )
 }

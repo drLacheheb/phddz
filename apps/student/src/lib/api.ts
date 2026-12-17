@@ -95,9 +95,13 @@ export async function fetchPublicExamDetailServer(
 
 export async function fetchPublicExamsClient(
   filters: PublicArchiveFilters,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  pageSize?: number
 ): Promise<PublicExamListResponseDto> {
   const params = buildArchiveSearchParams(filters)
+  if (pageSize !== undefined) {
+    params.set('pageSize', String(pageSize))
+  }
   const suffix = params.size > 0 ? `?${params.toString()}` : ''
   const response = await fetch(`/api/exams${suffix}`, { signal })
   if (!response.ok) {
@@ -131,9 +135,13 @@ export async function fetchPublicCoursesServer(
 
 export async function fetchPublicCoursesClient(
   filters: PublicCourseFilters,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  pageSize?: number
 ): Promise<PublicCoursePackListResponseDto> {
   const params = buildCourseSearchParams(filters)
+  if (pageSize !== undefined) {
+    params.set('pageSize', String(pageSize))
+  }
   const suffix = params.size > 0 ? `?${params.toString()}` : ''
   const response = await fetch(`/api/courses${suffix}`, { signal })
   if (!response.ok) {

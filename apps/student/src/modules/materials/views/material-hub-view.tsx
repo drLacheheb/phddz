@@ -16,7 +16,8 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
-  EmptyTitle
+  EmptyTitle,
+  type ViewportTier
 } from 'ui'
 
 import StudentIsland from '@/components/student-island'
@@ -27,7 +28,8 @@ import { MaterialCountsLabel } from '../components/material-card-grid'
 
 interface MaterialHubViewProps {
   hub: PublicMaterialHubResponseDto | null
-  initialLanguage?: LanguageCode
+  initialLanguage?: LanguageCode | undefined
+  initialViewportTier?: ViewportTier | undefined
 }
 
 function MissingMaterialView() {
@@ -58,7 +60,13 @@ function MissingMaterialView() {
   )
 }
 
-function MaterialHubContent({ hub }: { hub: PublicMaterialHubResponseDto }) {
+function MaterialHubContent({
+  hub,
+  initialViewportTier
+}: {
+  hub: PublicMaterialHubResponseDto
+  initialViewportTier?: ViewportTier | undefined
+}) {
   const { t } = useTranslation()
   const { material, exams, coursePacks } = hub
 
@@ -95,21 +103,35 @@ function MaterialHubContent({ hub }: { hub: PublicMaterialHubResponseDto }) {
         </section>
       </div>
 
-      <HubExamsSection materialId={material.id} materialName={material.name} exams={exams} />
+      <HubExamsSection
+        materialId={material.id}
+        materialName={material.name}
+        exams={exams}
+        initialViewportTier={initialViewportTier}
+      />
 
       <HubCoursesSection
         materialId={material.id}
         materialName={material.name}
         coursePacks={coursePacks}
+        initialViewportTier={initialViewportTier}
       />
     </div>
   )
 }
 
-export default function MaterialHubView({ hub, initialLanguage }: MaterialHubViewProps) {
+export default function MaterialHubView({
+  hub,
+  initialLanguage,
+  initialViewportTier
+}: MaterialHubViewProps) {
   return (
     <StudentIsland initialLanguage={initialLanguage}>
-      {hub ? <MaterialHubContent hub={hub} /> : <MissingMaterialView />}
+      {hub ? (
+        <MaterialHubContent hub={hub} initialViewportTier={initialViewportTier} />
+      ) : (
+        <MissingMaterialView />
+      )}
     </StudentIsland>
   )
 }

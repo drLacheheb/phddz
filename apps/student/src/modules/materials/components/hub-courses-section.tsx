@@ -6,18 +6,19 @@ import {
   Badge,
   buttonVariants,
   cn,
+  HUB_SECTION_PAGE_SIZES,
   Item,
   ItemActions,
   ItemContent,
   ItemGroup,
   ItemSeparator,
-  ItemTitle
+  ItemTitle,
+  useResponsivePageSize,
+  type ViewportTier
 } from 'ui'
 
 import ArchivePagination from '@/components/archive-pagination'
 import { getCoursesFilteredByMaterialUrl } from '@/lib/materials'
-
-const HUB_COURSES_PAGE_SIZE = 8
 
 function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
   const { t } = useTranslation()
@@ -80,22 +81,25 @@ interface HubCoursesSectionProps {
   materialId: string
   materialName: string
   coursePacks: CoursePackDto[]
+  initialViewportTier?: ViewportTier | undefined
 }
 
 export default function HubCoursesSection({
   materialId,
   materialName,
-  coursePacks
+  coursePacks,
+  initialViewportTier
 }: HubCoursesSectionProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
+  const pageSize = useResponsivePageSize(HUB_SECTION_PAGE_SIZES, initialViewportTier)
   const sectionRef = useRef<HTMLElement>(null)
 
   if (coursePacks.length === 0) {
     return null
   }
 
-  const pageSlice = paginateItems(coursePacks, { page, pageSize: HUB_COURSES_PAGE_SIZE })
+  const pageSlice = paginateItems(coursePacks, { page, pageSize })
 
   return (
     <section ref={sectionRef} aria-labelledby="section-courses" className="flex flex-col gap-2">

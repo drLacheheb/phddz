@@ -1,9 +1,11 @@
 // Utility & lib exports
+export * from './lib/responsive-page-size'
 export { cn } from './lib/utils'
 
 // Hook exports
 export * from './hooks/use-highlighted-code'
 export * from './hooks/use-mobile'
+export * from './hooks/use-responsive-page-size'
 
 // Component exports
 export * from './components/accordion'

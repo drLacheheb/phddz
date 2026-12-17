@@ -7,12 +7,15 @@ import {
   Button,
   buttonVariants,
   cn,
+  HUB_SECTION_PAGE_SIZES,
   Item,
   ItemActions,
   ItemContent,
   ItemGroup,
   ItemSeparator,
-  ItemTitle
+  ItemTitle,
+  useResponsivePageSize,
+  type ViewportTier
 } from 'ui'
 
 import ArchivePagination from '@/components/archive-pagination'
@@ -20,8 +23,6 @@ import PdfPreviewModal from '@/components/pdf-preview-modal'
 import { formatFileSize, getExamFileUrl } from '@/lib/exams'
 import { getExamsFilteredByMaterialUrl } from '@/lib/materials'
 import { buildExamPreviewDocument } from '@/lib/pdf-preview'
-
-const HUB_EXAMS_PAGE_SIZE = 8
 
 function HubExamRow({
   exam,
@@ -114,19 +115,26 @@ interface HubExamsSectionProps {
   materialId: string
   materialName: string
   exams: ExamPaperDto[]
+  initialViewportTier?: ViewportTier | undefined
 }
 
-export default function HubExamsSection({ materialId, materialName, exams }: HubExamsSectionProps) {
+export default function HubExamsSection({
+  materialId,
+  materialName,
+  exams,
+  initialViewportTier
+}: HubExamsSectionProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
   const [previewExam, setPreviewExam] = useState<ExamPaperDto | null>(null)
+  const pageSize = useResponsivePageSize(HUB_SECTION_PAGE_SIZES, initialViewportTier)
   const sectionRef = useRef<HTMLElement>(null)
 
   if (exams.length === 0) {
     return null
   }
 
-  const pageSlice = paginateItems(exams, { page, pageSize: HUB_EXAMS_PAGE_SIZE })
+  const pageSlice = paginateItems(exams, { page, pageSize })
 
   return (
     <section ref={sectionRef} aria-labelledby="section-exams" className="flex flex-col gap-2">

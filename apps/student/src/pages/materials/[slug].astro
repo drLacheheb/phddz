@@ -1,5 +1,6 @@
 ---
 import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+import { parseViewportTierCookie, VIEWPORT_TIER_COOKIE_KEY } from 'ui'
 
 import Layout from '../../layouts/Layout.astro'
 import { fetchPublicMaterialHubServer, getSiteBaseUrl } from '../../lib/api'
@@ -8,6 +9,9 @@ import MaterialHubView from '../../modules/materials/views/material-hub-view'
 
 const slug = Astro.params.slug ?? ''
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
+const initialViewportTier = parseViewportTierCookie(
+  Astro.cookies.get(VIEWPORT_TIER_COOKIE_KEY)?.value
+)
 const hub = slug ? await fetchPublicMaterialHubServer(slug) : null
 
 if (!hub) {
@@ -34,5 +38,10 @@ const seo = buildMaterialHubSeo({
   robots={hub ? 'index' : 'noindex-nofollow'}
   jsonLd={seo.jsonLd}
 >
-  <MaterialHubView client:load hub={hub} initialLanguage={initialLanguage} />
+  <MaterialHubView
+    client:load
+    hub={hub}
+    initialLanguage={initialLanguage}
+    initialViewportTier={initialViewportTier}
+  />
 </Layout>

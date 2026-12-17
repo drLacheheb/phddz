@@ -1,5 +1,11 @@
 ---
 import { LANGUAGE_STORAGE_KEY, parseLanguageCookie } from 'i18n'
+import {
+  ARCHIVE_LIST_PAGE_SIZES,
+  parseViewportTierCookie,
+  resolveResponsivePageSize,
+  VIEWPORT_TIER_COOKIE_KEY
+} from 'ui'
 
 import Layout from '../../layouts/Layout.astro'
 import { fetchPublicCoursesServer, getSiteBaseUrl } from '../../lib/api'
@@ -10,7 +16,11 @@ import CoursesArchiveView from '../../modules/courses/views/courses-archive-view
 
 const initialFilters = parseCourseFiltersFromSearchParams(Astro.url.searchParams)
 const initialLanguage = parseLanguageCookie(Astro.cookies.get(LANGUAGE_STORAGE_KEY)?.value)
-const initialData = await fetchPublicCoursesServer(initialFilters)
+const initialViewportTier = parseViewportTierCookie(
+  Astro.cookies.get(VIEWPORT_TIER_COOKIE_KEY)?.value
+)
+const initialPageSize = resolveResponsivePageSize(initialViewportTier, ARCHIVE_LIST_PAGE_SIZES)
+const initialData = await fetchPublicCoursesServer(initialFilters, initialPageSize)
 const siteUrl = getSiteBaseUrl(Astro.url)
 const publishedPacks = initialData?.items ?? []
 const totalMatchedPacks = initialData?.pagination.totalItems ?? publishedPacks.length
@@ -48,5 +58,6 @@ const seo = buildCoursesArchiveSeo({
     initialData={initialData}
     initialFilters={initialFilters}
     initialLanguage={initialLanguage}
+    initialViewportTier={initialViewportTier}
   />
 </Layout>

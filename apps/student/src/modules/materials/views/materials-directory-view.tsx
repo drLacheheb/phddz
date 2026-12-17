@@ -2,6 +2,7 @@ import { paginateItems, type PublicMaterialListResponseDto } from 'contracts'
 import type { LanguageCode } from 'i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MATERIAL_GRID_PAGE_SIZES, useResponsivePageSize, type ViewportTier } from 'ui'
 
 import ArchivePagination from '@/components/archive-pagination'
 import StudentIsland from '@/components/student-island'
@@ -18,8 +19,6 @@ import {
 import MaterialCardGrid from '../components/material-card-grid'
 import MaterialDirectoryFilterBar from '../components/material-directory-filter-bar'
 
-const MATERIALS_PAGE_SIZE = 18
-
 function buildMaterialsUrl(filters: PublicMaterialFilters): string {
   const params = buildMaterialSearchParams(filters)
   return params.size > 0 ? `/materials?${params.toString()}` : '/materials'
@@ -28,14 +27,17 @@ function buildMaterialsUrl(filters: PublicMaterialFilters): string {
 interface MaterialsDirectoryViewProps {
   initialData: PublicMaterialListResponseDto | null
   initialFilters: PublicMaterialFilters
-  initialLanguage?: LanguageCode
+  initialLanguage?: LanguageCode | undefined
+  initialViewportTier?: ViewportTier | undefined
 }
 
 function MaterialsDirectoryContent({
   initialData,
-  initialFilters
+  initialFilters,
+  initialViewportTier
 }: Omit<MaterialsDirectoryViewProps, 'initialLanguage'>) {
   const { t } = useTranslation()
+  const pageSize = useResponsivePageSize(MATERIAL_GRID_PAGE_SIZES, initialViewportTier)
   const [filters, setFilters] = useState<PublicMaterialFilters>(initialFilters)
   const [data, setData] = useState<PublicMaterialListResponseDto>(
     initialData ?? { items: [], totalMaterials: 0 }
@@ -56,12 +58,22 @@ function MaterialsDirectoryContent({
     }
   }, [])
 
+  const visibleItems = filterMaterials(data.items, filters)
+  const pageSlice = paginateItems(visibleItems, {
+    page: filters.page,
+    pageSize
+  })
+  const effectiveUrl = buildMaterialsUrl(
+    !isLoading && pageSlice.pagination.page !== filters.page
+      ? { ...filters, page: pageSlice.pagination.page }
+      : filters
+  )
+
   useEffect(() => {
-    const nextUrl = buildMaterialsUrl(filters)
-    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      window.history.replaceState(window.history.state, '', nextUrl)
+    if (`${window.location.pathname}${window.location.search}` !== effectiveUrl) {
+      window.history.replaceState(window.history.state, '', effectiveUrl)
     }
-  }, [filters])
+  }, [effectiveUrl])
 
   useEffect(() => {
     if (!needsInitialLoad.current && reloadNonce === 0) {
@@ -90,11 +102,6 @@ function MaterialsDirectoryContent({
     }
   }, [reloadNonce])
 
-  const visibleItems = filterMaterials(data.items, filters)
-  const pageSlice = paginateItems(visibleItems, {
-    page: filters.page,
-    pageSize: MATERIALS_PAGE_SIZE
-  })
   const hasActive = hasActiveMaterialFilters(filters)
   const total = data.totalMaterials
   const shown = visibleItems.length
@@ -153,11 +160,16 @@ function MaterialsDirectoryContent({
 export default function MaterialsDirectoryView({
   initialData,
   initialFilters,
-  initialLanguage
+  initialLanguage,
+  initialViewportTier
 }: MaterialsDirectoryViewProps) {
   return (
     <StudentIsland initialLanguage={initialLanguage}>
-      <MaterialsDirectoryContent initialData={initialData} initialFilters={initialFilters} />
+      <MaterialsDirectoryContent
+        initialData={initialData}
+        initialFilters={initialFilters}
+        initialViewportTier={initialViewportTier}
+      />
     </StudentIsland>
   )
 }

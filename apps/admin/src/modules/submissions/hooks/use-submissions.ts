@@ -11,6 +11,7 @@ import { apiJsonRequest, apiRequest } from '@/lib/api-client'
 
 export const submissionKeys = {
   all: ['admin', 'submissions'] as const,
+  newCount: ['admin', 'submissions', 'new-count'] as const,
   list: (filters: AdminSubmissionsListQueryInput) =>
     ['admin', 'submissions', 'list', filters] as const
 }
@@ -34,13 +35,18 @@ function buildSubmissionQueryString(filters: AdminSubmissionsListQueryInput): st
 }
 
 export function useSubmissions(filters: AdminSubmissionsListQueryInput) {
+  const queryClient = useQueryClient()
+
   return useQuery({
     queryKey: submissionKeys.list(filters),
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      apiRequest<AdminSubmissionsListResponseDto>(
+    queryFn: async () => {
+      const data = await apiRequest<AdminSubmissionsListResponseDto>(
         `/api/admin/submissions${buildSubmissionQueryString(filters)}`
-      ),
+      )
+      queryClient.setQueryData(submissionKeys.newCount, data.counts.new)
+      return data
+    },
     staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true
@@ -49,9 +55,13 @@ export function useSubmissions(filters: AdminSubmissionsListQueryInput) {
 
 export function useNewSubmissionsCount() {
   return useQuery({
-    queryKey: submissionKeys.list({}),
-    queryFn: () => apiRequest<AdminSubmissionsListResponseDto>('/api/admin/submissions'),
-    select: (data) => data.counts.new,
+    queryKey: submissionKeys.newCount,
+    queryFn: async () => {
+      const data = await apiRequest<AdminSubmissionsListResponseDto>(
+        '/api/admin/submissions?pageSize=1'
+      )
+      return data.counts.new
+    },
     staleTime: 0,
     refetchOnWindowFocus: true
   })
