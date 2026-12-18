@@ -76,7 +76,6 @@ jobs:
   production:
     name: Verify production images (linux/${{ matrix.arch }})
     if: github.event_name != 'release' || !github.event.release.prerelease
-    needs: verify
     strategy:
       fail-fast: false
       matrix:
