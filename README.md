@@ -135,7 +135,7 @@ flowchart LR
 
 ## Tech Stack
 
-- **Language & Monorepo:** TypeScript `6.0`, `pnpm` `12.x` workspaces, Node.js `>= 22`
+- **Language & Monorepo:** TypeScript `6.0`, `pnpm` `12.x` workspaces, Node.js `26` in CI
 - **Backend API:** Hono `5.0`, Drizzle ORM `0.45`, Better Auth `1.7`, Zod `4.5`, `postgres.js` `4.2`, PGlite `0.6` (dev), `aws4fetch` (S3), pure-Node RESP2 Redis client
 - **Public Frontend:** Astro `7.2` (`@astrojs/node` standalone SSR), React `19.2`, Tailwind CSS `4.3`, `i18next` `27.2`
 - **Admin Studio:** React `19.2`, TanStack Router `1.167`, TanStack Query `5.102`, Vite `8.2`
@@ -145,7 +145,7 @@ flowchart LR
 
 ### Prerequisites
 
-- **Node.js `>= 22`** and **`pnpm` `12.x`**
+- **Node.js `26`** (same as CI) and **`pnpm` `12.x`**. On Node.js 22, use at least `22.23.4` for Astro and native TypeScript execution.
 - No external databases or services are required for local development (PhDDZ runs with embedded **PGlite**, local filesystem storage, and an in-memory cache store out of the box).
 
 ### Setup & Run
@@ -178,8 +178,11 @@ pnpm format:check
 pnpm lint
 pnpm typecheck
 
-# Unit & PGlite PostgreSQL integration test suites (250+ tests)
+# Unit, PGlite integration and automation tests
 pnpm test
+
+# Run just the automation tests (no containers or browsers needed)
+pnpm test:automation
 
 # Production builds across API, Student, and Admin
 pnpm build
@@ -191,12 +194,20 @@ pnpm test:e2e
 # PDF scan rendering, scroll, rotation and recovery in all three browsers
 pnpm test:pdf
 
-# Production images with an isolated PostgreSQL database (Docker or CONTAINER_ENGINE=podman)
+# Production images with isolated PostgreSQL 17 (choose one engine)
 pnpm test:production
+CONTAINER_ENGINE=podman pnpm test:production
+
+# Lighthouse audits against the built Student app
+pnpm test:lighthouse
 
 # Optional Chromium network benchmark (run separately from test:pdf)
 pnpm test:pdf:performance
 ```
+
+The [production test runner](e2e/production/run.ts) needs a working Docker or Podman engine,
+Playwright Chromium, and free loopback ports `4183` and `4332`. Run one instance at a time.
+See [production verification](docs/testing-reference.md#5-production-verification) for startup checks and cleanup.
 
 Both apps use `ui/pdf-assets` to serve PDF.js resources from the installed package.
 The production builds place the versioned resources under `/assets/pdfjs/` (Admin)

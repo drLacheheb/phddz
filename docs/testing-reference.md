@@ -52,12 +52,49 @@ Chapter by chapter reference combining Robert C. Martin's _**Clean Craftsmanship
 
 ## 3. Testing Standards Applied in `phddz`
 
-| Principle                                           | Concrete Practice in `phddz`                                                                                                                                                                                                            |
-| :-------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Classical School & Output / State Style**         | Domain logic and pure helpers use output based tests (`ExamDomain.spec.ts`, `apps/admin/test/`); use cases use state based tests with in memory Fakes (`apps/api/test/mocks/`) and zero mocks.                                          |
-| **Strict Single AAA & Factory Helpers**             | Each `it(...)` performs one Arrange, one Act, and focused assertions. Tests build isolated fixtures via explicit factory helpers rather than shared mutable `beforeEach` variables.                                                     |
-| **Parameterized Boundary Tests & Fixed Time**       | Boundary validation (`2017` to current year, invalid PDFs, form validation) uses `it.each(...)` with explicit `referenceDate` inputs so tests never flake across year boundaries.                                                       |
-| **Real Database & HTTP Integration Tests (PGlite)** | `apps/api/test/integration/` boots isolated in memory `PGlite` databases with real Drizzle migrations to verify SQL joins, Postgres `23505` unique constraints, `ON DELETE RESTRICT`, `pg_advisory_xact_lock`, and Hono routes.         |
-| **Critical Failure & Rollback Coverage**            | Storage rollback on database failure (`PublishExamPaperUseCase`, `UpdateExamPaperUseCase`), missing files, and race conditions have dedicated regression tests.                                                                         |
-| **Browser E2E & WCAG Accessibility (`Playwright`)** | `e2e/tests/` drives real Chromium like a human (`getByRole`, `getByLabel`) against an isolated temp PGlite API and built Admin app, running `@axe-core/playwright` WCAG 2.1 AA contrast & semantics checks in both Light and Dark mode. |
-| **Continuous Build (CI)**                           | `.github/workflows/ci.yml` runs `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e` automatically on every push and pull request.                                                                     |
+| Principle                                           | Concrete Practice in `phddz`                                                                                                                                                                                                    |
+| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Classical School & Output / State Style**         | Domain logic and pure helpers use output based tests (`ExamDomain.spec.ts`, `apps/admin/test/`); use cases use state based tests with in memory Fakes (`apps/api/test/mocks/`) and zero mocks.                                  |
+| **Strict Single AAA & Factory Helpers**             | Each `it(...)` performs one Arrange, one Act, and focused assertions. Tests build isolated fixtures via explicit factory helpers rather than shared mutable `beforeEach` variables.                                             |
+| **Parameterized Boundary Tests & Fixed Time**       | Boundary validation (`2017` to current year, invalid PDFs, form validation) uses `it.each(...)` with explicit `referenceDate` inputs so tests never flake across year boundaries.                                               |
+| **Real Database & HTTP Integration Tests (PGlite)** | `apps/api/test/integration/` boots isolated in memory `PGlite` databases with real Drizzle migrations to verify SQL joins, Postgres `23505` unique constraints, `ON DELETE RESTRICT`, `pg_advisory_xact_lock`, and Hono routes. |
+| **Critical Failure & Rollback Coverage**            | Storage rollback on database failure (`PublishExamPaperUseCase`, `UpdateExamPaperUseCase`), missing files, and race conditions have dedicated regression tests.                                                                 |
+| **Browser E2E & WCAG Accessibility (`Playwright`)** | `e2e/tests/` drives the built Student and Admin apps in desktop and mobile Chromium. Axe checks WCAG 2.1 AA in light and dark themes. The mobile audits cover 360px and 390px in English and Arabic.                            |
+| **Continuous Build (CI)**                           | `.github/workflows/ci.yml` checks formatting, types, lint, Vitest, builds, browser journeys, cross-browser PDF behavior, production delivery, and Lighthouse on pull requests and pushes to `main`.                             |
+
+## 4. Running one scenario
+
+Build once with `pnpm build` before browser tests. Examples:
+
+```sh
+pnpm --filter api test CoursePackUseCases -t 'rejects an incomplete reorder'
+pnpm test:e2e --project=chromium --grep 'gives companion exams distinct titles'
+pnpm test:e2e --project=mobile-chromium --grep 'filters packs and previews sheets'
+pnpm test:pdf --project=webkit --grep 'retries one failed page'
+```
+
+### Choosing fixtures
+
+- Import `test` from `e2e/fixtures/test.ts` for Student and Admin journeys. Each case starts a fresh API process with migrated in-memory PGlite, local temporary storage, and isolated rate limits. The two preview servers use a fixed API port, so keep one worker. Desktop and mobile can run separately.
+- Use `page` for anonymous browsing and first-account setup. `adminRequest` creates the curator and signs in through HTTP. `adminPage` copies that session to the browser. `archive` publishes a catalog through the authenticated request context while keeping the Student browser anonymous. Seed categories before visiting pages that load them.
+- Keep the steps of a single interaction together, including Back, retry, and cleanup assertions. Give independent behaviors separate test cases. Each case must work when selected alone. Use `it.each` for input boundaries and explicit factories for records with relationships.
+- `e2e/pdf/test.ts` publishes one read-only PDF per worker. Simulate network and canvas failures within a single page. Preserve checks for painted pixels, bounded canvas memory, intermediate dismissal frames, scrollbar compensation, and reduced motion. `pnpm test:pdf` covers Chromium, Firefox, and WebKit. `pnpm test:production` also checks headers and assets against the container images and PostgreSQL.
+- `e2e/helpers/mobile/` and `e2e/helpers/ux/` contain browser-side DOM checks. `browser-audit.ts` bundles their imports with esbuild once per worker so each audit observes a single layout. Keep Node and Playwright dependencies outside those modules.
+
+## 5. Production verification
+
+`pnpm test:automation` runs the `node:test` cases in `e2e/production/` without a container engine. `pnpm test` includes these checks. The tests exercise process cancellation, HTTP readiness, service configuration, and cleanup after partial startup or verification failure. Lighthouse shares the command and readiness helpers in `e2e/helpers/`.
+
+For a full run, install Playwright Chromium and choose a working engine:
+
+```sh
+pnpm test:production
+# Or use Podman:
+CONTAINER_ENGINE=podman pnpm test:production
+```
+
+`e2e/production/run.ts` builds the three production images, creates a unique network, starts PostgreSQL 17, and waits for `pg_isready` before starting the API with migrations enabled. It checks Admin's `/api/health`, Student's `/robots.txt`, and `nginx -t` before running the Chromium PDF tests. Only Admin (`127.0.0.1:4183`) and Student (`127.0.0.1:4332`) publish ports. Run one production suite at a time.
+
+- If the engine check fails, run `docker info` or `podman info` with the same user. For binding failures, check both loopback ports.
+- On startup failure, inspect the reported service logs and failing endpoint. Browser failure artifacts are under `test-results/production/`.
+- On success, failure, `SIGINT`, or `SIGTERM`, the runner attempts to remove its containers, anonymous volumes, and network. Built images remain available for reuse. After a forced kill or engine failure, inspect `ps -a` and `network ls` with the selected engine. Remove only resources matching that run's `phddz-preview-<uuid>` prefix.

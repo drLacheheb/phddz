@@ -31,9 +31,21 @@ Chapter by chapter summary of Robert C. Martin's _**Clean Code: A Handbook of Ag
 | **Ch. 5 & `G11` (Consistent formatting)**                                                        | `.prettierrc.json` + `pnpm format` / `pnpm format:check` + `simple-import-sort` across `.ts`, `.tsx`, `.astro`, and config files.                                                                                                                                                                                 |
 | **Ch. 7 (Proper error handling)**                                                                | `no-floating-promises`, `no-misused-promises`, `strictTypeChecked`, explicit `ENOENT` checking in `LocalFileStorageGateway` so unexpected disk errors never get swallowed.                                                                                                                                        |
 | **Ch. 8 & Ch. 11 (Clean boundaries & DI)**                                                       | Hexagonal ports (`application/ports/`), centralized `container.ts`, and ESLint `no-restricted-imports` blocking `drizzle-orm`, `@libsql/client`, `hono`, `better-auth`, `auth`, `container`, and outer layers from `domain/` and `application/`.                                                                  |
-| **Ch. 9, `E1`, `E2`, `T1`, `T5`, `T8`, `T9` (Single step build & fast tests)**                   | Single command `pnpm build`, `pnpm test` (`vitest`), `pnpm test:coverage` (`@vitest/coverage-v8`), isolated `Fake*` mocks in `apps/api/test/mocks/`.                                                                                                                                                              |
+| **Ch. 9, `E1`, `E2`, `T1`, `T5`, `T8`, `T9` (Single step build & fast tests)**                   | Single command `pnpm build`, `pnpm test` (Vitest and `node:test`), `pnpm test:coverage` (`@vitest/coverage-v8`), isolated `Fake*` mocks in `apps/api/test/mocks/`.                                                                                                                                                |
 | **`G4` (No overridden safeties)**                                                                | Zero source files ignored in `eslint.config.ts`, zero `import * as` namespace imports, strict `tsconfig.json` flags (`noUncheckedIndexedAccess`, `erasableSyntaxOnly`, `exactOptionalPropertyTypes` on API/contracts).                                                                                            |
 | **`G5` & `G25` (No duplication or magic numbers)**                                               | Centralized `apps/api/src/infrastructure/config/env.ts` and named constants (`DEFAULT_PORT`, `FIVE_MINUTES_MS`, `TWENTY_FOUR_HOURS_MS`).                                                                                                                                                                          |
+
+### Test code
+
+`pnpm typecheck` includes ESLint with zero warnings allowed. TypeScript tests, fixtures, and browser helpers have a 300-line file limit, complexity 10, nesting depth 3, and at most 3 parameters. Use braces and avoid shadowed names. The local `tests/length` rule counts lines containing code: 40 for functions and hooks, 60 for `it`, `it.each`, and `test` callbacks. Suite declarations group cases; the file limit still applies and each nested function is checked separately.
+
+Vitest and Playwright rules reject focused, skipped, duplicate, and assertion-free cases. The browser rules also check missing awaits, unused locators, and hard-coded Playwright sleeps. CI treats a passing retry as flaky and fails the run. See [testing standards](testing-reference.md) for fixture selection and isolated runs.
+
+### Repository automation
+
+Use TypeScript for automation involving control flow, process management, retries, resource cleanup, or configuration. Keep shell commands in package scripts and CI to simple invocations. Scripts that Node runs directly use erasable TypeScript and explicit `.ts` extensions on local imports. The same ESLint limits, strict type checks, and Prettier checks apply to the E2E runners and their helpers.
+
+Pass command arguments as arrays and supply credentials through the environment. Bound readiness checks, clean up acquired resources in `finally`, and preserve the original failure when cleanup also fails. Cover these paths with `pnpm test:automation`.
 
 ## Code Review Checklist (Rules Tooling Cannot Check Alone)
 
