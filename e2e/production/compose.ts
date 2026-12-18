@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
 
 import { runCommand } from '../helpers/run-command.ts'
 import { waitForUrl } from '../helpers/wait-for-url.ts'
-import { adminUrl, type ProductionConfig, studentUrl } from './config.ts'
+import { adminUrl, type Runtime, studentUrl } from './config.ts'
 
 // Never let a developer's .env or exported storage settings redirect writes
 // from these disposable containers into a live bucket or database.
-function testEnvironment(engine: ProductionConfig['engine']): NodeJS.ProcessEnv {
+function testEnvironment(engine: Runtime['engine']): NodeJS.ProcessEnv {
   const runtime =
     /^(PATH|HOME|USER|XDG_.*|DOCKER_.*|PODMAN_.*|CONTAINERS_.*|DBUS_SESSION_BUS_ADDRESS)$/
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => runtime.test(key)))
@@ -46,16 +46,14 @@ async function publishedExam(signal: AbortSignal) {
   return { id, checksum: createHash('sha256').update(bytes).digest('hex') }
 }
 
-function composeCommands(
-  { engine, network }: ProductionConfig,
-  signal: AbortSignal,
-  run: typeof runCommand
-) {
+type Stack = Runtime & { storage: 'local' | 's3' }
+
+function composeCommands({ engine, signal, storage }: Stack, run: typeof runCommand) {
   const env = testEnvironment(engine)
   const args = [
     'compose',
     '--project-name',
-    network,
+    `phddz-preview-${randomUUID()}`,
     '--env-file',
     '/dev/null',
     '-f',
@@ -63,39 +61,44 @@ function composeCommands(
     '-f',
     'e2e/production/compose.test.yml'
   ]
+  if (storage === 'local') {
+    args.push('-f', 'e2e/production/compose.local.yml')
+  }
   const compose = (...command: string[]) => run(engine, [...args, ...command], { env, signal })
   const maintenance = (...command: string[]) =>
     run(engine, [...args, ...command], { env, timeoutMs: 90_000 })
   return { compose, maintenance }
 }
 
-export function createComposeEnvironment(
-  config: ProductionConfig,
-  signal: AbortSignal,
-  run = runCommand
-) {
-  const { compose, maintenance } = composeCommands(config, signal, run)
+export async function verifyStack(stack: Stack, verify: () => Promise<void>, run = runCommand) {
+  const { signal, storage } = stack
+  const { compose, maintenance } = composeCommands(stack, run)
   async function start() {
-    try {
-      await compose('up', '--detach', '--no-build', '--wait', '--wait-timeout', '120')
-      await compose('exec', '-T', 'admin', 'nginx', '-t')
-      await waitForUrl(`${adminUrl}/api/health`, { signal })
-      await waitForUrl(`${studentUrl}/robots.txt`, { signal })
-    } catch (error) {
-      await maintenance('logs', '--tail', '80').catch(console.warn)
-      throw error
-    }
+    await compose('up', '--detach', '--no-build', '--wait', '--wait-timeout', '120')
+    await compose('exec', '-T', 'admin', 'nginx', '-t')
+    await waitForUrl(`${adminUrl}/api/health`, { signal })
+    await waitForUrl(`${studentUrl}/robots.txt`, { signal })
   }
-  return {
-    prepare: () => compose('config', '--quiet'),
-    start,
-    async verifyPersistence() {
+  console.info(`Verifying ${storage} storage with ${stack.engine} Compose`)
+  await compose('config', '--quiet')
+  let passed = false
+  try {
+    await start()
+    await verify()
+    if (storage === 's3') {
       const before = await publishedExam(signal)
       await compose('down', '--timeout', '10')
       await start()
       assert.deepEqual(await publishedExam(signal), before)
       console.info('Verified the exam record and PDF checksum after container recreation')
-    },
-    cleanup: () => maintenance('down', '--volumes', '--timeout', '10')
+    }
+    passed = true
+  } catch (error) {
+    await maintenance('logs', '--tail', '80').catch(console.warn)
+    throw error
+  } finally {
+    const cleanup = maintenance('down', '--volumes', '--timeout', '10')
+    // Cleanup must survive cancellation and preserve the first failure.
+    await (passed ? cleanup : cleanup.catch(console.error))
   }
 }

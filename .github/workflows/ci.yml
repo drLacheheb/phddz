@@ -113,11 +113,8 @@ jobs:
           TARGET_ARCH: ${{ matrix.arch }}
           DOCKER_BUILD_RECORD_UPLOAD: 'false'
 
-      - name: Load and verify the production images with local storage
+      - name: Verify the same images with local storage and the Dokploy stack
         run: pnpm test:production --archives
-
-      - name: Verify the same images with the Dokploy stack and S3 storage
-        run: pnpm test:production --prebuilt
 
       - name: Confirm the published release and tagged commit
         id: release

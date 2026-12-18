@@ -1,0 +1,14 @@
+# The local API uses filesystem storage and an in-memory cache.
+services:
+  redis:
+    profiles: [disabled]
+  rustfs:
+    profiles: [disabled]
+  api:
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+    environment:
+      REDIS_URL: ''
+      STORAGE_DRIVER: local
+      STORAGE_ROOT: /app/storage
