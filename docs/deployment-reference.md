@@ -12,15 +12,12 @@ The VPS pulls the three application images. It needs Docker Compose, Dokploy, pe
 
 ## 2. Create and choose a verified release
 
-### Set up Release Please once
+### Publish a release manually
 
-Under **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**. The default workflow permissions can stay read-only. The [Release Please workflow](../.github/workflows/release-please.yml) requests the permissions needed to manage releases, labels and pull requests. It uses the built-in `GITHUB_TOKEN`. The workflow never approves or merges its own pull request.
-
-### Review a release
-
-1. Merge changes into `main` using [Conventional Commits](git-commit-guidelines.md). Google's Release Please maintains one release pull request for the whole project. Its `simple` strategy updates `version.txt` and generates `CHANGELOG.md`. The starting `0.0.0` is a placeholder; the first proposed release is `1.0.0`. After that, `fix:` and `perf:` propose a patch and `feat:` proposes a minor release. Changes such as `docs:` or `test:` alone generally do not open a release PR.
-2. Review the version and release notes. Approve any pending CI runs for the bot's PR in GitHub. If checks are missing, close and reopen the PR as a maintainer to trigger the pull request workflow. Wait for the checks to pass and merge when ready. Leave the generated title, body and release labels intact.
-3. Release Please creates the tag and GitHub release. Since releases created by `GITHUB_TOKEN` do not trigger other release workflows, a separate job explicitly starts CI on that tag. Wait for the **tag's CI run** to finish before deploying. The `main` run verifies changes independently.
+1. Choose a commit on `main` that passed CI and decide on a version in `vMAJOR.MINOR.PATCH` format, for example `v1.0.0`.
+2. Open [Releases → Draft a new release](https://github.com/drLacheheb/phddz/releases/new). Create the tag at the chosen commit, or select an existing tag that points to it.
+3. Add a title and release notes. Leave **Set as a pre-release** unchecked and select **Publish release**.
+4. Wait for the tag's CI run and its `publish / ghcr` job to succeed. Use the image tag and digests from that run's summary for manual deployment.
 
 ### Publication rules
 
@@ -32,7 +29,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs formatting, lint, types, uni
 | Bare tag push, draft or prerelease               | No publication                                     |
 | Published stable GitHub release such as `v1.2.3` | All three images tagged `1.2.3` after verification |
 
-CI verifies that the selected tag has a matching published, stable GitHub release. A manually published stable release also triggers CI. Each native release job uploads its three tested images to an Actions artifact retained for one day. Repository readers can download these artifacts. Treat all image contents as public.
+CI verifies that the selected tag has a matching published, stable GitHub release. Each native release job uploads its three tested images to an Actions artifact retained for one day. Repository readers can download these artifacts. Treat all image contents as public.
 
 If a release was created but its CI run did not start, or the artifacts expired, restart verification at the exact released tag, for example `gh workflow run ci.yml --ref v1.2.3`. Rerunning publication can update the image digests. Record the values from the latest successful run. Never move a release tag to include a fix; create a new patch release.
 

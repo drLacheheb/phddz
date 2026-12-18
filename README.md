@@ -224,9 +224,9 @@ by Chromium. Results depend on document layout, browser and network conditions.
 
 CI builds and tests the API, Admin and Student images on native Linux AMD64 and ARM64
 runners. Pull requests and ordinary `main` pushes only verify the images.
-[Release Please](.github/workflows/release-please.yml) proposes a shared version and changelog
-in a pull request. Merging it creates a GitHub release. Only published stable releases
-that pass CI publish images to GHCR (`v1.2.3` becomes `1.2.3` for all three apps).
+When ready, [publish a GitHub release](https://github.com/drLacheheb/phddz/releases/new)
+with a stable tag such as `v1.2.3`. CI verifies the tagged commit and publishes all
+three images to GHCR as `1.2.3` after all checks pass.
 Deployment is manual. Use the release values in the successful workflow summary with
 [`docker-compose.dokploy.yml`](docker-compose.dokploy.yml).
 

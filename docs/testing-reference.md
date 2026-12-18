@@ -102,7 +102,7 @@ Both projects use Compose health checks, `nginx -t`, Admin's `/api/health` and S
 
 CI runs shared quality checks in parallel with native verification on `ubuntu-24.04` (AMD64) and `ubuntu-24.04-arm` (ARM64). [Docker Bake](../docker-bake.hcl) builds all three Dockerfiles with separate cache scopes per application and architecture. `pnpm test:production --archives` loads `dist/{api,admin,student}.tar` once for both stacks and extracts their OCI layouts under `dist/verified/`. Missing archives fail verification. Compose cannot rebuild or pull replacement application images.
 
-Only CI runs for published stable GitHub releases transfer the verified layouts to the publisher. It checks release status again before merging the images without rebuilding or emulation. Production automation tests cover tag validation, release eligibility and both index members. See the [deployment guide](deployment-reference.md) for Release Please setup and recovery.
+Only CI runs for published stable GitHub releases transfer the verified layouts to the publisher. It checks release status again before merging the images without rebuilding or emulation. Production automation tests cover tag validation, release eligibility and both index members. See the [deployment guide](deployment-reference.md#publish-a-release-manually) for manual releases and retries.
 
 - If the engine check fails, run `docker info` or `podman info` with the same user. For binding failures, check both loopback ports.
 - On startup failure, inspect the reported service logs and failing endpoint. Browser failure artifacts are under `test-results/production/`.
