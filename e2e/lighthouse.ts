@@ -25,6 +25,7 @@ async function postJson(
 ): Promise<{ status: number; json: Record<string, unknown>; cookie: string }> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Real-IP': '127.0.0.1',
     Origin: API_URL
   }
   if (cookie) {

@@ -37,18 +37,20 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: apiProxyTarget,
-        changeOrigin: true
+        changeOrigin: true,
+        configure(proxy) {
+          // Vite receives clients directly in dev and preview. Ignore supplied IP headers.
+          proxy.on('start', (req) => {
+            const ip = req.socket.remoteAddress ?? ''
+            req.headers['x-forwarded-for'] = ip
+            req.headers['x-real-ip'] = ip
+          })
+        }
       }
     }
   },
   preview: {
-    port: 4173,
-    proxy: {
-      '/api': {
-        target: apiProxyTarget,
-        changeOrigin: true
-      }
-    }
+    port: 4173
   },
   build: {
     outDir: 'dist',
