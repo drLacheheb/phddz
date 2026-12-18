@@ -6,6 +6,9 @@ import process from 'node:process'
 
 import { chromium } from '@playwright/test'
 
+import { runCommand } from './helpers/run-command.ts'
+import { waitForUrl } from './helpers/wait-for-url.ts'
+
 const API_PORT = '4101'
 const STUDENT_PORT = '4323'
 const API_URL = `http://127.0.0.1:${API_PORT}`
@@ -14,36 +17,6 @@ const TMP_DIR = '/tmp/phddz-lhci'
 const ADMIN_EMAIL = 'lighthouse@phddz.org'
 const ADMIN_PASSWORD = 'strongpassword123'
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
-
-function runCommand(command: string, args: string[], env: NodeJS.ProcessEnv): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { env, stdio: 'inherit' })
-    child.on('error', reject)
-    child.on('exit', (code) => {
-      if (code === 0) {
-        resolve()
-        return
-      }
-      reject(new Error(`${command} ${args.join(' ')} exited with code ${String(code ?? -1)}`))
-    })
-  })
-}
-
-async function waitForUrl(url: string, timeoutMs = 30_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(url)
-      if (response.ok) {
-        return
-      }
-    } catch {
-      // Server still starting
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-  throw new Error(`Timed out waiting for ${url}`)
-}
 
 async function postJson(
   url: string,
@@ -72,7 +45,7 @@ async function postJson(
   return { status: response.status, json, cookie: nextCookie }
 }
 
-async function seedForLighthouse(): Promise<{ examPath: string; coursePackPath: string }> {
+async function seedCatalog() {
   const setupRes = await postJson(`${API_URL}/api/setup/admin`, {
     name: 'Lighthouse Curator',
     email: ADMIN_EMAIL,
@@ -107,6 +80,11 @@ async function seedForLighthouse(): Promise<{ examPath: string; coursePackPath: 
     cookie
   )
 
+  return { cookie, uni, spec, mat }
+}
+
+type Catalog = Awaited<ReturnType<typeof seedCatalog>>
+async function publishExam({ cookie, uni, spec, mat }: Catalog) {
   const form = new FormData()
   form.set('universityId', String(uni.json.id))
   form.set('specialtyId', String(spec.json.id))
@@ -126,6 +104,10 @@ async function seedForLighthouse(): Promise<{ examPath: string; coursePackPath: 
   }
   const exam = (await publishRes.json()) as { id: string }
 
+  return exam
+}
+
+async function publishCourse({ cookie, uni, mat }: Catalog) {
   const packRes = await postJson(
     `${API_URL}/api/admin/courses`,
     {
@@ -154,6 +136,13 @@ async function seedForLighthouse(): Promise<{ examPath: string; coursePackPath: 
     throw new Error(`Upload course sheet failed with status ${String(sheetRes.status)}`)
   }
 
+  return packRes
+}
+
+async function seedForLighthouse(): Promise<{ examPath: string; coursePackPath: string }> {
+  const catalog = await seedCatalog()
+  const exam = await publishExam(catalog)
+  const packRes = await publishCourse(catalog)
   const examSlug = `usthb-artificial-intelligence-2025-coeff-3-${exam.id}`
   const coursePackSlug = `usthb-machine-learning-s7-2024-2025-${String(packRes.json.id)}`
 
@@ -167,6 +156,37 @@ async function stopServer(child: ChildProcess): Promise<void> {
   const exited = once(child, 'exit')
   child.kill('SIGTERM')
   await exited
+}
+
+async function runAudits(examPath: string, coursePackPath: string) {
+  const xdgConfig = `${TMP_DIR}/xdg-config`
+  const xdgCache = `${TMP_DIR}/xdg-cache`
+  await Promise.all([mkdir(xdgConfig, { recursive: true }), mkdir(xdgCache, { recursive: true })])
+
+  const lhciBin = path.resolve('node_modules/.bin/lhci')
+  await runCommand(
+    lhciBin,
+    [
+      'autorun',
+      '--config=lighthouserc.json',
+      `--collect.url=${STUDENT_URL}/`,
+      `--collect.url=${STUDENT_URL}/exams`,
+      `--collect.url=${STUDENT_URL}${examPath}`,
+      `--collect.url=${STUDENT_URL}/courses`,
+      `--collect.url=${STUDENT_URL}${coursePackPath}`,
+      `--collect.url=${STUDENT_URL}/materials`,
+      `--collect.url=${STUDENT_URL}/materials/machine-learning`,
+      `--collect.url=${STUDENT_URL}/contribute`
+    ],
+    {
+      env: {
+        ...process.env,
+        CHROME_PATH: chromium.executablePath(),
+        XDG_CONFIG_HOME: xdgConfig,
+        XDG_CACHE_HOME: xdgCache
+      }
+    }
+  )
 }
 
 async function main(): Promise<void> {
@@ -191,7 +211,7 @@ async function main(): Promise<void> {
     PUBLIC_SITE_URL: STUDENT_URL
   }
 
-  await runCommand('pnpm', ['--filter', 'api', 'db:migrate'], apiEnv)
+  await runCommand('pnpm', ['--filter', 'api', 'db:migrate'], { env: apiEnv })
 
   const children: ChildProcess[] = []
   try {
@@ -208,32 +228,7 @@ async function main(): Promise<void> {
     children.push(studentServer)
     await waitForUrl(`${STUDENT_URL}/exams`)
 
-    const xdgConfig = `${TMP_DIR}/xdg-config`
-    const xdgCache = `${TMP_DIR}/xdg-cache`
-    await Promise.all([mkdir(xdgConfig, { recursive: true }), mkdir(xdgCache, { recursive: true })])
-
-    const lhciBin = path.resolve('node_modules/.bin/lhci')
-    await runCommand(
-      lhciBin,
-      [
-        'autorun',
-        '--config=lighthouserc.json',
-        `--collect.url=${STUDENT_URL}/`,
-        `--collect.url=${STUDENT_URL}/exams`,
-        `--collect.url=${STUDENT_URL}${examPath}`,
-        `--collect.url=${STUDENT_URL}/courses`,
-        `--collect.url=${STUDENT_URL}${coursePackPath}`,
-        `--collect.url=${STUDENT_URL}/materials`,
-        `--collect.url=${STUDENT_URL}/materials/machine-learning`,
-        `--collect.url=${STUDENT_URL}/contribute`
-      ],
-      {
-        ...process.env,
-        CHROME_PATH: chromium.executablePath(),
-        XDG_CONFIG_HOME: xdgConfig,
-        XDG_CACHE_HOME: xdgCache
-      }
-    )
+    await runAudits(examPath, coursePackPath)
   } finally {
     // PGlite writes its final checkpoint while the API shuts down.
     await Promise.all(children.map(stopServer))
