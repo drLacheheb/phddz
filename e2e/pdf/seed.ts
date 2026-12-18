@@ -2,12 +2,11 @@ import process from 'node:process'
 
 import { type APIRequestContext, expect } from '@playwright/test'
 
+import { adminUrl, studentUrl } from '../production/config'
 import { examPdf } from './fixtures'
 
-export const admin = process.env.PDF_PRODUCTION ? 'http://127.0.0.1:4183' : 'http://127.0.0.1:4175'
-export const student = process.env.PDF_PRODUCTION
-  ? 'http://127.0.0.1:4332'
-  : 'http://127.0.0.1:4324'
+export const admin = process.env.PDF_PRODUCTION ? adminUrl : 'http://127.0.0.1:4175'
+export const student = process.env.PDF_PRODUCTION ? studentUrl : 'http://127.0.0.1:4324'
 
 export async function seed(request: APIRequestContext, file = examPdf()) {
   const credentials = { email: 'pdf@phddz.org', password: 'pdf-preview-test-only' }
