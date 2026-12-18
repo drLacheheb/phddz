@@ -20,6 +20,7 @@ storage
 # Tests, reports, & documentation
 docs
 e2e
+scripts/release
 playwright.config.ts
 lighthouserc.json
 playwright-report

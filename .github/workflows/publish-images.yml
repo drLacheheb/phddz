@@ -10,15 +10,15 @@ permissions:
 jobs:
   ghcr:
     if: >-
-      github.event_name == 'push' && github.repository == 'drLacheheb/phddz' &&
-      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+      github.repository == 'drLacheheb/phddz' && startsWith(github.ref, 'refs/tags/v') &&
+      (github.event_name == 'release' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: e2e/production
+          sparse-checkout: scripts/release
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
@@ -37,5 +37,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish multi-platform indexes and record Dokploy digests
-        run: node e2e/production/publish.ts
+      - name: Recheck the release, publish verified indexes and record Dokploy digests
+        run: node scripts/release/publish.ts
+        env:
+          GH_TOKEN: ${{ github.token }}

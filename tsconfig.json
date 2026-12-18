@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["eslint.config.ts", "playwright.config.ts"]
+  "include": ["eslint.config.ts", "playwright.config.ts", "scripts/release/**/*.ts"]
 }

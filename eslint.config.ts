@@ -103,6 +103,7 @@ export default defineConfig(
     files: [
       'apps/**/*.{ts,tsx}',
       'e2e/**/*.ts',
+      'scripts/release/**/*.ts',
       'packages/contracts/**/*.{ts,tsx}',
       'packages/i18n/**/*.{ts,tsx}'
     ],
@@ -123,7 +124,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['apps/*/test/**/*.ts', 'e2e/**/*.ts'],
+    files: ['apps/*/test/**/*.ts', 'e2e/**/*.ts', 'scripts/release/**/*.ts'],
     ignores: ['**/*.config.*'],
     plugins: { tests: { rules: { length: testLength } } },
     rules: { 'tests/length': 'error' }
