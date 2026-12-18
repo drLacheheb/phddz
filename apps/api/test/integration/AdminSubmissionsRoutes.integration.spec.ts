@@ -8,35 +8,10 @@ import type {
   PublicSubmissionReceiptDto,
   PurgeSubmissionFilesResponseDto
 } from 'contracts'
-import { Hono } from 'hono'
+import type { Hono } from 'hono'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  CreateCategoryItemUseCase,
-  DeleteExamPaperUseCase,
-  DeleteSubmissionUseCase,
-  DownloadSubmissionArchiveUseCase,
-  GetAdminSubmissionUseCase,
-  GetExamPaperFileUseCase,
-  GetSubmissionFileUseCase,
-  ListAdminSubmissionsUseCase,
-  ListExamPapersUseCase,
-  PublishExamPaperUseCase,
-  PurgeSubmissionFilesUseCase,
-  SubmitContributionUseCase,
-  UpdateAdminSubmissionUseCase,
-  UpdateExamPaperUseCase
-} from '../../src/application/use-cases'
-import { LocalFileStorageGateway } from '../../src/infrastructure/gateways'
-import {
-  DrizzleCategoryRepository,
-  DrizzleExamPaperRepository,
-  DrizzleSubmissionRepository
-} from '../../src/infrastructure/repositories'
-import { createRequireAdminMiddleware } from '../../src/presentation/http/middlewares/require-admin'
-import { createAdminExamsRoutes } from '../../src/presentation/http/routes/admin/exams.routes'
-import { createAdminSubmissionsRoutes } from '../../src/presentation/http/routes/admin/submissions.routes'
-import { createPublicSubmissionsRoutes } from '../../src/presentation/http/routes/public/submissions.routes'
+import { createInboxApp } from './createInboxApp'
 import { createTestPostgres, type TestPostgresInstance } from './createTestDatabase'
 
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
@@ -54,66 +29,7 @@ async function listBucketFiles(
   }
 }
 
-function buildTestContext(pg: TestPostgresInstance, storageDir: string) {
-  const storage = new LocalFileStorageGateway(storageDir)
-  const categoryRepo = new DrizzleCategoryRepository(pg.db)
-  const examRepo = new DrizzleExamPaperRepository(pg.db)
-  const submissionRepo = new DrizzleSubmissionRepository(pg.db)
-
-  const app = new Hono()
-  app.route(
-    '/api/submissions',
-    createPublicSubmissionsRoutes({
-      submitContributionUseCase: new SubmitContributionUseCase(submissionRepo, storage)
-    })
-  )
-
-  app.use(
-    '/api/admin/*',
-    createRequireAdminMiddleware((headers) =>
-      Promise.resolve(
-        headers.get('X-Test-Admin') === '1'
-          ? { user: { id: 'admin-1', email: 'admin@phddz.org', role: 'admin' } }
-          : null
-      )
-    )
-  )
-
-  app.route(
-    '/api/admin/exams',
-    createAdminExamsRoutes({
-      listExamPapersUseCase: new ListExamPapersUseCase(examRepo),
-      publishExamPaperUseCase: new PublishExamPaperUseCase(examRepo, categoryRepo, storage),
-      updateExamPaperUseCase: new UpdateExamPaperUseCase(examRepo, categoryRepo, storage),
-      deleteExamPaperUseCase: new DeleteExamPaperUseCase(examRepo, storage),
-      getExamPaperFileUseCase: new GetExamPaperFileUseCase(examRepo, storage)
-    })
-  )
-
-  app.route(
-    '/api/admin/submissions',
-    createAdminSubmissionsRoutes({
-      listAdminSubmissionsUseCase: new ListAdminSubmissionsUseCase(submissionRepo),
-      getAdminSubmissionUseCase: new GetAdminSubmissionUseCase(submissionRepo),
-      updateAdminSubmissionUseCase: new UpdateAdminSubmissionUseCase(submissionRepo),
-      getSubmissionFileUseCase: new GetSubmissionFileUseCase(submissionRepo, storage),
-      downloadSubmissionArchiveUseCase: new DownloadSubmissionArchiveUseCase(
-        submissionRepo,
-        storage
-      ),
-      purgeSubmissionFilesUseCase: new PurgeSubmissionFilesUseCase(submissionRepo, storage),
-      deleteSubmissionUseCase: new DeleteSubmissionUseCase(submissionRepo, storage)
-    })
-  )
-
-  return {
-    app,
-    createCategory: new CreateCategoryItemUseCase(categoryRepo),
-    publishExam: new PublishExamPaperUseCase(examRepo, categoryRepo, storage)
-  }
-}
-
-async function seedPublishedExam(ctx: ReturnType<typeof buildTestContext>) {
+async function seedPublishedExam(ctx: ReturnType<typeof createInboxApp>) {
   const uni = await ctx.createCategory.execute({ kind: 'universities', name: 'USTHB Algiers' })
   const spec = await ctx.createCategory.execute({
     kind: 'specialties',
@@ -168,7 +84,7 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
   })
 
   it('rejects unauthenticated requests to all admin submission endpoints with 401', async () => {
-    const ctx = buildTestContext(pg, tempStorageDir)
+    const ctx = createInboxApp(pg, tempStorageDir)
     const created = await createSampleSubmission(ctx.app)
     const fileId = created.files[0]?.id ?? 'missing'
 
@@ -198,8 +114,8 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     ).toBe(401)
   })
 
-  it('lists, filters, downloads individual & ZIP raw files, and persists status + private notes', async () => {
-    const ctx = buildTestContext(pg, tempStorageDir)
+  async function seedInbox() {
+    const ctx = createInboxApp(pg, tempStorageDir)
     const noteRes = await ctx.app.request('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -211,6 +127,11 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     await new Promise((resolve) => setTimeout(resolve, 10))
     const filesReceipt = await createSampleSubmission(ctx.app)
 
+    return { ctx, noteReceipt, filesReceipt }
+  }
+
+  it('lists submissions newest first and validates pagination', async () => {
+    const { ctx, noteReceipt, filesReceipt } = await seedInbox()
     const listRes = await ctx.app.request('/api/admin/submissions', { headers: AUTH_HEADER })
     expect(listRes.status).toBe(200)
     const listBody = (await listRes.json()) as AdminSubmissionsListResponseDto
@@ -233,6 +154,11 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     expect(
       (await ctx.app.request('/api/admin/submissions?page=0', { headers: AUTH_HEADER })).status
     ).toBe(400)
+  })
+  it('downloads a single attachment and a ZIP archive', async () => {
+    const ctx = createInboxApp(pg, tempStorageDir)
+
+    const filesReceipt = await createSampleSubmission(ctx.app)
 
     const fileUrl = `/api/admin/submissions/${filesReceipt.id}/files/${filesReceipt.files[0]?.id ?? ''}`
     const fileRes = await ctx.app.request(fileUrl, { headers: AUTH_HEADER })
@@ -258,7 +184,9 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     expect(new Uint8Array(await zipRes.arrayBuffer()).slice(0, 4)).toEqual(
       new Uint8Array([0x50, 0x4b, 0x03, 0x04])
     )
-
+  })
+  it('updates review status and filters the inbox by query and status', async () => {
+    const { ctx, filesReceipt } = await seedInbox()
     // Update status and internal curator note
     const patchRes = await ctx.app.request(`/api/admin/submissions/${filesReceipt.id}`, {
       method: 'PATCH',
@@ -286,9 +214,8 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     })
     expect(badPatch.status).toBe(400)
   })
-
   it('purges raw inbox files and deletes submissions without ever touching published catalog PDFs (CON-1)', async () => {
-    const ctx = buildTestContext(pg, tempStorageDir)
+    const ctx = createInboxApp(pg, tempStorageDir)
     const publishedExam = await seedPublishedExam(ctx)
     const created = await createSampleSubmission(ctx.app)
     const fileId = created.files[0]?.id ?? ''

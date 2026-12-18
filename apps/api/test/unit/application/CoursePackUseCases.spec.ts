@@ -57,39 +57,82 @@ async function createTestHarness() {
   }
 }
 
+async function createPackFixture(track: 'LMD' | null = 'LMD') {
+  const h = await createTestHarness()
+  const pack = await h.createPack.execute({
+    universityId: h.uni.id,
+    materialId: h.mat.id,
+    semester: 'S5',
+    academicYear: '2024/2025',
+    language: 'FR',
+    track
+  })
+
+  return { h, pack }
+}
+
+async function createSheetFixture() {
+  const { h, pack } = await createPackFixture()
+  const [first, second] = await h.addSheets.execute({
+    coursePackId: pack.id,
+    category: 'td',
+    items: [
+      {
+        title: 'TD 01',
+        file: { fileName: 'td1.pdf', mimeType: 'application/pdf', bytes: VALID_PDF_1 }
+      },
+      {
+        title: 'TD 02',
+        file: { fileName: 'td2.pdf', mimeType: 'application/pdf', bytes: VALID_PDF_1 }
+      }
+    ]
+  })
+  if (!first || !second) {
+    throw new Error('Expected two created sheets')
+  }
+
+  return { h, pack, first, second }
+}
+
+async function createUpdatedPack() {
+  const { h, pack } = await createPackFixture()
+  const updated = await h.updatePack.execute({
+    id: pack.id,
+    universityId: h.uni.id,
+    materialId: h.mat.id,
+    semester: 'S6',
+    academicYear: '2025/2026',
+    language: 'EN',
+    track: 'Ing'
+  })
+  return { h, pack, updated }
+}
+
 describe('Course Pack & Sheet Use Cases', () => {
-  it('creates, updates, lists, and fetches a course pack', async () => {
-    const h = await createTestHarness()
-    const created = await h.createPack.execute({
-      universityId: h.uni.id,
-      materialId: h.mat.id,
-      semester: 'S5',
-      academicYear: '2024/2025',
-      language: 'FR',
-      track: 'LMD'
-    })
+  it('creates an empty pack with its university and material names', async () => {
+    const { pack } = await createPackFixture()
+    expect(pack.universityName).toBe('USTHB')
+    expect(pack.materialName).toBe('Compilation')
+    expect(pack.counts.total).toBe(0)
+  })
 
-    expect(created.universityName).toBe('USTHB')
-    expect(created.materialName).toBe('Compilation')
-    expect(created.counts.total).toBe(0)
-
-    const updated = await h.updatePack.execute({
-      id: created.id,
-      universityId: h.uni.id,
-      materialId: h.mat.id,
-      semester: 'S6',
-      academicYear: '2025/2026',
-      language: 'EN',
-      track: 'Ing'
-    })
-
+  it('returns the updated semester and track', async () => {
+    const { updated } = await createUpdatedPack()
     expect(updated.semester).toBe('S6')
     expect(updated.track).toBe('Ing')
+  })
+
+  it('lists a pack under its new semester and academic year', async () => {
+    const { h, pack } = await createUpdatedPack()
     const listed = await h.listPacks.execute({ semester: 'S6' })
-    expect(listed.items.map((p) => p.id)).toEqual([created.id])
+    expect(listed.items.map((p) => p.id)).toEqual([pack.id])
     expect(listed.totalCount).toBe(1)
     expect(listed.availableAcademicYears).toEqual(['2025/2026'])
-    expect((await h.getPack.execute(created.id)).language).toBe('EN')
+  })
+
+  it('fetches the new language after an update', async () => {
+    const { h, pack } = await createUpdatedPack()
+    expect((await h.getPack.execute(pack.id)).language).toBe('EN')
   })
 
   it('rejects missing categories when creating a course pack', async () => {
@@ -107,17 +150,8 @@ describe('Course Pack & Sheet Use Cases', () => {
     ).rejects.toThrow(DomainError)
   })
 
-  it('uploads ordered PDF sheets, derives titles, and rejects non-PDF batches atomically', async () => {
-    const h = await createTestHarness()
-    const pack = await h.createPack.execute({
-      universityId: h.uni.id,
-      materialId: h.mat.id,
-      semester: 'S5',
-      academicYear: '2024/2025',
-      language: 'FR',
-      track: 'LMD'
-    })
-
+  it('rejects a mixed PDF batch without storing any files', async () => {
+    const { h, pack } = await createPackFixture()
     await expect(
       h.addSheets.execute({
         coursePackId: pack.id,
@@ -135,7 +169,9 @@ describe('Course Pack & Sheet Use Cases', () => {
       })
     ).rejects.toThrow(DomainError)
     expect(h.storage.listKeys('published').length).toBe(0)
-
+  })
+  it('preserves sheet order and derives missing titles', async () => {
+    const { h, pack } = await createPackFixture()
     const added = await h.addSheets.execute({
       coursePackId: pack.id,
       category: 'td',
@@ -156,18 +192,8 @@ describe('Course Pack & Sheet Use Cases', () => {
     ])
     expect(h.storage.listKeys('published').length).toBe(2)
   })
-
   it('cleans up newly saved storage files when adding sheets fails in the repository', async () => {
-    const h = await createTestHarness()
-    const pack = await h.createPack.execute({
-      universityId: h.uni.id,
-      materialId: h.mat.id,
-      semester: 'S5',
-      academicYear: '2024/2025',
-      language: 'FR',
-      track: null
-    })
-
+    const { h, pack } = await createPackFixture(null)
     h.courseRepo.failNextWrite(new Error('DB write failed'))
 
     await expect(
@@ -183,35 +209,8 @@ describe('Course Pack & Sheet Use Cases', () => {
     expect(h.storage.listKeys('published').length).toBe(0)
   })
 
-  it('renames, replaces PDF, reorders, streams with live filename, and deletes sheets and pack cleanly', async () => {
-    const h = await createTestHarness()
-    const pack = await h.createPack.execute({
-      universityId: h.uni.id,
-      materialId: h.mat.id,
-      semester: 'S5',
-      academicYear: '2024/2025',
-      language: 'FR',
-      track: 'LMD'
-    })
-
-    const [first, second] = await h.addSheets.execute({
-      coursePackId: pack.id,
-      category: 'td',
-      items: [
-        {
-          title: 'TD 01',
-          file: { fileName: 'td1.pdf', mimeType: 'application/pdf', bytes: VALID_PDF_1 }
-        },
-        {
-          title: 'TD 02',
-          file: { fileName: 'td2.pdf', mimeType: 'application/pdf', bytes: VALID_PDF_1 }
-        }
-      ]
-    })
-    if (!first || !second) {
-      throw new Error('Expected two created sheets')
-    }
-
+  it('streams the replacement PDF under the current university and sheet names', async () => {
+    const { h, pack, first } = await createSheetFixture()
     const updated = await h.updateSheet.execute({
       coursePackId: pack.id,
       sheetId: first.id,
@@ -222,26 +221,11 @@ describe('Course Pack & Sheet Use Cases', () => {
     expect(updated.fileSizeBytes).toBe(VALID_PDF_2.byteLength)
     expect(h.storage.listKeys('published').length).toBe(2)
 
-    const reordered = await h.reorderSheets.execute({
-      coursePackId: pack.id,
-      category: 'td',
-      sheetIds: [second.id, first.id]
-    })
-    expect(reordered.map((sheet) => sheet.id)).toEqual([second.id, first.id])
-
-    await expect(
-      h.reorderSheets.execute({
-        coursePackId: pack.id,
-        category: 'td',
-        sheetIds: [second.id]
-      })
-    ).rejects.toThrow(DomainError)
-
     await h.categories.rename('universities', {
       id: h.uni.id,
       name: 'USTHB Algiers',
       normalizedName: 'usthb algiers',
-      now: new Date()
+      now: new Date('2026-01-11T00:00:00Z')
     })
 
     const downloaded = await h.getSheetFile.execute({ coursePackId: pack.id, sheetId: first.id })
@@ -253,14 +237,34 @@ describe('Course Pack & Sheet Use Cases', () => {
     expect(new Uint8Array(await new Response(openedSheet?.stream).arrayBuffer())).toEqual(
       VALID_PDF_2
     )
-
+  })
+  it('applies a complete sheet reorder', async () => {
+    const { h, pack, first, second } = await createSheetFixture()
+    const reordered = await h.reorderSheets.execute({
+      coursePackId: pack.id,
+      category: 'td',
+      sheetIds: [second.id, first.id]
+    })
+    expect(reordered.map((sheet) => sheet.id)).toEqual([second.id, first.id])
+  })
+  it('rejects an incomplete reorder', async () => {
+    const { h, pack, second } = await createSheetFixture()
+    await expect(
+      h.reorderSheets.execute({
+        coursePackId: pack.id,
+        category: 'td',
+        sheetIds: [second.id]
+      })
+    ).rejects.toThrow(DomainError)
+  })
+  it('removes only the deleted sheet until its pack is removed', async () => {
+    const { h, pack, second } = await createSheetFixture()
     await h.deleteSheet.execute({ coursePackId: pack.id, sheetId: second.id })
     expect(h.storage.listKeys('published').length).toBe(1)
 
     await h.deletePack.execute(pack.id)
     expect(h.storage.listKeys('published').length).toBe(0)
   })
-
   it('paginates admin course packs while preserving totalCount and availableAcademicYears', async () => {
     const h = await createTestHarness()
     for (const [semester, academicYear] of [

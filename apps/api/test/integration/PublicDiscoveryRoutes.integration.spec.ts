@@ -10,7 +10,6 @@ import type {
   PublicMaterialListResponseDto,
   PublicSearchResponseDto
 } from 'contracts'
-import { Hono } from 'hono'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -18,47 +17,25 @@ import {
   CreateCategoryItemUseCase,
   CreateCoursePackUseCase,
   DeleteCategoryItemUseCase,
-  GetCourseSheetFileUseCase,
-  GetExamPaperFileUseCase,
-  GetPublicCoursePackUseCase,
-  GetPublicDiscoveryUseCase,
-  GetPublicExamPaperUseCase,
-  GetPublicMaterialHubUseCase,
   ListCategoriesUseCase,
-  ListPublicCoursePacksUseCase,
-  ListPublicExamPapersUseCase,
-  ListPublicMaterialsUseCase,
   PublishExamPaperUseCase,
-  RenameCategoryItemUseCase,
-  SearchPublicArchiveUseCase
+  RenameCategoryItemUseCase
 } from '../../src/application/use-cases'
 import { LocalFileStorageGateway } from '../../src/infrastructure/gateways'
-import {
-  DrizzleCategoryRepository,
-  DrizzleCoursePackRepository,
-  DrizzleExamPaperRepository
-} from '../../src/infrastructure/repositories'
 import { createAdminCategoriesRoutes } from '../../src/presentation/http/routes/admin/categories.routes'
-import { createPublicCoursesRoutes } from '../../src/presentation/http/routes/public/courses.routes'
-import { createPublicDiscoveryRoutes } from '../../src/presentation/http/routes/public/discovery.routes'
-import { createPublicExamsRoutes } from '../../src/presentation/http/routes/public/exams.routes'
-import { createPublicMaterialsRoutes } from '../../src/presentation/http/routes/public/materials.routes'
-import { createPublicSearchRoutes } from '../../src/presentation/http/routes/public/search.routes'
 import { createTestPostgres, type TestPostgresInstance } from './createTestDatabase'
+import { createPublicArchive } from './publicArchive'
 
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
 const pdf = (fileName: string) => ({ fileName, mimeType: 'application/pdf', bytes: SAMPLE_PDF })
 
 function buildTestApp(pg: TestPostgresInstance, storageDir: string) {
   const storage = new LocalFileStorageGateway(storageDir)
-  const categories = new DrizzleCategoryRepository(pg.db)
-  const exams = new DrizzleExamPaperRepository(pg.db)
-  const packs = new DrizzleCoursePackRepository(pg.db)
 
+  const { app, categories, exams, packs } = createPublicArchive(pg, storage)
   const createCategory = new CreateCategoryItemUseCase(categories)
   const renameCategory = new RenameCategoryItemUseCase(categories)
 
-  const app = new Hono()
   app.route(
     '/api/admin/categories',
     createAdminCategoriesRoutes({
@@ -66,41 +43,6 @@ function buildTestApp(pg: TestPostgresInstance, storageDir: string) {
       createCategoryItemUseCase: createCategory,
       renameCategoryItemUseCase: renameCategory,
       deleteCategoryItemUseCase: new DeleteCategoryItemUseCase(categories)
-    })
-  )
-  app.route(
-    '/api/discovery',
-    createPublicDiscoveryRoutes({
-      getPublicDiscoveryUseCase: new GetPublicDiscoveryUseCase(categories, exams, packs)
-    })
-  )
-  app.route(
-    '/api/search',
-    createPublicSearchRoutes({
-      searchPublicArchiveUseCase: new SearchPublicArchiveUseCase(categories, exams, packs)
-    })
-  )
-  app.route(
-    '/api/exams',
-    createPublicExamsRoutes({
-      listPublicExamPapersUseCase: new ListPublicExamPapersUseCase(exams),
-      getPublicExamPaperUseCase: new GetPublicExamPaperUseCase(exams),
-      getExamPaperFileUseCase: new GetExamPaperFileUseCase(exams, storage)
-    })
-  )
-  app.route(
-    '/api/courses',
-    createPublicCoursesRoutes({
-      listPublicCoursePacksUseCase: new ListPublicCoursePacksUseCase(packs),
-      getPublicCoursePackUseCase: new GetPublicCoursePackUseCase(packs),
-      getCourseSheetFileUseCase: new GetCourseSheetFileUseCase(packs, storage)
-    })
-  )
-  app.route(
-    '/api/materials',
-    createPublicMaterialsRoutes({
-      listPublicMaterialsUseCase: new ListPublicMaterialsUseCase(categories, exams, packs),
-      getPublicMaterialHubUseCase: new GetPublicMaterialHubUseCase(categories, exams, packs)
     })
   )
 
@@ -200,7 +142,7 @@ describe('Public Discovery & Search HTTP routes (PGlite integration)', () => {
     expect(materialSearch.materials.map((m) => m.slug)).toEqual(['machine-learning'])
   })
 
-  it('persists category search aliases and indexes them across search, exams, courses, and materials', async () => {
+  async function seedAliasTargets() {
     const ctx = buildTestApp(pg, tempStorageDir)
     const usthb = await ctx.createCategory.execute({ kind: 'universities', name: 'USTHB' })
     const ai = await ctx.createCategory.execute({
@@ -235,6 +177,11 @@ describe('Public Discovery & Search HTTP routes (PGlite integration)', () => {
       items: [{ title: 'Cours 01', file: pdf('cours01.pdf') }]
     })
 
+    return { ctx, usthb, algo }
+  }
+
+  async function attachAliases() {
+    const { ctx, usthb, algo } = await seedAliasTargets()
     // Attach bilingual & shorthand aliases via admin PATCH route (with intentional duplicates)
     const patchUni = await ctx.app.request(`/api/admin/categories/universities/${usthb.id}`, {
       method: 'PATCH',
@@ -260,6 +207,11 @@ describe('Public Discovery & Search HTTP routes (PGlite integration)', () => {
     })
     expect(patchMat.status).toBe(200)
 
+    return { ctx, algo }
+  }
+
+  it('resolves combined and multilingual aliases across search and archive routes', async () => {
+    const { ctx } = await attachAliases()
     // Global search matches combined university + material aliases (FR, EN, AR, accent-insensitive)
     const combined = (await (
       await ctx.app.request('/api/search?q=bab+ezzouar+complexite')
@@ -287,8 +239,9 @@ describe('Public Discovery & Search HTTP routes (PGlite integration)', () => {
       await ctx.app.request('/api/materials?query=algorithmique')
     ).json()) as PublicMaterialListResponseDto
     expect(materialsByAlias.items.map((m) => m.name)).toEqual(['Algorithms & Complexity'])
-
-    // Removing "algo" stops matching "algo" while canonical name & remaining aliases keep matching
+  })
+  it('drops removed aliases while keeping canonical prefix matches', async () => {
+    const { ctx, algo } = await attachAliases()
     const removeAlias = await ctx.app.request(`/api/admin/categories/materials/${algo.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

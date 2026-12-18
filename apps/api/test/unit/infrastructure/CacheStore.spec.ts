@@ -29,6 +29,13 @@ function parseRespCommands(buffer: Buffer): { commands: string[][]; remaining: B
   return { commands, remaining: cursor }
 }
 
+function redisBulkString(stored: string | undefined) {
+  if (stored === undefined) {
+    return '$-1\r\n'
+  }
+  return `$${String(Buffer.byteLength(stored, 'utf8'))}\r\n${stored}\r\n`
+}
+
 function createMockRedisCommandHandler() {
   const values = new Map<string, string>()
   const expiries = new Map<string, number>()
@@ -40,20 +47,13 @@ function createMockRedisCommandHandler() {
       values.set(key, val)
       return '+OK\r\n'
     },
-    GET: (key) => {
-      const stored = values.get(key)
-      if (stored === undefined) {
-        return '$-1\r\n'
-      }
-      return `$${String(Buffer.byteLength(stored, 'utf8'))}\r\n${stored}\r\n`
-    },
+
+    GET: (key) => redisBulkString(values.get(key)),
     GETDEL: (key) => {
       const stored = values.get(key)
       values.delete(key)
-      if (stored === undefined) {
-        return '$-1\r\n'
-      }
-      return `$${String(Buffer.byteLength(stored, 'utf8'))}\r\n${stored}\r\n`
+
+      return redisBulkString(stored)
     },
     DEL: (key) => `:${values.delete(key) ? '1' : '0'}\r\n`,
     INCR: (key) => {

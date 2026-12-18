@@ -18,7 +18,7 @@ import { FakeFileStorageGateway } from '../../mocks/FakeFileStorageGateway'
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\ndiscovery sample\n%%EOF')
 const pdf = (fileName: string) => ({ fileName, mimeType: 'application/pdf', bytes: SAMPLE_PDF })
 
-async function createSeededFixture() {
+function createHarness() {
   const categories = new FakeCategoryRepository()
   const exams = new FakeExamPaperRepository(categories)
   const packs = new FakeCoursePackRepository(categories)
@@ -27,7 +27,12 @@ async function createSeededFixture() {
   const publishExam = new PublishExamPaperUseCase(exams, categories, storage)
   const createPack = new CreateCoursePackUseCase(packs, categories)
   const addSheets = new AddCourseSheetsUseCase(packs, storage)
+  return { categories, exams, packs, createCategory, publishExam, createPack, addSheets }
+}
 
+async function createCatalog() {
+  const harness = createHarness()
+  const { createCategory } = harness
   const usthb = await createCategory.execute({
     kind: 'universities',
     name: 'USTHB',
@@ -49,6 +54,11 @@ async function createSeededFixture() {
   const comp = await createCategory.execute({ kind: 'materials', name: 'Compilation' })
   const emptyMat = await createCategory.execute({ kind: 'materials', name: 'Empty Material' })
 
+  return { ...harness, usthb, esi, oran, ai, net, ml, comp, emptyMat }
+}
+
+type Catalog = Awaited<ReturnType<typeof createCatalog>>
+async function seedExams({ publishExam, usthb, esi, ai, net, ml }: Catalog) {
   await publishExam.execute({
     universityId: usthb.id,
     specialtyId: ai.id,
@@ -67,7 +77,9 @@ async function createSeededFixture() {
     materialIds: [ml.id],
     file: pdf('esi-net-2024.pdf')
   })
+}
 
+async function seedCourses({ createPack, addSheets, usthb, comp, oran, emptyMat }: Catalog) {
   const compPack = await createPack.execute({
     universityId: usthb.id,
     materialId: comp.id,
@@ -90,7 +102,13 @@ async function createSeededFixture() {
     language: 'FR',
     track: null
   })
+}
 
+async function createSeededFixture() {
+  const catalog = await createCatalog()
+  await seedExams(catalog)
+  await seedCourses(catalog)
+  const { usthb, ml, categories, exams, packs } = catalog
   return {
     ids: { usthb: usthb.id, ml: ml.id },
     renameCategory: new RenameCategoryItemUseCase(categories),

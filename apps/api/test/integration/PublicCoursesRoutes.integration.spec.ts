@@ -37,12 +37,11 @@ import { createTestPostgres, type TestPostgresInstance } from './createTestDatab
 
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
 
-function buildTestApp(pg: TestPostgresInstance, storageDir: string): Hono {
-  const storage = new LocalFileStorageGateway(storageDir)
-  const categoryRepo = new DrizzleCategoryRepository(pg.db)
-  const courseRepo = new DrizzleCoursePackRepository(pg.db)
-
-  const app = new Hono()
+function mountCourses(
+  app: Hono,
+  courseRepo: DrizzleCoursePackRepository,
+  storage: LocalFileStorageGateway
+) {
   app.route(
     '/api/courses',
     createPublicCoursesRoutes({
@@ -51,6 +50,16 @@ function buildTestApp(pg: TestPostgresInstance, storageDir: string): Hono {
       getCourseSheetFileUseCase: new GetCourseSheetFileUseCase(courseRepo, storage)
     })
   )
+}
+
+function buildTestApp(pg: TestPostgresInstance, storageDir: string): Hono {
+  const storage = new LocalFileStorageGateway(storageDir)
+  const categoryRepo = new DrizzleCategoryRepository(pg.db)
+  const courseRepo = new DrizzleCoursePackRepository(pg.db)
+
+  const app = new Hono()
+
+  mountCourses(app, courseRepo, storage)
   app.use(
     '/api/admin/*',
     createRequireAdminMiddleware(() =>
@@ -131,8 +140,7 @@ describe('Public Course Packs HTTP routes (PGlite integration)', () => {
     await pg.close()
   })
 
-  it('excludes empty packs, filters by semester and has=tp, and streams sheet PDFs without auth', async () => {
-    const app = buildTestApp(pg, tempStorageDir)
+  async function createPacks(app: Hono) {
     const usthb = (await (
       await postJson(app, '/api/admin/categories/universities', { name: 'USTHB' })
     ).json()) as { id: string }
@@ -168,6 +176,13 @@ describe('Public Course Packs HTTP routes (PGlite integration)', () => {
       })
     ).json()) as CoursePackDetailDto
 
+    return { populatedPack, emptyPack }
+  }
+
+  async function seedCourses() {
+    const app = buildTestApp(pg, tempStorageDir)
+
+    const { populatedPack, emptyPack } = await createPacks(app)
     await uploadSheet(app, populatedPack.id, {
       category: 'td',
       title: 'TD 01: Lexical Analysis',
@@ -179,6 +194,11 @@ describe('Public Course Packs HTTP routes (PGlite integration)', () => {
       fileName: 'tp01.pdf'
     })
 
+    return { app, populatedPack, emptyPack }
+  }
+
+  it('excludes empty packs from filtered listings and detail routes', async () => {
+    const { app, populatedPack, emptyPack } = await seedCourses()
     const listRes = await app.request('/api/courses')
     expect(listRes.status).toBe(200)
     const listBody = (await listRes.json()) as PublicCoursePackListResponseDto
@@ -195,7 +215,9 @@ describe('Public Course Packs HTTP routes (PGlite integration)', () => {
 
     const emptyDetailRes = await app.request(`/api/courses/${emptyPack.id}`)
     expect(emptyDetailRes.status).toBe(404)
-
+  })
+  it('serves public sheet downloads, conditional requests and ranges', async () => {
+    const { app, populatedPack } = await seedCourses()
     const detailRes = await app.request(`/api/courses/${populatedPack.id}`)
     expect(detailRes.status).toBe(200)
     const detailBody = (await detailRes.json()) as CoursePackDetailDto

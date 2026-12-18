@@ -163,15 +163,13 @@ describe('Submission file validation', () => {
     }
   ])('rejects $label with VALIDATION error', ({ fileName, mimeType, bytes }) => {
     expect(() => validateSubmissionFile({ fileName, mimeType, bytes })).toThrow(DomainError)
-    try {
-      validateSubmissionFile({ fileName, mimeType, bytes })
-    } catch (error: unknown) {
-      expect(error).toBeInstanceOf(DomainError)
-      expect((error as DomainError).code).toBe('VALIDATION')
-    }
+
+    expect(() => validateSubmissionFile({ fileName, mimeType, bytes })).toThrow(
+      expect.objectContaining({ code: 'VALIDATION' })
+    )
   })
 
-  it('enforces exact 25 MB per-file and 50 MB total upload boundaries', () => {
+  it('accepts a file at the 25 MB limit', () => {
     const exactMaxFile = makeSizedPdf(SUBMISSION_MAX_FILE_SIZE_BYTES)
     expect(
       validateSubmissionFile({
@@ -180,7 +178,8 @@ describe('Submission file validation', () => {
         bytes: exactMaxFile
       }).fileSizeBytes
     ).toBe(SUBMISSION_MAX_FILE_SIZE_BYTES)
-
+  })
+  it('rejects a file one byte above the limit', () => {
     const oversizedFile = makeSizedPdf(SUBMISSION_MAX_FILE_SIZE_BYTES + 1)
     expect(() =>
       validateSubmissionFile({
@@ -189,6 +188,9 @@ describe('Submission file validation', () => {
         bytes: oversizedFile
       })
     ).toThrow(DomainError)
+  })
+  it('enforces the total size limit across valid files', () => {
+    const exactMaxFile = makeSizedPdf(SUBMISSION_MAX_FILE_SIZE_BYTES)
 
     const twoMaxFiles = [
       { fileName: 'part1.pdf', mimeType: 'application/pdf', bytes: exactMaxFile },
@@ -200,13 +202,10 @@ describe('Submission file validation', () => {
       ...twoMaxFiles,
       { fileName: 'extra.pdf', mimeType: 'application/pdf', bytes: VALID_PDF }
     ]
-    try {
-      validateSubmissionFiles(exceedsTotal)
-      expect.unreachable('Expected PAYLOAD_TOO_LARGE error')
-    } catch (error: unknown) {
-      expect(error).toBeInstanceOf(DomainError)
-      expect((error as DomainError).code).toBe('PAYLOAD_TOO_LARGE')
-    }
+
+    const validate = () => validateSubmissionFiles(exceedsTotal)
+    expect(validate).toThrow(DomainError)
+    expect(validate).toThrow(expect.objectContaining({ code: 'PAYLOAD_TOO_LARGE' }))
   })
 
   it('accepts up to 10 files and rejects 11 files', () => {

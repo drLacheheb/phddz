@@ -26,8 +26,7 @@ function createPublicFixture() {
   }
 }
 
-async function seedPublishedArchive() {
-  const fixture = createPublicFixture()
+async function seedCategories(fixture: ReturnType<typeof createPublicFixture>) {
   const usthb = await fixture.createCategory.execute({ kind: 'universities', name: 'USTHB' })
   const esi = await fixture.createCategory.execute({ kind: 'universities', name: 'ESI Algiers' })
   await fixture.createCategory.execute({ kind: 'universities', name: 'Empty Uni' })
@@ -43,6 +42,14 @@ async function seedPublishedArchive() {
   const algo = await fixture.createCategory.execute({ kind: 'materials', name: 'Algorithms' })
   await fixture.createCategory.execute({ kind: 'materials', name: 'Unused Material' })
 
+  return { usthb, esi, ai, ds, ml, dl, algo }
+}
+
+async function seedPublishedArchive() {
+  const fixture = createPublicFixture()
+
+  const categories = await seedCategories(fixture)
+  const { usthb, esi, ai, ds, ml, dl, algo } = categories
   const aiCoeff3 = await fixture.publishExam.execute({
     universityId: usthb.id,
     specialtyId: ai.id,
@@ -73,7 +80,8 @@ async function seedPublishedArchive() {
 
   return {
     ...fixture,
-    categories: { usthb, esi, ai, ds, ml, dl, algo },
+
+    categories,
     papers: { aiCoeff3, aiCoeff1, dsEn }
   }
 }

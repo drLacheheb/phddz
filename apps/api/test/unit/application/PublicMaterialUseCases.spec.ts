@@ -33,8 +33,7 @@ function createFixture() {
   }
 }
 
-async function seedMaterials() {
-  const fixture = createFixture()
+async function seedCategories(fixture: ReturnType<typeof createFixture>) {
   const category = (kind: 'universities' | 'specialties' | 'materials', name: string) =>
     fixture.createCategory.execute({ kind, name })
 
@@ -46,6 +45,13 @@ async function seedMaterials() {
   const emptyPackMaterial = await category('materials', 'Databases')
   await category('materials', 'Unused Material')
 
+  return { usthb, ai, ml, algo, compilation, emptyPackMaterial }
+}
+
+async function seedMaterials() {
+  const fixture = createFixture()
+
+  const { usthb, ai, ml, algo, compilation, emptyPackMaterial } = await seedCategories(fixture)
   await fixture.publishExam.execute({
     universityId: usthb.id,
     specialtyId: ai.id,

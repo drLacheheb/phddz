@@ -13,61 +13,24 @@ import { FakeFileStorageGateway } from '../../mocks/FakeFileStorageGateway'
 
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
 
-async function setupSeededCatalog() {
+async function seedCategories() {
   const categories = new FakeCategoryRepository()
   const now = new Date('2026-01-10T00:00:00Z')
-  const usthb = await categories.create('universities', {
-    id: 'u-usthb',
-    name: 'USTHB',
-    normalizedName: 'usthb',
-    now
-  })
-  const esi = await categories.create('universities', {
-    id: 'u-esi',
-    name: 'ESI Algiers',
-    normalizedName: 'esi algiers',
-    now
-  })
-  const oran = await categories.create('universities', {
-    id: 'u-oran',
-    name: 'Oran 1',
-    normalizedName: 'oran 1',
-    now
-  })
-  const compilation = await categories.create('materials', {
-    id: 'm-comp',
-    name: 'Compilation',
-    normalizedName: 'compilation',
-    now
-  })
-  const os = await categories.create('materials', {
-    id: 'm-os',
-    name: 'Operating Systems',
-    normalizedName: 'operating systems',
-    now
-  })
-  const emptyMat = await categories.create('materials', {
-    id: 'm-empty',
-    name: 'Unused Material',
-    normalizedName: 'unused material',
-    now
-  })
+  const create = (kind: 'universities' | 'materials', id: string, name: string) =>
+    categories.create(kind, { id, name, normalizedName: name.toLowerCase(), now })
+  const usthb = await create('universities', 'u-usthb', 'USTHB')
+  const esi = await create('universities', 'u-esi', 'ESI Algiers')
+  const oran = await create('universities', 'u-oran', 'Oran 1')
+  const compilation = await create('materials', 'm-comp', 'Compilation')
+  const os = await create('materials', 'm-os', 'Operating Systems')
+  const emptyMat = await create('materials', 'm-empty', 'Unused Material')
 
-  const courseRepo = new FakeCoursePackRepository(categories)
-  const storage = new FakeFileStorageGateway()
-  const createPack = new CreateCoursePackUseCase(courseRepo, categories)
-  const addSheets = new AddCourseSheetsUseCase(courseRepo, storage)
+  return { categories, usthb, esi, oran, compilation, os, emptyMat }
+}
 
-  const compPack = await createPack.execute({
-    universityId: usthb.id,
-    materialId: compilation.id,
-    semester: 'S5',
-    academicYear: '2024/2025',
-    language: 'FR',
-    track: 'LMD'
-  })
+async function addCompilationSheets(addSheets: AddCourseSheetsUseCase, coursePackId: string) {
   await addSheets.execute({
-    coursePackId: compPack.id,
+    coursePackId,
     category: 'td',
     items: [
       {
@@ -77,7 +40,7 @@ async function setupSeededCatalog() {
     ]
   })
   await addSheets.execute({
-    coursePackId: compPack.id,
+    coursePackId,
     category: 'tp',
     items: [
       {
@@ -86,7 +49,13 @@ async function setupSeededCatalog() {
       }
     ]
   })
+}
 
+async function seedOperatingSystems(
+  createPack: CreateCoursePackUseCase,
+  addSheets: AddCourseSheetsUseCase,
+  { esi, os }: Awaited<ReturnType<typeof seedCategories>>
+) {
   const osPack = await createPack.execute({
     universityId: esi.id,
     materialId: os.id,
@@ -106,6 +75,28 @@ async function setupSeededCatalog() {
     ]
   })
 
+  return osPack
+}
+
+async function setupSeededCatalog() {
+  const catalog = await seedCategories()
+  const { categories, usthb, oran, compilation, emptyMat } = catalog
+  const courseRepo = new FakeCoursePackRepository(categories)
+  const storage = new FakeFileStorageGateway()
+  const createPack = new CreateCoursePackUseCase(courseRepo, categories)
+  const addSheets = new AddCourseSheetsUseCase(courseRepo, storage)
+
+  const compPack = await createPack.execute({
+    universityId: usthb.id,
+    materialId: compilation.id,
+    semester: 'S5',
+    academicYear: '2024/2025',
+    language: 'FR',
+    track: 'LMD'
+  })
+
+  await addCompilationSheets(addSheets, compPack.id)
+  const osPack = await seedOperatingSystems(createPack, addSheets, catalog)
   const emptyPack = await createPack.execute({
     universityId: oran.id,
     materialId: emptyMat.id,

@@ -77,10 +77,8 @@ describe('PostgreSQL repositories (PGlite integration)', () => {
     await expect(categoryRepo.delete('universities', 'u1')).rejects.toThrow()
   })
 
-  it('filters stored exam papers by university, year, coeff, material, and free text query', async () => {
+  async function seedExamCategories(now: Date) {
     const categoryRepo = new DrizzleCategoryRepository(pg.db)
-    const examRepo = new DrizzleExamPaperRepository(pg.db)
-    const now = new Date('2026-01-10T00:00:00Z')
 
     await categoryRepo.create('universities', {
       id: 'u1',
@@ -106,6 +104,13 @@ describe('PostgreSQL repositories (PGlite integration)', () => {
       normalizedName: 'databases',
       now
     })
+  }
+
+  it('filters stored exam papers by university, year, coeff, material, and free text query', async () => {
+    const examRepo = new DrizzleExamPaperRepository(pg.db)
+    const now = new Date('2026-01-10T00:00:00Z')
+
+    await seedExamCategories(now)
     await examRepo.create({
       id: 'e1',
       universityId: 'u1',

@@ -35,14 +35,10 @@ import { createTestPostgres, type TestPostgresInstance } from './createTestDatab
 
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
 
-function buildTestApp(pg: TestPostgresInstance, storageDir: string): Hono {
-  const storage = new LocalFileStorageGateway(storageDir)
+function mountSetup(app: Hono, pg: TestPostgresInstance) {
   const passwordHasher = new BetterAuthPasswordHasher()
   const setupRepo = new DrizzleAdminSetupRepository(pg.db)
-  const categoryRepo = new DrizzleCategoryRepository(pg.db)
-  const examRepo = new DrizzleExamPaperRepository(pg.db)
 
-  const app = new Hono()
   app.route(
     '/api/setup',
     createSetupRoutes({
@@ -50,6 +46,17 @@ function buildTestApp(pg: TestPostgresInstance, storageDir: string): Hono {
       completeInitialSetupUseCase: new CompleteInitialSetupUseCase(setupRepo, passwordHasher)
     })
   )
+}
+
+function buildTestApp(pg: TestPostgresInstance, storageDir: string): Hono {
+  const storage = new LocalFileStorageGateway(storageDir)
+
+  const categoryRepo = new DrizzleCategoryRepository(pg.db)
+  const examRepo = new DrizzleExamPaperRepository(pg.db)
+
+  const app = new Hono()
+
+  mountSetup(app, pg)
   app.use(
     '/api/admin/*',
     createRequireAdminMiddleware(() =>

@@ -122,7 +122,7 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
     await pg.close()
   })
 
-  it('creates packs, manages ordered sheets, replaces PDFs, blocks linked category deletes, and cleans up disk files', async () => {
+  async function createPack() {
     const app = buildTestApp(pg, tempStorageDir)
     const uni = (await (
       await postJson(app, '/api/admin/categories/universities', { name: 'USTHB' })
@@ -142,6 +142,10 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
     expect(createRes.status).toBe(201)
     const pack = (await createRes.json()) as CoursePackDetailDto
 
+    return { app, pack, uni }
+  }
+
+  async function uploadTutorials(app: Hono, pack: CoursePackDetailDto) {
     // Upload two TD PDFs in order
     const uploadForm = new FormData()
     uploadForm.set('category', 'td')
@@ -168,6 +172,12 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
       throw new Error('Expected two uploaded sheets')
     }
 
+    return { firstSheet, secondSheet }
+  }
+
+  it('orders sheets and streams a replacement under its new name', async () => {
+    const { app, pack } = await createPack()
+    const { firstSheet, secondSheet } = await uploadTutorials(app, pack)
     // Reorder sheets
     const reorderRes = await patchJson(app, `/api/admin/courses/${pack.id}/sheets/reorder`, {
       category: 'td',
@@ -205,7 +215,10 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
     expect(fileRes.headers.get('cache-control')).toBe('private, no-cache')
     expect(fileRes.headers.get('x-robots-tag')).toBe('noindex, nofollow')
     expect(fileRes.headers.get('accept-ranges')).toBe('bytes')
-
+  })
+  it('protects linked categories until pack deletion and removes both files', async () => {
+    const { app, pack, uni } = await createPack()
+    await uploadTutorials(app, pack)
     // Linked university and material cannot be deleted while referenced by a course pack
     const blockedUniDelete = await app.request(`/api/admin/categories/universities/${uni.id}`, {
       method: 'DELETE'
@@ -228,7 +241,6 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
     })
     expect(allowedUniDelete.status).toBe(200)
   })
-
   it('rejects non-PDF sheet uploads with 400 and leaves storage empty', async () => {
     const app = buildTestApp(pg, tempStorageDir)
     const uni = (await (

@@ -118,11 +118,7 @@ describe('SQL pagination, EXISTS filtering, and facet queries (PGlite integratio
     expect(facets.years.map((y) => y.year)).toEqual([2025, 2024, 2023])
   })
 
-  it('pushes nonEmptyOnly and requiredCategories into SQL EXISTS for course packs and aggregates facets', async () => {
-    const now = new Date('2026-01-10T00:00:00Z')
-    await seedTaxonomy(pg, now)
-    const courseRepo = new DrizzleCoursePackRepository(pg.db)
-
+  async function seedCoursePacks(courseRepo: DrizzleCoursePackRepository, now: Date) {
     await courseRepo.create({
       id: 'p1',
       universityId: 'u1',
@@ -143,6 +139,14 @@ describe('SQL pagination, EXISTS filtering, and facet queries (PGlite integratio
       track: 'Ing',
       now
     })
+  }
+
+  it('pushes nonEmptyOnly and requiredCategories into SQL EXISTS for course packs and aggregates facets', async () => {
+    const now = new Date('2026-01-10T00:00:00Z')
+    await seedTaxonomy(pg, now)
+    const courseRepo = new DrizzleCoursePackRepository(pg.db)
+
+    await seedCoursePacks(courseRepo, now)
     await courseRepo.addSheets('p1', [
       {
         id: 'sh1',

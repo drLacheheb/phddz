@@ -3,37 +3,16 @@ import os from 'node:os'
 import path from 'node:path'
 
 import type { PublicSubmissionReceiptDto } from 'contracts'
-import { Hono } from 'hono'
+import type { Hono } from 'hono'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  GetCourseSheetFileUseCase,
-  GetExamPaperFileUseCase,
-  GetPublicCoursePackUseCase,
-  GetPublicDiscoveryUseCase,
-  GetPublicExamPaperUseCase,
-  GetPublicMaterialHubUseCase,
-  ListPublicCoursePacksUseCase,
-  ListPublicExamPapersUseCase,
-  ListPublicMaterialsUseCase,
-  SearchPublicArchiveUseCase,
-  SubmitContributionUseCase
-} from '../../src/application/use-cases'
+import { SubmitContributionUseCase } from '../../src/application/use-cases'
 import { LocalFileStorageGateway } from '../../src/infrastructure/gateways'
-import {
-  DrizzleCategoryRepository,
-  DrizzleCoursePackRepository,
-  DrizzleExamPaperRepository,
-  DrizzleSubmissionRepository
-} from '../../src/infrastructure/repositories'
+import { DrizzleSubmissionRepository } from '../../src/infrastructure/repositories'
 import type { SubmissionRateLimitOptions } from '../../src/presentation/http/middlewares/submission-rate-limit'
-import { createPublicCoursesRoutes } from '../../src/presentation/http/routes/public/courses.routes'
-import { createPublicDiscoveryRoutes } from '../../src/presentation/http/routes/public/discovery.routes'
-import { createPublicExamsRoutes } from '../../src/presentation/http/routes/public/exams.routes'
-import { createPublicMaterialsRoutes } from '../../src/presentation/http/routes/public/materials.routes'
-import { createPublicSearchRoutes } from '../../src/presentation/http/routes/public/search.routes'
 import { createPublicSubmissionsRoutes } from '../../src/presentation/http/routes/public/submissions.routes'
 import { createTestPostgres, type TestPostgresInstance } from './createTestDatabase'
+import { createPublicArchive } from './publicArchive'
 
 const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF')
 const SAMPLE_PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])
@@ -63,61 +42,16 @@ function buildTestContext(
   rateLimit?: SubmissionRateLimitOptions
 ) {
   const storage = new LocalFileStorageGateway(storageDir)
-  const categoryRepo = new DrizzleCategoryRepository(pg.db)
-  const examRepo = new DrizzleExamPaperRepository(pg.db)
-  const courseRepo = new DrizzleCoursePackRepository(pg.db)
+
+  const { app } = createPublicArchive(pg, storage)
   const submissionRepo = new DrizzleSubmissionRepository(pg.db)
   const submitContributionUseCase = new SubmitContributionUseCase(submissionRepo, storage)
 
-  const app = new Hono()
   app.route(
     '/api/submissions',
     createPublicSubmissionsRoutes({
       submitContributionUseCase,
       ...(rateLimit ? { rateLimit } : {})
-    })
-  )
-  app.route(
-    '/api/exams',
-    createPublicExamsRoutes({
-      listPublicExamPapersUseCase: new ListPublicExamPapersUseCase(examRepo),
-      getPublicExamPaperUseCase: new GetPublicExamPaperUseCase(examRepo),
-      getExamPaperFileUseCase: new GetExamPaperFileUseCase(examRepo, storage)
-    })
-  )
-  app.route(
-    '/api/courses',
-    createPublicCoursesRoutes({
-      listPublicCoursePacksUseCase: new ListPublicCoursePacksUseCase(courseRepo),
-      getPublicCoursePackUseCase: new GetPublicCoursePackUseCase(courseRepo),
-      getCourseSheetFileUseCase: new GetCourseSheetFileUseCase(courseRepo, storage)
-    })
-  )
-  app.route(
-    '/api/materials',
-    createPublicMaterialsRoutes({
-      listPublicMaterialsUseCase: new ListPublicMaterialsUseCase(
-        categoryRepo,
-        examRepo,
-        courseRepo
-      ),
-      getPublicMaterialHubUseCase: new GetPublicMaterialHubUseCase(
-        categoryRepo,
-        examRepo,
-        courseRepo
-      )
-    })
-  )
-  app.route(
-    '/api/discovery',
-    createPublicDiscoveryRoutes({
-      getPublicDiscoveryUseCase: new GetPublicDiscoveryUseCase(categoryRepo, examRepo, courseRepo)
-    })
-  )
-  app.route(
-    '/api/search',
-    createPublicSearchRoutes({
-      searchPublicArchiveUseCase: new SearchPublicArchiveUseCase(categoryRepo, examRepo, courseRepo)
     })
   )
 
