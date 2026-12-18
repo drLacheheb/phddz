@@ -1,8 +1,23 @@
+import { mkdir } from 'node:fs/promises'
 import process from 'node:process'
 
 import { runCommand } from '../helpers/run-command.ts'
 import type { AppName, ProductionConfig, ServiceName } from './config.ts'
 import { imageName, type Service } from './services.ts'
+
+async function loadArchive(
+  app: AppName,
+  runtime: { engine: ProductionConfig['engine']; signal: AbortSignal },
+  run: typeof runCommand
+) {
+  // Test the same BuildKit archive whose OCI layout goes to the publisher.
+  const archive = `dist/${app}.tar`
+  const layout = `dist/verified/${app}`
+  const { engine, signal } = runtime
+  await run(engine, ['image', 'load', '--input', archive], { signal })
+  await mkdir(layout, { recursive: true })
+  await run('tar', ['-xf', archive, '-C', layout], { signal })
+}
 
 function runArgs(network: string, service: Service) {
   const { name, image, publish, environment } = service
@@ -19,6 +34,9 @@ function runArgs(network: string, service: Service) {
   if (publish) {
     args.push('-p', `127.0.0.1:${String(publish.host)}:${String(publish.container)}`)
   }
+  if (name !== 'db') {
+    args.push('--pull=never')
+  }
   // Forward values through the CLI's environment, keeping them out of argv.
   for (const key of Object.keys(environment ?? {})) {
     args.push('-e', key)
@@ -27,7 +45,7 @@ function runArgs(network: string, service: Service) {
 }
 
 export function createContainers(
-  { engine, network }: ProductionConfig,
+  { engine, network, archives }: ProductionConfig,
   signal: AbortSignal,
   run = runCommand
 ) {
@@ -38,7 +56,10 @@ export function createContainers(
 
   return {
     checkEngine: () => run(engine, ['info'], { signal, timeoutMs: 15_000, quiet: true }),
-    buildImage(app: AppName) {
+    prepareImage(app: AppName) {
+      if (archives) {
+        return loadArchive(app, { engine, signal }, run)
+      }
       console.info(`Building Dockerfile.${app}`)
       return run(engine, ['build', '-q', '-f', `Dockerfile.${app}`, '-t', imageName(app), '.'], {
         signal

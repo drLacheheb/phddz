@@ -44,10 +44,10 @@ async function cleanup(containers: Containers, services: ServiceName[]) {
   }
 }
 
-async function buildImages(containers: Containers) {
+async function prepareImages(containers: Containers) {
   await containers.checkEngine()
   for (const app of ['api', 'admin', 'student'] as const) {
-    await containers.buildImage(app)
+    await containers.prepareImage(app)
   }
 }
 
@@ -84,7 +84,7 @@ export function createEnvironment(containers: Containers, signal: AbortSignal, w
   }
 
   return {
-    buildImages: () => buildImages(containers),
+    prepare: () => prepareImages(containers),
     async start() {
       signal.throwIfAborted()
       await containers.createNetwork()
@@ -105,15 +105,23 @@ export function createEnvironment(containers: Containers, signal: AbortSignal, w
   }
 }
 
+interface ProductionEnvironment {
+  prepare(): Promise<void>
+  start(): Promise<void>
+  verifyPersistence?(): Promise<void>
+  cleanup(): Promise<void>
+}
+
 export async function withProductionEnvironment(
-  environment: ReturnType<typeof createEnvironment>,
+  environment: ProductionEnvironment,
   verify: () => Promise<void>
 ) {
-  await environment.buildImages()
+  await environment.prepare()
   let verified = false
   try {
     await environment.start()
     await verify()
+    await environment.verifyPersistence?.()
     verified = true
   } finally {
     const cleanupResult = environment.cleanup()

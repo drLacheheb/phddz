@@ -1,0 +1,31 @@
+# Merge with docker-compose.dokploy.yml only in an isolated test project.
+x-test-runtime: &test-runtime
+  oom_score_adj: ${TEST_OOM_SCORE_ADJ:-0}
+
+services:
+  postgres:
+    <<: *test-runtime
+  redis:
+    <<: *test-runtime
+  rustfs:
+    <<: *test-runtime
+  api:
+    <<: *test-runtime
+    image: localhost/phddz-pdf-api:latest
+    pull_policy: never
+  admin:
+    <<: *test-runtime
+    image: localhost/phddz-pdf-admin:latest
+    pull_policy: never
+    ports:
+      - '127.0.0.1:4183:8080'
+  student:
+    <<: *test-runtime
+    image: localhost/phddz-pdf-student:latest
+    pull_policy: never
+    ports:
+      - '127.0.0.1:4332:4321'
+
+networks:
+  dokploy-network:
+    external: false

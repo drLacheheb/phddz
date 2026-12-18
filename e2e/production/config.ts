@@ -13,11 +13,11 @@ export const readiness = {
   http: { timeoutMs: 77_000, intervalMs: 1000, requestTimeoutMs: 5000 }
 }
 
-export function createProductionConfig(engine = 'docker') {
+export function createProductionConfig(engine = 'docker', archives = false) {
   if (engine !== 'docker' && engine !== 'podman') {
     throw new Error('CONTAINER_ENGINE must be docker or podman')
   }
-  return { engine, network: `phddz-preview-${randomUUID()}` } as const
+  return { engine, archives, network: `phddz-preview-${randomUUID()}` } as const
 }
 
 export type ProductionConfig = ReturnType<typeof createProductionConfig>

@@ -15,6 +15,17 @@ await test('rejects an unknown container engine before executing commands', () =
   assert.throws(() => createProductionConfig('unknown'), /CONTAINER_ENGINE/)
 })
 
+await test('a missing CI archive fails without rebuilding or pulling a replacement', async () => {
+  const calls: string[][] = []
+  const config = createProductionConfig('docker', true)
+  const client = createContainers(config, new AbortController().signal, (command, args) => {
+    calls.push([command, ...args])
+    return Promise.reject(new Error('Missing archive'))
+  })
+  await assert.rejects(client.prepareImage('api'), /Missing archive/)
+  assert.deepEqual(calls, [['docker', 'image', 'load', '--input', 'dist/api.tar']])
+})
+
 await test('publishes only the two loopback ports used by the browser suite', () => {
   assert.equal(adminUrl, 'http://127.0.0.1:4183')
   assert.equal(studentUrl, 'http://127.0.0.1:4332')
@@ -47,6 +58,7 @@ for (const engine of ['docker', 'podman']) {
     const ports: (string | undefined)[] = []
     const config = createProductionConfig(engine)
     const client = createContainers(config, new AbortController().signal, (_, args) => {
+      assert.ok(args.includes('--pull=never'))
       ports.push(args[args.indexOf('-p') + 1])
       return Promise.resolve()
     })

@@ -16,7 +16,7 @@ function scenario(...failures: string[]) {
   }
   const containers: ReturnType<typeof createContainers> = {
     checkEngine: () => record('engine'),
-    buildImage: (name) => record(`build ${name}`),
+    prepareImage: (name) => record(`build ${name}`),
     createNetwork: () => record('network'),
     start: (service) => record(`start ${service.name}`),
     checkDatabase: () => record('database ready'),

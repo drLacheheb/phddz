@@ -1,8 +1,11 @@
 # Production Docker Compose stack for Dokploy (Traefik + automatic Let's Encrypt HTTPS).
 #
 # In Dokploy:
-# 1. Create a Compose service pointing at this repo with Compose Path: ./docker-compose.dokploy.yml
+# 1. Use this file as a standalone Compose service. See docs/deployment-reference.md.
 # 2. Set the required secrets & URLs in the Dokploy Environment tab:
+#      IMAGE_TAG=sha-<full commit SHA from a successful publish job>
+#      API_DIGEST, ADMIN_DIGEST, STUDENT_DIGEST: optional multi-platform index
+#      digests from the same summary. Docker selects linux/amd64 or linux/arm64.
 #      POSTGRES_PASSWORD=<strong-password>
 #      S3_ACCESS_KEY_ID=<strong-access-key>
 #      S3_SECRET_ACCESS_KEY=<strong-secret-key>
@@ -10,7 +13,8 @@
 #      BETTER_AUTH_URL=https://admin.yourdomain.com
 #      PUBLIC_SITE_URL=https://yourdomain.com
 #      ALLOWED_ORIGINS=https://yourdomain.com,https://admin.yourdomain.com
-# 3. Add two domains in Dokploy's Domains tab (Traefik handles TLS automatically):
+# 3. Complete initial admin setup privately before allowing public traffic.
+#    Add two domains in Dokploy's Domains tab (Traefik handles TLS automatically):
 #      yourdomain.com       -> service: student, container port: 4321
 #      admin.yourdomain.com -> service: admin,   container port: 8080
 # 4. Optional horizontal scaling (set in Dokploy Environment; keep API_REPLICAS * DB_POOL_MAX < 90):
@@ -20,7 +24,7 @@
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: docker.io/library/postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     init: true
     mem_limit: 512m
@@ -46,7 +50,7 @@ services:
         max-file: '3'
 
   redis:
-    image: redis:7-alpine
+    image: docker.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     command:
       [
         'redis-server',
@@ -62,6 +66,10 @@ services:
     restart: unless-stopped
     init: true
     mem_limit: 192m
+    # Redis persistence is disabled. Avoid an orphaned anonymous /data
+    # volume each time the cache container is replaced.
+    tmpfs:
+      - /data
     security_opt:
       - no-new-privileges:true
     expose:
@@ -80,7 +88,7 @@ services:
         max-file: '3'
 
   rustfs:
-    image: rustfs/rustfs:${RUSTFS_TAG:-latest}
+    image: docker.io/rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     restart: unless-stopped
     init: true
     mem_limit: 512m
@@ -88,7 +96,6 @@ services:
       - no-new-privileges:true
     expose:
       - '9000'
-      - '9001'
     environment:
       - RUSTFS_VOLUMES=/data
       - RUSTFS_ADDRESS=0.0.0.0:9000
@@ -100,6 +107,12 @@ services:
       - rustfs_data:/data
     networks:
       - internal
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:9000/health/ready']
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 10
     logging:
       driver: 'json-file'
       options:
@@ -107,9 +120,8 @@ services:
         max-file: '3'
 
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile.api
+    image: ghcr.io/drlacheheb/phddz-api:${IMAGE_TAG:?Set IMAGE_TAG in Dokploy}${API_DIGEST:+@${API_DIGEST}}
+    pull_policy: always
     deploy:
       replicas: ${API_REPLICAS:-1}
     restart: unless-stopped
@@ -127,8 +139,7 @@ services:
       - REDIS_URL=${REDIS_URL:-redis://redis:6379}
       - CATALOG_CACHE_TTL_SECONDS=${CATALOG_CACHE_TTL_SECONDS:-300}
       - AUTO_MIGRATE=${AUTO_MIGRATE:-true}
-      - STORAGE_DRIVER=${STORAGE_DRIVER:-s3}
-      - STORAGE_ROOT=/app/storage
+      - STORAGE_DRIVER=s3
       - S3_ENDPOINT=${S3_ENDPOINT:-http://rustfs:9000}
       - S3_BUCKET=${S3_BUCKET:-phddz}
       - S3_REGION=${S3_REGION:-us-east-1}
@@ -145,7 +156,7 @@ services:
       redis:
         condition: service_healthy
       rustfs:
-        condition: service_started
+        condition: service_healthy
     networks:
       - internal
     healthcheck:
@@ -167,9 +178,8 @@ services:
         max-file: '3'
 
   student:
-    build:
-      context: .
-      dockerfile: Dockerfile.student
+    image: ghcr.io/drlacheheb/phddz-student:${IMAGE_TAG:?Set IMAGE_TAG in Dokploy}${STUDENT_DIGEST:+@${STUDENT_DIGEST}}
+    pull_policy: always
     deploy:
       replicas: ${STUDENT_REPLICAS:-1}
     restart: unless-stopped
@@ -210,9 +220,8 @@ services:
         max-file: '3'
 
   admin:
-    build:
-      context: .
-      dockerfile: Dockerfile.admin
+    image: ghcr.io/drlacheheb/phddz-admin:${IMAGE_TAG:?Set IMAGE_TAG in Dokploy}${ADMIN_DIGEST:+@${ADMIN_DIGEST}}
+    pull_policy: always
     deploy:
       replicas: ${ADMIN_REPLICAS:-1}
     restart: unless-stopped

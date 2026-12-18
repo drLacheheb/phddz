@@ -1,6 +1,7 @@
 import process from 'node:process'
 
 import { CommandError, runCommand } from '../helpers/run-command.ts'
+import { createComposeEnvironment } from './compose.ts'
 import { createProductionConfig } from './config.ts'
 import { createContainers } from './containers.ts'
 import { createEnvironment, withProductionEnvironment } from './environment.ts'
@@ -17,11 +18,15 @@ function runProductionTests(signal: AbortSignal) {
 }
 
 async function main() {
-  const config = createProductionConfig(process.env.CONTAINER_ENGINE)
+  const config = createProductionConfig(
+    process.env.CONTAINER_ENGINE,
+    process.argv.includes('--archives')
+  )
   const controller = new AbortController()
   const { signal } = controller
-  const containers = createContainers(config, signal)
-  const environment = createEnvironment(containers, signal)
+  const environment = process.argv.includes('--prebuilt')
+    ? createComposeEnvironment(config, signal)
+    : createEnvironment(createContainers(config, signal), signal)
   console.info(`Production verification with ${config.engine} on ${config.network}`)
 
   function interrupt(name: NodeJS.Signals) {

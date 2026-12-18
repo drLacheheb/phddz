@@ -198,6 +198,9 @@ pnpm test:pdf
 pnpm test:production
 CONTAINER_ENGINE=podman pnpm test:production
 
+# Reuse the local images above to test the Dokploy stack with Redis and RustFS
+pnpm test:production --prebuilt
+
 # Lighthouse audits against the built Student app
 pnpm test:lighthouse
 
@@ -217,6 +220,17 @@ The Admin image expands the Nginx resolver from the container network at startup
 The benchmark compares streaming and byte-range strategies on a synthetic 50-page
 document. Times are in milliseconds and transfer counts are PDF body bytes measured
 by Chromium. Results depend on document layout, browser and network conditions.
+
+## Deploying with Dokploy
+
+CI builds and tests the API, Admin and Student images on native Linux AMD64 and ARM64
+runners. Successful pushes to `main` or stable release tags such as `v1.0.0` publish one
+multi-platform tag per application to GHCR. Pull requests only run verification.
+Deployment is manual. Use the release values in the successful workflow summary with
+[`docker-compose.dokploy.yml`](docker-compose.dokploy.yml).
+
+Read the [deployment guide](docs/deployment-reference.md) before first launch.
+Docker selects the matching architecture automatically. Complete administrator setup privately.
 
 ## Documentation
 
