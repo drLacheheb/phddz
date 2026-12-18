@@ -250,7 +250,7 @@ describe('UX & UI book static guardrails (Refactoring UI, Every Layout, Krug, No
     expect(violations).toEqual([])
   })
 
-  it('keeps complete student i18n key parity, placeholder parity, and glossary discipline', () => {
+  it('keeps the same student translation keys across plural forms', () => {
     const enEntries = collectLocaleEntries(studentEn)
     const arEntries = collectLocaleEntries(studentAr)
 
@@ -261,22 +261,26 @@ describe('UX & UI book static guardrails (Refactoring UI, Every Layout, Krug, No
       [...arEntries.keys()].map((key) => key.replace(PLURAL_SUFFIX_PATTERN, ''))
     )
     expect([...arBaseKeys].sort()).toEqual([...enBaseKeys].sort())
+  })
 
-    const enPlaceholders = collectBasePlaceholders(enEntries)
-    const arPlaceholders = collectBasePlaceholders(arEntries)
+  it('keeps the same student placeholders in both languages', () => {
+    const enPlaceholders = collectBasePlaceholders(collectLocaleEntries(studentEn))
+    const arPlaceholders = collectBasePlaceholders(collectLocaleEntries(studentAr))
     for (const [key, expected] of enPlaceholders) {
       expect(arPlaceholders.get(key), `Student placeholder mismatch for "${key}"`).toEqual(expected)
     }
+  })
 
-    const adminEnEntries = collectLocaleEntries(adminEn)
-    const adminArEntries = collectLocaleEntries(adminAr)
-    expect([
-      ...findGlossaryViolations(enEntries),
-      ...findGlossaryViolations(arEntries),
-      ...findGlossaryViolations(adminEnEntries),
-      ...findGlossaryViolations(adminArEntries)
-    ]).toEqual([])
+  it.each([
+    { locale: 'Student English', messages: studentEn },
+    { locale: 'Student Arabic', messages: studentAr },
+    { locale: 'Admin English', messages: adminEn },
+    { locale: 'Admin Arabic', messages: adminAr }
+  ])('uses approved glossary terms in $locale', ({ messages }) => {
+    expect(findGlossaryViolations(collectLocaleEntries(messages))).toEqual([])
+  })
 
+  it('uses approved branding in public assets', () => {
     const brandingViolations = PUBLIC_BRANDING_FILES.flatMap((file) => {
       const fullPath = path.join(REPO_ROOT, file)
       return BANNED_BRANDING_PATTERNS.flatMap((rule) =>

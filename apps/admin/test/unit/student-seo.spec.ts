@@ -126,49 +126,35 @@ describe('Student SEO helpers', () => {
     expect(serialized).toContain('\\u003cscript\\u003e')
   })
 
-  it('marks unfiltered paginated pages indexable with self-canonical and rel prev/next', () => {
-    const page1 = buildPaginationSeo({
-      basePath: '/exams',
-      searchParams: new URLSearchParams(),
-      hasActiveFilters: false,
-      pagination: {
-        page: 1,
-        pageSize: 12,
-        totalItems: 30,
-        totalPages: 3,
-        hasNextPage: true,
-        hasPreviousPage: false
-      }
-    })
-    expect(page1).toEqual({
-      robots: 'index',
-      canonicalPath: '/exams',
-      prevPath: undefined,
-      nextPath: '/exams?page=2',
-      pageNumber: 1
-    })
-
-    const page2 = buildPaginationSeo({
-      basePath: '/exams',
-      searchParams: new URLSearchParams('page=2'),
-      hasActiveFilters: false,
-      pagination: {
-        page: 2,
-        pageSize: 12,
-        totalItems: 30,
-        totalPages: 3,
-        hasNextPage: true,
-        hasPreviousPage: true
-      }
-    })
-    expect(page2).toEqual({
-      robots: 'index',
+  it.each([
+    { page: 1, query: '', canonicalPath: '/exams', prevPath: undefined, nextPath: '/exams?page=2' },
+    {
+      page: 2,
+      query: 'page=2',
       canonicalPath: '/exams?page=2',
       prevPath: '/exams',
-      nextPath: '/exams?page=3',
-      pageNumber: 2
-    })
-
+      nextPath: '/exams?page=3'
+    }
+  ])(
+    'indexes page $page with canonical and adjacent URLs',
+    ({ page, query, canonicalPath, prevPath, nextPath }) => {
+      const seo = buildPaginationSeo({
+        basePath: '/exams',
+        searchParams: new URLSearchParams(query),
+        hasActiveFilters: false,
+        pagination: {
+          page,
+          pageSize: 12,
+          totalItems: 30,
+          totalPages: 3,
+          hasNextPage: true,
+          hasPreviousPage: page > 1
+        }
+      })
+      expect(seo).toEqual({ robots: 'index', canonicalPath, prevPath, nextPath, pageNumber: page })
+    }
+  )
+  it('excludes filtered results from indexing', () => {
     const filtered = buildPaginationSeo({
       basePath: '/exams',
       searchParams: new URLSearchParams('language=FR&page=2'),
@@ -187,7 +173,8 @@ describe('Student SEO helpers', () => {
       canonicalPath: '/exams',
       pageNumber: 2
     })
-
+  })
+  it('canonicalizes requests beyond the last page', () => {
     const outOfRange = buildPaginationSeo({
       basePath: '/exams',
       searchParams: new URLSearchParams('page=99'),
@@ -204,17 +191,18 @@ describe('Student SEO helpers', () => {
     expect(outOfRange.robots).toBe('noindex-follow')
     expect(outOfRange.canonicalPath).toBe('/exams')
   })
-
-  it('formats titles and descriptions within strict length caps without em or en dashes', () => {
+  it('preserves the brand within the title limit', () => {
     const longTitle = formatSeoTitle(
       'Very Long Doctoral Research Specialty Name That Would Otherwise Exceed SERP Limits'
     )
     expect(longTitle.length).toBeLessThanOrEqual(MAX_SEO_TITLE_LENGTH)
     expect(longTitle.endsWith('| PhDDZ')).toBe(true)
-
+  })
+  it('limits long descriptions', () => {
     const longDescription = formatSeoDescription('word '.repeat(60))
     expect(longDescription.length).toBeLessThanOrEqual(MAX_SEO_DESCRIPTION_LENGTH)
-
+  })
+  it('uses plain separators in localized archive and social metadata', () => {
     const examsPage2 = buildExamsArchiveSeo({
       siteUrl: 'https://phddz.org',
       language: 'en',

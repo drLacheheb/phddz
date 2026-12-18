@@ -59,10 +59,7 @@ describe('Admin exam form helpers', () => {
   it('accepts boundary year 2017 and returns a typed payload', () => {
     const result = validateExamForm(createValidForm({ year: String(EXAM_YEAR_MIN) }), 'create')
 
-    expect('payload' in result).toBe(true)
-    if ('payload' in result) {
-      expect(result.payload.year).toBe(EXAM_YEAR_MIN)
-    }
+    expect(result).toMatchObject({ payload: { year: EXAM_YEAR_MIN } })
   })
 
   it('previews ASCII filenames and returns null when year is out of range', () => {

@@ -12,12 +12,14 @@ import {
 const FIXED_DATE = new Date('2026-06-15T12:00:00Z')
 
 describe('course form helpers', () => {
-  it('builds sensible defaults for new course packs and hydrates existing packs', () => {
+  it('sets the default semester, language and track for a new pack', () => {
     const fresh = buildInitialCoursePackForm(null)
     expect(fresh.semester).toBe('S5')
     expect(fresh.language).toBe('FR')
     expect(fresh.track).toBe('LMD')
+  })
 
+  it('hydrates an existing pack with no track', () => {
     const hydrated = buildInitialCoursePackForm({
       id: 'pack-1',
       universityId: 'u1',
@@ -43,49 +45,29 @@ describe('course form helpers', () => {
     })
   })
 
-  it('validates required selections and academic year boundaries', () => {
-    expect(
-      validateCoursePackForm(
-        {
-          universityId: '',
-          materialId: 'm1',
-          semester: 'S5',
-          academicYear: '2024/2025',
-          language: 'FR',
-          track: 'LMD'
-        },
-        FIXED_DATE
-      )
-    ).toEqual({ errorKey: 'courses.form.selectUniversityError' })
-
-    expect(
-      validateCoursePackForm(
-        {
-          universityId: 'u1',
-          materialId: '',
-          semester: 'S5',
-          academicYear: '2024/2025',
-          language: 'FR',
-          track: 'LMD'
-        },
-        FIXED_DATE
-      )
-    ).toEqual({ errorKey: 'courses.form.selectMaterialError' })
-
-    expect(
-      validateCoursePackForm(
-        {
-          universityId: 'u1',
-          materialId: 'm1',
-          semester: 'S5',
-          academicYear: '2024/2026',
-          language: 'FR',
-          track: ''
-        },
-        FIXED_DATE
-      )
-    ).toEqual({ errorKey: 'courses.form.invalidAcademicYearError' })
-
+  it.each([
+    { fields: { universityId: '' }, errorKey: 'courses.form.selectUniversityError' },
+    { fields: { materialId: '' }, errorKey: 'courses.form.selectMaterialError' },
+    {
+      fields: { academicYear: '2024/2026', track: '' },
+      errorKey: 'courses.form.invalidAcademicYearError'
+    }
+  ] as const)('reports $errorKey', ({ fields, errorKey }) => {
+    const result = validateCoursePackForm(
+      {
+        universityId: 'u1',
+        materialId: 'm1',
+        semester: 'S5',
+        academicYear: '2024/2025',
+        language: 'FR',
+        track: 'LMD',
+        ...fields
+      },
+      FIXED_DATE
+    )
+    expect(result).toEqual({ errorKey })
+  })
+  it('converts an empty track into null', () => {
     expect(
       validateCoursePackForm(
         {
@@ -109,8 +91,7 @@ describe('course form helpers', () => {
       }
     })
   })
-
-  it('formats pack labels, subtitles, sheet count summaries, and list moves', () => {
+  it('formats the pack label', () => {
     expect(
       formatCoursePackLabel({
         materialName: 'Compilation',
@@ -118,7 +99,8 @@ describe('course form helpers', () => {
         semester: 'S5'
       })
     ).toBe('Compilation (USTHB · S5)')
-
+  })
+  it('includes the optional track in the subtitle', () => {
     expect(
       formatCoursePackSubtitle({
         universityName: 'USTHB',
@@ -138,15 +120,19 @@ describe('course form helpers', () => {
         track: null
       })
     ).toBe('USTHB · S5 · 2024/2025 · EN')
-
+  })
+  it('omits zero sheet counts', () => {
     expect(
       collectNonZeroSheetParts(
         { cours: 1, td: 0, tp: 2, total: 3 },
         { cours: '1 Cours', td: '0 TDs', tp: '2 TPs' }
       )
     ).toEqual(['1 Cours', '2 TPs'])
-
+  })
+  it('moves an item to the end', () => {
     expect(moveItemInList(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
+  })
+  it('ignores an invalid move', () => {
     expect(moveItemInList(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
   })
 })
