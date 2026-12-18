@@ -26,7 +26,9 @@ export async function seed(request: APIRequestContext, file = examPdf()) {
   ).toBeOK()
   const existing = await request.get(`${student}/api/exams`)
   const [exam] = ((await existing.json()) as { items: { id: string }[] }).items
-  if (exam) return exam.id
+  if (exam) {
+    return exam.id
+  }
   async function category(kind: string, name: string) {
     const res = await request.post(`${admin}/api/admin/categories/${kind}`, { data: { name } })
     await expect(res).toBeOK()

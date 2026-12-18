@@ -222,10 +222,11 @@ export async function expectValidSeoPage(
 
 export async function expectSsrHtmlContains(
   request: APIRequestContext,
-  url: string,
-  snippets: string[],
-  headers?: Record<string, string>
+
+  target: string | { url: string; headers: Record<string, string> },
+  snippets: string[]
 ): Promise<void> {
+  const { url, headers } = typeof target === 'string' ? { url: target, headers: undefined } : target
   const response = await request.get(url, headers ? { headers } : undefined)
   expect(response.status()).toBe(200)
   expect(response.headers()['content-type']).toContain('text/html')

@@ -41,6 +41,13 @@ function pdf(objects: string[], trailer = '') {
   )
 }
 
+function pageMark(index: number) {
+  if (!scans[index]) {
+    return '96 210 400 400 re f'
+  }
+  return `q 400 0 0 ${index === 3 ? '100' : '400'} 96 210 cm /Im Do Q`
+}
+
 export function examPdf(pages = 4, paddingPerPage = 0) {
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '']
   const kids = []
@@ -53,10 +60,7 @@ export function examPdf(pages = 4, paddingPerPage = 0) {
     objects.push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${String(width)} 842] /Resources << ${resources} >> /Contents ${String(page + 1)} 0 R >>`
     )
-    const mark = scan
-      ? `q 400 0 0 ${i === 3 ? '100' : '400'} 96 210 cm /Im Do Q`
-      : '96 210 400 400 re f'
-    objects.push(stream(mark + ' '.repeat(paddingPerPage)))
+    objects.push(stream(pageMark(i) + ' '.repeat(paddingPerPage)))
     if (scan) {
       objects.push(
         stream(
