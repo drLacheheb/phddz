@@ -226,9 +226,11 @@ CI builds and tests the API, Admin and Student images on native Linux AMD64 and 
 runners. Pull requests and ordinary `main` pushes only verify the images.
 When ready, [publish a GitHub release](https://github.com/drLacheheb/phddz/releases/new)
 with a stable tag such as `v1.2.3`. CI verifies the tagged commit and publishes all
-three images to GHCR as `1.2.3` after all checks pass.
-Deployment is manual. Use the release values in the successful workflow summary with
-[`docker-compose.dokploy.yml`](docker-compose.dokploy.yml).
+three images to GHCR as `1.2.3` after all checks pass. The release marked **Latest**
+on GitHub also updates `latest`. On each manual deployment,
+[`docker-compose.dokploy.yml`](docker-compose.dokploy.yml) pulls `latest` by default.
+Set `IMAGE_TAG` to pin a version, or use all four values from the workflow summary
+to pin the exact images.
 
 Read the [deployment guide](docs/deployment-reference.md) before first launch.
 Docker selects the matching architecture automatically. Complete administrator setup privately.

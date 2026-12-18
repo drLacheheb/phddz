@@ -44,6 +44,11 @@ const published = {
 }
 
 const lookup = () => Promise.resolve(published)
+const latest = () => Promise.resolve(published.tagName)
+const verified = [
+  ...variants(),
+  ...Object.values(indexes).flatMap((index) => ['', `${index} ${members}`])
+]
 
 await test('only the project release and manual retry events can enter publication', () => {
   const env = { GITHUB_REPOSITORY: 'drLacheheb/phddz', GITHUB_REF: release.ref, GITHUB_SHA: sha }
@@ -60,7 +65,10 @@ await test('only the project release and manual retry events can enter publicati
 await test('a moved tag blocks publication before any Docker commands', async () => {
   const { run, calls } = simulate([])
   await assert.rejects(
-    publishImages(release, run, () => Promise.resolve({ ...published, sha: 'a'.repeat(40) })),
+    publishImages(release, run, {
+      lookup: () => Promise.resolve({ ...published, sha: 'a'.repeat(40) }),
+      latest
+    }),
     /published stable GitHub release/
   )
   assert.deepEqual(calls, [])
@@ -123,7 +131,7 @@ await test('rejects missing or mismatched variants before creating any index', a
   ]) {
     const { calls, run } = simulate([...valid, invalid])
     await assert.rejects(
-      publishImages(release, run, lookup),
+      publishImages(release, run, { lookup, latest }),
       /Missing archive|identity for student/
     )
     assert.equal(calls.length, 6)
@@ -131,12 +139,14 @@ await test('rejects missing or mismatched variants before creating any index', a
   }
 })
 
-await test('combines verified OCI layouts by digest and reports only the three index pins', async () => {
-  const { run, calls } = simulate([
-    ...variants(),
-    ...Object.values(indexes).flatMap((index) => ['', `${index} ${members}`])
-  ])
-  const settings = await publishImages(release, run, lookup)
+await test('a previous release publishes its version and pins without changing latest', async () => {
+  const { run, calls } = simulate([...verified])
+  const { settings, promoted } = await publishImages(release, run, {
+    lookup,
+    latest: () => Promise.resolve('v1.3.0')
+  })
+  assert.equal(promoted, false)
+  assert.ok(calls.every((args) => !args.some((arg) => arg.endsWith(':latest'))))
   for (const [i, app] of apps.entries()) {
     const target = `ghcr.io/drlacheheb/phddz-${app}:1.2.30`
     const inputs = [
@@ -163,6 +173,33 @@ await test('combines verified OCI layouts by digest and reports only the three i
   )
 })
 
+await test('promotes the exact three verified indexes after checking every versioned tag', async () => {
+  const { run, calls } = simulate([
+    ...verified,
+    ...Object.values(indexes).flatMap((digest) => ['', digest])
+  ])
+  const { promoted } = await publishImages(release, run, { lookup, latest })
+  assert.equal(promoted, true)
+  assert.deepEqual(
+    calls.slice(verified.length),
+    Object.entries(indexes).flatMap(([app, digest]) => {
+      const image = `ghcr.io/drlacheheb/phddz-${app}`
+      return [
+        ['create', '--tag', `${image}:latest`, `${image}@${digest}`],
+        ['inspect', `${image}:latest`, '--format', '{{.Manifest.Digest}}']
+      ]
+    })
+  )
+})
+
+await test('fails publication if latest points to a different index', async () => {
+  const { run } = simulate([...verified, '', indexes.admin])
+  await assert.rejects(
+    publishImages(release, run, { lookup, latest }),
+    /Unexpected digest for .*api:latest/
+  )
+})
+
 await test('stops on a registry error or a missing, substituted or extra index member', async () => {
   for (const failure of [
     [new Error('Push failed')],
@@ -172,7 +209,10 @@ await test('stops on a registry error or a missing, substituted or extra index m
     ['', `${indexes.api} ${members} linux/arm64@${arm}`]
   ]) {
     const { run, calls } = simulate([...variants(), ...failure])
-    await assert.rejects(publishImages(release, run, lookup), /Push failed|multi-platform index/)
+    await assert.rejects(
+      publishImages(release, run, { lookup, latest }),
+      /Push failed|multi-platform index/
+    )
     assert.equal(calls.filter(([op]) => op === 'create').length, 1)
   }
 })

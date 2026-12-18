@@ -16,18 +16,18 @@ The VPS pulls the three application images. It needs Docker Compose, Dokploy, pe
 
 1. Choose a commit on `main` that passed CI and decide on a version in `vMAJOR.MINOR.PATCH` format, for example `v1.0.0`.
 2. Open [Releases → Draft a new release](https://github.com/drLacheheb/phddz/releases/new). Create the tag at the chosen commit, or select an existing tag that points to it.
-3. Add a title and release notes. Leave **Set as a pre-release** unchecked and select **Publish release**.
-4. Wait for the tag's CI run and its `publish / ghcr` job to succeed. Use the image tag and digests from that run's summary for manual deployment.
+3. Add a title and release notes. Leave **Set as a pre-release** unchecked. Mark the release as **Latest** if it should become the default for Dokploy, then select **Publish release**.
+4. Wait for the tag's CI run and its `publish / ghcr` job to succeed. Check the workflow summary to see whether it updated `latest`.
 
 ### Publication rules
 
 The [CI workflow](../.github/workflows/ci.yml) runs formatting, lint, types, unit tests, builds, browser tests, PDF tests and Lighthouse in parallel with the native AMD64 and ARM64 jobs. Each native runner builds each application once, tests local storage, then runs the same images with PostgreSQL, Redis and RustFS and verifies persistence after container recreation.
 
-| Trigger in `drLacheheb/phddz`                    | GHCR result                                        |
-| ------------------------------------------------ | -------------------------------------------------- |
-| Pull request or push to `main`                   | Verification only                                  |
-| Bare tag push, draft or prerelease               | No publication                                     |
-| Published stable GitHub release such as `v1.2.3` | All three images tagged `1.2.3` after verification |
+| Trigger in `drLacheheb/phddz`                    | GHCR result                                                |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| Pull request or push to `main`                   | Verification only                                          |
+| Bare tag push, draft or prerelease               | No publication                                             |
+| Published stable GitHub release such as `v1.2.3` | `1.2.3` for all three apps, plus `latest` if marked Latest |
 
 CI verifies that the selected tag has a matching published, stable GitHub release. Each native release job uploads its three tested images to an Actions artifact retained for one day. Repository readers can download these artifacts. Treat all image contents as public.
 
@@ -41,7 +41,13 @@ Only the [publishing job](../.github/workflows/publish-images.yml) requests `pac
 
 GitHub supplies `GITHUB_TOKEN` for this job. If a package already exists, check that the repository has write access to it. In GitHub Packages, check visibility for all three packages. For private packages, configure Dokploy's registry login for `ghcr.io` with a dedicated GitHub username and a classic personal access token with `read:packages` and read access to those packages. Store it in the registry settings only. Public packages can be pulled anonymously.
 
-**Wait for a successful publish job.** A failed or cancelled run can leave a partial set of tags. Copy the four values from the Actions summary as a set:
+CI checks GitHub's Latest release after verifying all three versioned indexes. Only a matching release updates `latest`, using those same indexes. Retrying a previous release leaves `latest` alone. **Wait for a successful publish job before deploying.** A failed or cancelled run can leave a partial set of tags.
+
+### Choose which images to deploy
+
+- **Follow `latest` (default):** Leave `IMAGE_TAG`, `API_DIGEST`, `ADMIN_DIGEST` and `STUDENT_DIGEST` unset. Each Dokploy deployment pulls `latest`. Publishing alone does not redeploy the service.
+- **Pin a version:** Set only `IMAGE_TAG`, without the `v` prefix. For `v1.0.0`, use `IMAGE_TAG=1.0.0` until the first workflow that publishes `latest` succeeds.
+- **Pin exact images:** Copy all four values from one successful Actions summary:
 
 ```dotenv
 IMAGE_TAG=1.2.3
@@ -50,13 +56,13 @@ ADMIN_DIGEST=sha256:<admin-index-hash>
 STUDENT_DIGEST=sha256:<student-index-hash>
 ```
 
-`IMAGE_TAG` is required. The three digest variables are optional in Compose but recommended for production. Tags can move on a rerun. Use the **multi-platform index digests** from the summary to pin both architectures. An individual platform digest would restrict that service to a single architecture. Save all four values and the matching Compose file for rollback. Never carry old digests into a new release.
+Tags can move on a rerun. A digest overrides the tag for that service. Use the **multi-platform index digests** from the summary to pin both architectures. Save all four values and the matching Compose file for rollback, even when following `latest`.
 
 ## 3. Create the Dokploy service
 
 1. Create a **Docker Compose** service in a dedicated Dokploy project. Use the raw contents of [`docker-compose.dokploy.yml`](../docker-compose.dokploy.yml) from the chosen revision. No repository checkout or build is required on the VPS. Alternatively, use that exact file path from the matching revision with automatic deployments disabled.
 2. Confirm the external `dokploy-network` exists. Keep the project name stable: Compose uses it to identify its persistent volumes. Start with the default one replica per application.
-3. Enter the four release values above and the following settings in Dokploy's environment editor. Replace every placeholder and both example domains.
+3. Enter the following settings in Dokploy's environment editor, plus any optional pins from section 2. Replace every placeholder and both example domains.
 
 ```dotenv
 POSTGRES_PASSWORD=<independent-random-hex-value>
@@ -93,5 +99,5 @@ Keep API port 4000, PostgreSQL 5432, Redis 6379 and RustFS 9000/9001 private. No
 - Check HTTPS redirects, Admin `/healthz` and `/api/health`, Student `/robots.txt`, canonical links and the sitemap. Confirm login, logout and secure cookies. Verify proxy headers provide reliable client addresses for rate limiting and that the proxy strips untrusted forwarded headers.
 - Publish a sample PDF, preview and download it from Student, then verify a contribution reaches the Admin inbox. Recheck persistence after a controlled restart. Ensure the server has adequate free space and monitor service health.
 - Before accepting real data, schedule encrypted off-server backups of PostgreSQL and the RustFS objects. Pause writes for a coordinated snapshot or backup, and test restoring the pair into an isolated project. Keep a secure copy of the corresponding configuration and credentials.
-- Before an upgrade, record the current four release values, review migrations and take a fresh backup. Update all four values and the Compose configuration together, redeploy manually, then repeat the checks.
+- Before an upgrade, record the current release and digests, review migrations and take a fresh backup. Update the Compose configuration and any pins together, redeploy manually, then repeat the checks.
 - For a compatible schema, restore the previous release values and Compose configuration and redeploy. For incompatible migrations, stop writes and restore the matching database and object backups in an isolated recovery environment before switching traffic. Never remove production volumes during a rollback.

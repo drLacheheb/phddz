@@ -46,14 +46,23 @@ async function inspectVariants(app: string, { sha, directory }: Release, run: ty
   return { app, variants }
 }
 
-export async function publishImages(release: Release, run = imagetools, lookup = githubRelease) {
-  const tag = await publishedVersion(release.ref, release.sha, lookup)
+async function latestRelease() {
+  const { stdout } = await execute('gh', [
+    'api',
+    `repos/${repository}/releases/latest`,
+    '--jq',
+    '.tag_name'
+  ])
+  return stdout.trim()
+}
+
+async function publishIndexes(release: Release, tag: string, run: typeof imagetools) {
   const images = []
   // Inspect both artifacts in full before the first registry write.
   for (const app of ['api', 'admin', 'student']) {
     images.push(await inspectVariants(app, release, run))
   }
-  const settings = [`IMAGE_TAG=${tag}`]
+  const indexes = []
   const format =
     '{{.Manifest.Digest}}{{range .Manifest.Manifests}} {{.Platform.OS}}/{{.Platform.Architecture}}@{{.Digest}}{{end}}'
   for (const { app, variants } of images) {
@@ -73,9 +82,35 @@ export async function publishImages(release: Release, run = imagetools, lookup =
     if (!digest || !digestPattern.test(digest) || members.sort().join(' ') !== expected.join(' ')) {
       throw new Error(`Unexpected multi-platform index for ${target}`)
     }
-    settings.push(`${app.toUpperCase()}_DIGEST=${digest}`)
+    indexes.push({ app, digest })
   }
-  return settings.join('\n')
+  return indexes
+}
+
+export async function publishImages(
+  release: Release,
+  run = imagetools,
+  { lookup, latest } = { lookup: githubRelease, latest: latestRelease }
+) {
+  const tag = await publishedVersion(release.ref, release.sha, lookup)
+  const indexes = await publishIndexes(release, tag, run)
+  // Only promote verified indexes, and never promote a retry of a previous release.
+  const promoted = (await latest()) === `v${tag}`
+  if (promoted) {
+    for (const { app, digest } of indexes) {
+      const image = `${registry}-${app}`
+      const target = `${image}:latest`
+      await run(['create', '--tag', target, `${image}@${digest}`])
+      if ((await run(['inspect', target, '--format', '{{.Manifest.Digest}}'])) !== digest) {
+        throw new Error(`Unexpected digest for ${target}`)
+      }
+    }
+  }
+  const settings = [
+    `IMAGE_TAG=${tag}`,
+    ...indexes.map(({ app, digest }) => `${app.toUpperCase()}_DIGEST=${digest}`)
+  ].join('\n')
+  return { settings, promoted }
 }
 
 if (import.meta.main) {
@@ -84,9 +119,12 @@ if (import.meta.main) {
   if (!GITHUB_STEP_SUMMARY || !RUNNER_TEMP) {
     throw new Error('Missing GitHub Actions summary or artifact directory')
   }
-  const settings = await publishImages({ ref, sha, directory: RUNNER_TEMP })
+  const { settings, promoted } = await publishImages({ ref, sha, directory: RUNNER_TEMP })
+  const status = promoted
+    ? 'Updated `latest`. Omit all four variables to follow it on each deployment.'
+    : 'Left `latest` unchanged. This release is not marked Latest on GitHub.'
   await appendFile(
     GITHUB_STEP_SUMMARY,
-    `## Dokploy release (${sha})\n\nLinux amd64 and arm64. Update all four variables together:\n\n\`\`\`dotenv\n${settings}\n\`\`\`\n`
+    `## Dokploy release (${sha})\n\n${status}\n\nTo pin this release (Linux amd64 and arm64):\n\n\`\`\`dotenv\n${settings}\n\`\`\`\n`
   )
 }

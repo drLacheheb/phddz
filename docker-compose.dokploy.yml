@@ -3,9 +3,6 @@
 # In Dokploy:
 # 1. Use this file as a standalone Compose service. See docs/deployment-reference.md.
 # 2. Set the required secrets & URLs in the Dokploy Environment tab:
-#      IMAGE_TAG=1.0.0 (use the version from a successful publish job)
-#      API_DIGEST, ADMIN_DIGEST, STUDENT_DIGEST: optional multi-platform index
-#      digests from the same summary. Docker selects linux/amd64 or linux/arm64.
 #      POSTGRES_PASSWORD=<strong-password>
 #      S3_ACCESS_KEY_ID=<strong-access-key>
 #      S3_SECRET_ACCESS_KEY=<strong-secret-key>
@@ -13,6 +10,9 @@
 #      BETTER_AUTH_URL=https://admin.yourdomain.com
 #      PUBLIC_SITE_URL=https://yourdomain.com
 #      ALLOWED_ORIGINS=https://yourdomain.com,https://admin.yourdomain.com
+#    Omit IMAGE_TAG and all three digests to pull latest on each deployment.
+#    To pin a release, set IMAGE_TAG (e.g. 1.0.0) and optionally API_DIGEST,
+#    ADMIN_DIGEST and STUDENT_DIGEST from the same successful publish job.
 # 3. Complete initial admin setup privately before allowing public traffic.
 #    Add two domains in Dokploy's Domains tab (Traefik handles TLS automatically):
 #      yourdomain.com       -> service: student, container port: 4321
@@ -120,7 +120,7 @@ services:
         max-file: '3'
 
   api:
-    image: ghcr.io/drlacheheb/phddz-api:${IMAGE_TAG:?Set IMAGE_TAG in Dokploy}${API_DIGEST:+@${API_DIGEST}}
+    image: ghcr.io/drlacheheb/phddz-api:${IMAGE_TAG:-latest}${API_DIGEST:+@${API_DIGEST}}
     pull_policy: always
     deploy:
       replicas: ${API_REPLICAS:-1}
@@ -178,7 +178,7 @@ services:
         max-file: '3'
 
   student:
-    image: ghcr.io/drlacheheb/phddz-student:${IMAGE_TAG:?Set IMAGE_TAG in Dokploy}${STUDENT_DIGEST:+@${STUDENT_DIGEST}}
+    image: ghcr.io/drlacheheb/phddz-student:${IMAGE_TAG:-latest}${STUDENT_DIGEST:+@${STUDENT_DIGEST}}
     pull_policy: always
     deploy:
       replicas: ${STUDENT_REPLICAS:-1}
@@ -220,7 +220,7 @@ services:
         max-file: '3'
 
   admin:
-    image: ghcr.io/drlacheheb/phddz-admin:${IMAGE_TAG:?Set IMAGE_TAG in Dokploy}${ADMIN_DIGEST:+@${ADMIN_DIGEST}}
+    image: ghcr.io/drlacheheb/phddz-admin:${IMAGE_TAG:-latest}${ADMIN_DIGEST:+@${ADMIN_DIGEST}}
     pull_policy: always
     deploy:
       replicas: ${ADMIN_REPLICAS:-1}
