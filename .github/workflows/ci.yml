@@ -50,6 +50,9 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium firefox webkit
 
+      - name: Check a standalone mobile journey on a fresh database
+        run: pnpm test:e2e --project=mobile-chromium --no-deps --grep 'filters packs and previews sheets'
+
       - name: Run browser E2E, WCAG, and SEO tests
         run: pnpm test:e2e
 

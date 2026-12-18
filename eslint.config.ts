@@ -1,11 +1,15 @@
 import js from '@eslint/js'
 import tanstackQuery from '@tanstack/eslint-plugin-query'
+import vitest from '@vitest/eslint-plugin'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import eslintPluginAstro from 'eslint-plugin-astro'
+import playwright from 'eslint-plugin-playwright'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import tseslint from 'typescript-eslint'
+
+import { testLength } from './test-length.config.ts'
 
 const reactHooksPlugin = {
   meta: reactHooks.meta,
@@ -49,6 +53,11 @@ export default defineConfig(
         {
           selector: 'ImportNamespaceSpecifier',
           message: 'Namespace imports (import * as) are banned. Use explicit named imports instead.'
+        },
+        {
+          selector:
+            'CallExpression[callee.property.name="serial"][callee.object.property.name="describe"]',
+          message: 'Seed each Playwright test through fixtures so it can run independently.'
         }
       ],
       'simple-import-sort/imports': 'error',
@@ -93,6 +102,7 @@ export default defineConfig(
     // Clean Code function, clarity, and anti clutter rules across our application & contract code
     files: [
       'apps/**/*.{ts,tsx}',
+      'e2e/**/*.ts',
       'packages/contracts/**/*.{ts,tsx}',
       'packages/i18n/**/*.{ts,tsx}'
     ],
@@ -110,6 +120,57 @@ export default defineConfig(
       'no-param-reassign': 'error',
       'no-shadow': 'off',
       '@typescript-eslint/no-shadow': 'error'
+    }
+  },
+  {
+    files: ['apps/*/test/**/*.ts', 'e2e/**/*.ts'],
+    ignores: ['**/*.config.*'],
+    plugins: { tests: { rules: { length: testLength } } },
+    rules: { 'tests/length': 'error' }
+  },
+  {
+    files: ['apps/*/test/unit/**/*.spec.ts', 'apps/*/test/integration/**/*.spec.ts'],
+    plugins: { vitest },
+    rules: {
+      'vitest/no-focused-tests': 'error',
+      'vitest/no-disabled-tests': 'error',
+      'vitest/no-identical-title': 'error',
+      'vitest/valid-expect': 'error',
+      'vitest/expect-expect': 'error',
+      'vitest/no-conditional-expect': 'error'
+    }
+  },
+  {
+    files: ['e2e/**/*.spec.ts', 'e2e/**/*.bench.ts'],
+    plugins: { playwright },
+    rules: {
+      'playwright/no-focused-test': 'error',
+      'playwright/no-skipped-test': 'error',
+      'playwright/no-identical-title': 'error',
+      'playwright/missing-playwright-await': 'error',
+      'playwright/no-wait-for-timeout': 'error',
+      'playwright/no-page-pause': 'error',
+      'playwright/no-unused-locators': 'error',
+      'playwright/no-unsafe-references': 'error',
+      'playwright/no-conditional-expect': 'error',
+      'playwright/valid-expect': 'error'
+    }
+  },
+  {
+    files: ['e2e/**/*.spec.ts'],
+    rules: {
+      'playwright/expect-expect': [
+        'error',
+        {
+          assertFunctionNames: [
+            'expect',
+            'expectValidSeoPage',
+            'expectSsrHtmlContains',
+            'auditRouteAcrossViewports',
+            'auditAdminRouteOnMobile'
+          ]
+        }
+      ]
     }
   },
   {
