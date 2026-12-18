@@ -194,12 +194,9 @@ pnpm test:e2e
 # PDF scan rendering, scroll, rotation and recovery in all three browsers
 pnpm test:pdf
 
-# Production images with isolated PostgreSQL 17 (choose one engine)
+# Production images with local storage, then PostgreSQL, Redis and RustFS (choose one engine)
 pnpm test:production
 CONTAINER_ENGINE=podman pnpm test:production
-
-# Reuse the local images above to test the Dokploy stack with Redis and RustFS
-pnpm test:production --prebuilt
 
 # Lighthouse audits against the built Student app
 pnpm test:lighthouse
@@ -208,8 +205,10 @@ pnpm test:lighthouse
 pnpm test:pdf:performance
 ```
 
-The [production test runner](e2e/production/run.ts) needs a working Docker or Podman engine,
-Playwright Chromium, and free loopback ports `4183` and `4332`. Run one instance at a time.
+The [production test runner](e2e/production/run.ts) builds each image once and tests both
+storage configurations. It needs Docker Compose 2.24.4+ (also as the Compose provider
+for Podman), Playwright Chromium, and free loopback ports `4183` and `4332`.
+Run one instance at a time.
 See [production verification](docs/testing-reference.md#5-production-verification) for startup checks and cleanup.
 
 Both apps use `ui/pdf-assets` to serve PDF.js resources from the installed package.
@@ -224,8 +223,10 @@ by Chromium. Results depend on document layout, browser and network conditions.
 ## Deploying with Dokploy
 
 CI builds and tests the API, Admin and Student images on native Linux AMD64 and ARM64
-runners. Successful pushes to `main` or stable release tags such as `v1.0.0` publish one
-multi-platform tag per application to GHCR. Pull requests only run verification.
+runners. Pull requests and ordinary `main` pushes only verify the images.
+[Release Please](.github/workflows/release-please.yml) proposes a shared version and changelog
+in a pull request. Merging it creates a GitHub release. Only published stable releases
+that pass CI publish images to GHCR (`v1.2.3` becomes `1.2.3` for all three apps).
 Deployment is manual. Use the release values in the successful workflow summary with
 [`docker-compose.dokploy.yml`](docker-compose.dokploy.yml).
 

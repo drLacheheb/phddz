@@ -10,19 +10,33 @@ The VPS pulls the three application images. It needs Docker Compose, Dokploy, pe
 - Reserve two hostnames. The examples use `example.com` for Student and `admin.example.com` for Admin. Point their DNS records at the VPS and allow Traefik to handle HTTPS on ports 80 and 443. Avoid stale IPv6 records.
 - Protect `main` and release tags. Require the shared checks and both native production jobs in branch protection. Restrict who can change the publishing workflow and push `v*` tags. Keep production secrets out of Git, build arguments, CI artifacts and logs.
 
-## 2. Choose a verified release
+## 2. Create and choose a verified release
 
-The [CI workflow](../.github/workflows/ci.yml) runs formatting, lint, types, unit tests, builds, browser tests, PDF tests and Lighthouse once. After these pass, native AMD64 and ARM64 runners build each application once per platform. Both runners test local storage, then run the same images with PostgreSQL, Redis and RustFS and verify persistence after container recreation.
+### Set up Release Please once
 
-| Trigger in `drLacheheb/phddz`         | Result                                 |
-| ------------------------------------- | -------------------------------------- |
-| Pull request                          | Verification only                      |
-| Push to `main`                        | `sha-` followed by the full commit SHA |
-| Push of a stable tag such as `v1.2.3` | `1.2.3`                                |
+Under **Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**. The default workflow permissions can stay read-only. The [Release Please workflow](../.github/workflows/release-please.yml) requests the permissions needed to manage releases, labels and pull requests. It uses the built-in `GITHUB_TOKEN`. The workflow never approves or merges its own pull request.
 
-For eligible pushes, each native job uploads its three tested images to an Actions artifact retained for one day. Repository readers can download these artifacts. Treat all image contents as public. If the artifacts expire, rerun the full workflow.
+### Review a release
 
-Only the [publishing job](../.github/workflows/publish-images.yml) requests `packages: write`. It requires both native jobs to pass, downloads both artifacts from that run and checks their integrity. For all six images, it checks the platform, source, revision and application name before writing to GHCR. Docker Buildx merges the two tested manifests for each application directly from their OCI layouts. The publisher reads each index back and checks both platform digests before reporting the release.
+1. Merge changes into `main` using [Conventional Commits](git-commit-guidelines.md). Google's Release Please maintains one release pull request for the whole project. Its `simple` strategy updates `version.txt` and generates `CHANGELOG.md`. The starting `0.0.0` is a placeholder; the first proposed release is `1.0.0`. After that, `fix:` and `perf:` propose a patch and `feat:` proposes a minor release. Changes such as `docs:` or `test:` alone generally do not open a release PR.
+2. Review the version and release notes. Approve any pending CI runs for the bot's PR in GitHub. If checks are missing, close and reopen the PR as a maintainer to trigger the pull request workflow. Wait for the checks to pass and merge when ready. Leave the generated title, body and release labels intact.
+3. Release Please creates the tag and GitHub release. Since releases created by `GITHUB_TOKEN` do not trigger other release workflows, a separate job explicitly starts CI on that tag. Wait for the **tag's CI run** to finish before deploying. The `main` run verifies changes independently.
+
+### Publication rules
+
+The [CI workflow](../.github/workflows/ci.yml) runs formatting, lint, types, unit tests, builds, browser tests, PDF tests and Lighthouse in parallel with the native AMD64 and ARM64 jobs. Each native runner builds each application once, tests local storage, then runs the same images with PostgreSQL, Redis and RustFS and verifies persistence after container recreation.
+
+| Trigger in `drLacheheb/phddz`                    | GHCR result                                        |
+| ------------------------------------------------ | -------------------------------------------------- |
+| Pull request or push to `main`                   | Verification only                                  |
+| Bare tag push, draft or prerelease               | No publication                                     |
+| Published stable GitHub release such as `v1.2.3` | All three images tagged `1.2.3` after verification |
+
+CI verifies that the selected tag has a matching published, stable GitHub release. A manually published stable release also triggers CI. Each native release job uploads its three tested images to an Actions artifact retained for one day. Repository readers can download these artifacts. Treat all image contents as public.
+
+If a release was created but its CI run did not start, or the artifacts expired, restart verification at the exact released tag, for example `gh workflow run ci.yml --ref v1.2.3`. Rerunning publication can update the image digests. Record the values from the latest successful run. Never move a release tag to include a fix; create a new patch release.
+
+Only the [publishing job](../.github/workflows/publish-images.yml) requests `packages: write`. It waits for the shared checks and both native jobs to pass, downloads both artifacts from that run and checks their integrity. The [release scripts](../scripts/release/) recheck publication status and ensure the tag still points to the tested commit. For all six images, the publisher checks the platform, source, revision and application name before writing to GHCR. Docker Buildx merges the two tested manifests for each application directly from their OCI layouts. The publisher reads each index back and checks both platform digests before reporting the release.
 
 - `ghcr.io/drlacheheb/phddz-api`
 - `ghcr.io/drlacheheb/phddz-admin`
@@ -33,7 +47,7 @@ GitHub supplies `GITHUB_TOKEN` for this job. If a package already exists, check 
 **Wait for a successful publish job.** A failed or cancelled run can leave a partial set of tags. Copy the four values from the Actions summary as a set:
 
 ```dotenv
-IMAGE_TAG=sha-<full-commit-sha>
+IMAGE_TAG=1.2.3
 API_DIGEST=sha256:<api-index-hash>
 ADMIN_DIGEST=sha256:<admin-index-hash>
 STUDENT_DIGEST=sha256:<student-index-hash>

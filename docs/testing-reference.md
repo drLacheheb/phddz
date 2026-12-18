@@ -83,9 +83,9 @@ pnpm test:pdf --project=webkit --grep 'retries one failed page'
 
 ## 5. Production verification
 
-`pnpm test:automation` runs the `node:test` cases in `e2e/production/` without a container engine. `pnpm test` includes these checks. The tests exercise process cancellation, HTTP readiness, service configuration, and cleanup after partial startup or verification failure. Lighthouse shares the command and readiness helpers in `e2e/helpers/`.
+`pnpm test:automation` runs the `node:test` cases in `e2e/production/` and `scripts/release/` without a container engine. `pnpm test` includes these checks. The tests exercise process cancellation, HTTP readiness, project isolation, cleanup, release eligibility and image identity. Lighthouse shares the command and readiness helpers in `e2e/helpers/`.
 
-For a full run, install Playwright Chromium and choose a working engine:
+Install Playwright Chromium and Docker Compose 2.24.4+ (`!override` support). For Podman, make `docker-compose` available as its Compose provider and enable the Podman API socket. Choose one engine:
 
 ```sh
 pnpm test:production
@@ -93,11 +93,16 @@ pnpm test:production
 CONTAINER_ENGINE=podman pnpm test:production
 ```
 
-`e2e/production/run.ts` builds the three production images, creates a unique network, starts PostgreSQL 17, and waits for `pg_isready` before starting the API with migrations enabled. It checks Admin's `/api/health`, Student's `/robots.txt`, and `nginx -t` before running the Chromium PDF tests. Only Admin (`127.0.0.1:4183`) and Student (`127.0.0.1:4332`) publish ports. Run one production suite at a time.
+`e2e/production/run.ts` builds the three production images once. It merges `e2e/production/compose.test.yml` into `docker-compose.dokploy.yml` in two disposable projects. Each has random credentials, private networks and isolated volumes. Only Admin (`127.0.0.1:4183`) and Student (`127.0.0.1:4332`) publish ports. Run one production suite at a time. Never apply these overrides to a live project.
 
-Then run `pnpm test:production --prebuilt` with the same engine and a recent Docker Compose provider supporting `up --wait`. For Podman, use `CONTAINER_ENGINE=podman pnpm test:production --prebuilt` with `docker-compose` available as its Compose provider. The runner merges `e2e/production/compose.test.yml` into `docker-compose.dokploy.yml` in a disposable project. It uses the three local images, a private test network, random test credentials, PostgreSQL, Redis and RustFS. The override disables application image pulls and the runner disables builds. It checks the published exam ID and PDF checksum after recreating containers, then removes the test volumes. Never apply this override to a live project.
+1. The `compose.local.yml` override runs PostgreSQL 17 and the three apps with filesystem storage and an in-memory cache.
+2. The same images run with PostgreSQL, Redis and RustFS. After recreating the containers, the runner compares the published exam ID and PDF checksum, then removes the test volumes.
 
-CI runs shared quality checks once, then verifies both storage configurations independently on `ubuntu-24.04` (AMD64) and `ubuntu-24.04-arm` (ARM64). [Docker Bake](../docker-bake.hcl) builds all three Dockerfiles with separate cache scopes per application and architecture. `pnpm test:production --archives` loads the resulting `dist/{api,admin,student}.tar` files for the local-storage tests and extracts their OCI layouts under `dist/verified/`. The next `--prebuilt` run reuses those loaded images. The publisher consumes the verified layouts without rebuilding or emulation. See the [deployment guide](deployment-reference.md) for the publication gate and release identifiers.
+Both projects use Compose health checks, `nginx -t`, Admin's `/api/health` and Student's `/robots.txt`. Chromium runs `rendering.spec.ts` and `production.spec.ts` against each stack to verify PDF rendering, byte ranges, worker assets and caching. The regular cross-browser PDF suite also covers transitions, recovery and virtualization.
+
+CI runs shared quality checks in parallel with native verification on `ubuntu-24.04` (AMD64) and `ubuntu-24.04-arm` (ARM64). [Docker Bake](../docker-bake.hcl) builds all three Dockerfiles with separate cache scopes per application and architecture. `pnpm test:production --archives` loads `dist/{api,admin,student}.tar` once for both stacks and extracts their OCI layouts under `dist/verified/`. Missing archives fail verification. Compose cannot rebuild or pull replacement application images.
+
+Only CI runs for published stable GitHub releases transfer the verified layouts to the publisher. It checks release status again before merging the images without rebuilding or emulation. Production automation tests cover tag validation, release eligibility and both index members. See the [deployment guide](deployment-reference.md) for Release Please setup and recovery.
 
 - If the engine check fails, run `docker info` or `podman info` with the same user. For binding failures, check both loopback ports.
 - On startup failure, inspect the reported service logs and failing endpoint. Browser failure artifacts are under `test-results/production/`.
