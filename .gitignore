@@ -6,6 +6,9 @@ node_modules/
 dist/
 dist-ssr/
 .astro/
+.nitro/
+.output/
+.tanstack/
 coverage/
 playwright-report/
 lighthouse-report/

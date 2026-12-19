@@ -1,6 +1,9 @@
 dist/
 build/
 .astro/
+.nitro/
+.output/
+.tanstack/
 node_modules/
 pnpm-lock.yaml
 coverage/
@@ -14,3 +17,4 @@ storage/
 packages/ui/src/components/
 apps/api/src/infrastructure/db/migrations/
 apps/admin/src/routeTree.gen.ts
+apps/students-tanstack/src/routeTree.gen.ts

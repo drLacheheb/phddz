@@ -31,6 +31,9 @@ export default defineConfig(
     '**/dist/**',
     '**/build/**',
     '**/.astro/**',
+    '**/.nitro/**',
+    '**/.output/**',
+    '**/.tanstack/**',
     '**/public/**',
     '**/routeTree.gen.ts',
     '**/playwright-report/**',
@@ -186,6 +189,7 @@ export default defineConfig(
       'apps/api/src/**/*.ts',
       'apps/admin/src/**/*.ts',
       'apps/student/src/**/*.ts',
+      'apps/students-tanstack/src/**/*.ts',
       'packages/astro-compress/src/**/*.ts',
       'packages/contracts/src/**/*.ts',
       'packages/i18n/src/**/*.ts'
@@ -204,7 +208,11 @@ export default defineConfig(
   },
   {
     // Clean Code component length cap for React TSX files
-    files: ['apps/admin/src/**/*.tsx', 'apps/student/src/**/*.tsx'],
+    files: [
+      'apps/admin/src/**/*.tsx',
+      'apps/student/src/**/*.tsx',
+      'apps/students-tanstack/src/**/*.tsx'
+    ],
     rules: {
       'max-lines-per-function': ['error', { max: 120, skipBlankLines: true, skipComments: true }]
     }
@@ -220,7 +228,11 @@ export default defineConfig(
     }
   },
   {
-    files: ['apps/admin/src/**/*.{ts,tsx}', 'apps/student/src/**/*.tsx'],
+    files: [
+      'apps/admin/src/**/*.{ts,tsx}',
+      'apps/student/src/**/*.tsx',
+      'apps/students-tanstack/src/**/*.{ts,tsx}'
+    ],
     extends: [tanstackQuery.configs['flat/recommended']],
     plugins: {
       'react-hooks': reactHooksPlugin,
@@ -233,7 +245,7 @@ export default defineConfig(
   },
   {
     // TanStack Router route files export `Route` and throw typed `Redirect` / `NotFoundError` objects
-    files: ['apps/admin/src/routes/**/*.tsx'],
+    files: ['apps/admin/src/routes/**/*.tsx', 'apps/students-tanstack/src/routes/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
       '@typescript-eslint/only-throw-error': [

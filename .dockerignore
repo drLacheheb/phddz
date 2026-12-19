@@ -8,6 +8,9 @@
 **/dist
 **/build
 **/.astro
+**/.nitro
+**/.output
+**/.tanstack
 **/coverage
 
 # Local runtime state & secrets
