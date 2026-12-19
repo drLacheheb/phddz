@@ -21,6 +21,8 @@ services:
       - '127.0.0.1:4183:8080'
   student:
     <<: *test-runtime
+    environment:
+      STUDENT_TRUSTED_PROXY: ''
     image: localhost/phddz-pdf-student:latest
     pull_policy: never
     ports:

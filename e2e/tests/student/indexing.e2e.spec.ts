@@ -143,3 +143,54 @@ test('lists public resources in the sitemap and excludes private routes in robot
   expect(sitemapXml).not.toContain('hidden-empty-material')
   expect(sitemapXml).toContain('<lastmod>')
 })
+
+test('negotiates Brotli and gzip on SSR HTML, JSON, sitemap, and static assets while keeping PDFs raw', async ({
+  archive: seeded
+}) => {
+  const fetchHome = (encoding: string) =>
+    fetch(STUDENT_URL, { headers: { Cookie: 'phddz-lang=ar', 'Accept-Encoding': encoding } })
+  const plainHome = await fetchHome('identity')
+  expect(plainHome.headers.get('content-encoding')).toBeNull()
+  expect(plainHome.headers.get('vary')).toMatch(/accept-encoding/i)
+  const plainHtml = await plainHome.text()
+  expect(plainHtml).toContain('lang="ar"')
+
+  for (const encoding of ['gzip', 'br'] as const) {
+    const encodedHome = await fetchHome(encoding)
+    expect(encodedHome.headers.get('content-encoding')).toBe(encoding)
+    expect(encodedHome.headers.get('content-length')).toBeNull()
+    expect(encodedHome.headers.get('vary')).toMatch(/cookie/i)
+    expect(encodedHome.headers.get('vary')).toMatch(/accept-encoding/i)
+    expect(await encodedHome.text()).toBe(plainHtml)
+  }
+
+  const cssPath = /\/_astro\/[\w.-]+\.css/.exec(plainHtml)?.[0]
+  expect(cssPath).toBeTruthy()
+  const cssBr = await fetch(`${STUDENT_URL}${String(cssPath)}`, {
+    headers: { 'Accept-Encoding': 'gzip, br' }
+  })
+  expect(cssBr.status).toBe(200)
+  expect(cssBr.headers.get('content-encoding')).toBe('br')
+  expect(cssBr.headers.get('cache-control')).toContain('immutable')
+
+  const sitemapRes = await fetch(`${STUDENT_URL}/sitemap.xml`, {
+    headers: { 'Accept-Encoding': 'br, gzip' }
+  })
+  expect(sitemapRes.headers.get('content-encoding')).toBe('br')
+  expect(await sitemapRes.text()).toContain('sitemap/0.9')
+
+  const apiRes = await fetch(`${STUDENT_URL}/api/exams`, {
+    headers: { 'Accept-Encoding': 'gzip' }
+  })
+  expect(apiRes.headers.get('content-encoding')).toBe('gzip')
+  expect(apiRes.headers.get('content-type')).toContain('application/json')
+  const apiJson = (await apiRes.json()) as { items: unknown[] }
+  expect(apiJson.items.length).toBeGreaterThan(0)
+
+  const pdfRes = await fetch(`${STUDENT_URL}/api/exams/${seeded.aiCoeff3.id}/file`, {
+    headers: { 'Accept-Encoding': 'br, gzip' }
+  })
+  expect(pdfRes.status).toBe(200)
+  expect(pdfRes.headers.get('content-encoding')).toBeNull()
+  expect(Number(pdfRes.headers.get('content-length'))).toBeGreaterThan(0)
+})

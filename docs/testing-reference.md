@@ -96,9 +96,33 @@ CONTAINER_ENGINE=podman pnpm test:production
 `e2e/production/run.ts` builds the three production images once. It merges `e2e/production/compose.test.yml` into `docker-compose.dokploy.yml` in two disposable projects. Each has random credentials, private networks and isolated volumes. Only Admin (`127.0.0.1:4183`) and Student (`127.0.0.1:4332`) publish ports. Run one production suite at a time. Never apply these overrides to a live project.
 
 1. The `compose.local.yml` override runs PostgreSQL 17 and the three apps with filesystem storage and an in-memory cache.
-2. The same images run with PostgreSQL, Redis and RustFS. After recreating the containers, the runner compares the published exam ID and PDF checksum, then removes the test volumes.
+2. The same images run with PostgreSQL, Redis and RustFS. After publication, the runner checks that the shared catalog generation has no expiry. After recreating the containers, it compares the published exam ID and PDF checksum, then removes the test volumes.
 
-Both projects use Compose health checks, `nginx -t`, Admin's `/api/health` and Student's `/robots.txt`. Chromium runs `rendering.spec.ts` and `production.spec.ts` against each stack to verify PDF rendering, byte ranges, worker assets and caching. The regular cross-browser PDF suite also covers transitions, recovery and virtualization.
+Both projects use Compose health checks, `nginx -t`, Admin's `/api/health` and Student's `/robots.txt`. Chromium runs `rendering.spec.ts` and `production.spec.ts` against each stack to verify Brotli and gzip negotiation, conditional requests, PDF rendering, byte ranges, worker assets and caching. A multipart test sends two 25 MiB files with the public Origin and checks their recorded sizes. The regular cross-browser PDF suite also covers transitions, recovery and virtualization.
+
+### Student adapter upgrade checks
+
+- Run `pnpm --filter astro-compress test` after updating Astro, Fastify or its plugins. The streaming tests withhold the last HTML chunk until the client receives the shell. Keep the request abort listener attached until the response finishes or disconnects.
+- Run `pnpm build`, then `pnpm test:e2e e2e/tests/student`. Test the built entrypoint as well as `pnpm --filter student preview`. Verify that a single preview app initializes on demand and the standalone process shuts down on `SIGTERM`. Check both language cookies, `Vary: Cookie, Accept-Encoding`, static validators, origin-only forms and a rejected foreign origin.
+- When changing the proxy or scaling, verify address handling through the actual ingress. Submit from two separate clients and confirm they have independent quotas. Direct requests carrying different forwarded addresses must still share the socket peer's limit. Replace one replica at a time, repeat the check, and verify a catalog mutation is visible through both replicas.
+- For performance comparisons use the same seeded archive, CPU and memory limits, browser build and cache state. Compare at least three cold and warm Chromium runs per profile: unrestricted, 20 Mbps/30 ms, 5 Mbps/80 ms and 1.6 Mbps/100 ms. Record median TTFB, FCP, LCP, transferred bytes and click-to-`astro:page-load` time. Include proxy resource use when measuring a proxied baseline. Run load and large-upload tests separately from browser timing.
+
+### Local comparison, 19 December 2026
+
+Three-run Chromium medians in milliseconds, **Astro + Nginx / Astro + Fastify**. The comparison used the previous Student image (`c1725a19f4b7`) with a reconstructed Nginx configuration (two workers, gzip level 5, buffering off) and the Fastify build with Brotli. Both used the same seeded PostgreSQL archive, Redis, RustFS and two API replicas. Each Student container had a 512 MiB limit; the baseline proxy had 64 MiB. Requests used loopback HTTP without Traefik. Each fresh browser context loaded the homepage, followed the exams link without hovering and repeated the sequence with a warm cache.
+
+| Network          | Cold TTFB | Cold FCP and LCP | Cold navigation |  Warm FCP |  Warm LCP | Warm navigation |
+| ---------------- | --------: | ---------------: | --------------: | --------: | --------: | --------------: |
+| Local            |   11 / 14 |          64 / 60 |         35 / 47 |   44 / 44 |   44 / 44 |         28 / 21 |
+| 20 Mbps, 30 ms   |   31 / 31 |        144 / 136 |         74 / 59 |   64 / 68 |   64 / 68 |         24 / 24 |
+| 5 Mbps, 80 ms    |   81 / 81 |        316 / 292 |       124 / 125 | 112 / 104 | 136 / 136 |         18 / 27 |
+| 1.6 Mbps, 100 ms | 101 / 101 |        556 / 492 |       198 / 188 | 172 / 152 | 196 / 172 |         22 / 26 |
+
+Cold homepage transfer fell from about 360 kB to 313 kB. HTML and CSS alone fell from 347,524 uncompressed bytes to 47,860 with Brotli (86.2% reduction). Median local PDF opening time was 446 / 390 ms. Navigation results varied by profile. Warm FCP at 20 Mbps increased by 4 ms (6.25%), exceeding the 5% regression target.
+
+A separate local sample of 240 homepage requests with eight concurrent clients measured 152 / 122 requests per second and 10.1 / 16.4 CPU ms per request. Container memory after the run was 80.6 / 80.1 MiB; recorded peaks were 89.7 / 102.9 MiB (baseline includes the proxy, with peaks summed). Student image size was 203 / 229 MB. Use these samples to guide load testing on the target hardware; throughput and timing depend on the data, compression settings and host.
+
+### CI and troubleshooting
 
 CI runs shared quality checks in parallel with native verification on `ubuntu-24.04` (AMD64) and `ubuntu-24.04-arm` (ARM64). [Docker Bake](../docker-bake.hcl) builds all three Dockerfiles with separate cache scopes per application and architecture. `pnpm test:production --archives` loads `dist/{api,admin,student}.tar` once for both stacks and extracts their OCI layouts under `dist/verified/`. Missing archives fail verification. Compose cannot rebuild or pull replacement application images.
 

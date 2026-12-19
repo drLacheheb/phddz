@@ -78,6 +78,16 @@ Generate separate values with a password manager or `openssl rand -hex 32` for P
 
 The stack uses the bundled PostgreSQL 17, Redis 7 and RustFS 1.0.7 images pinned by digest. Review upstream security updates regularly and test new digests in CI. The API applies migrations at startup and creates the default `phddz` bucket on first upload. Redis holds cache, session and rate-limit data. Persistent application data lives in `postgres_data` and `rustfs_data`.
 
+### Student origin and client addresses
+
+Set `PUBLIC_SITE_URL` to the exact external origin, including any nonstandard port. Use a single HTTP or HTTPS URL without credentials, path, query or fragment. Student uses this runtime setting for canonical links and Astro's form origin checks. A mismatch can cause `403` on same-site submissions. Keep Astro origin checking enabled. For local Compose use `http://localhost:4321`; `5174` is the development server port.
+
+Dokploy defaults `STUDENT_TRUSTED_PROXY` to `dokploy-traefik`. Override this with the immediate proxy's resolvable DNS name or exact IP if yours differs. Only this peer may supply a submission address. The proxy must append the observed address to `X-Forwarded-For` or overwrite the header with it. Student resolves the peer on forwarded submissions and uses the last address. A missing DNS record, an unexpected peer or malformed address falls back to the socket address, which can cause users to share a rate limit. Local Compose trusts no proxy by default. Keep the proxy network restricted to trusted workloads.
+
+Student generates Brotli and gzip variants of eligible assets during the build. Fastify also compresses dynamic responses and flushes during rendering pauses. Traefik only needs to route traffic to `student:4321`. Send JSON and multipart submissions without compression; unsupported request encodings return `415`. File limits are 25 MiB each, 50 MiB combined and 55 MiB including multipart overhead.
+
+Use Redis 7 or newer for shared rate limits. The API uses `MULTI`/`EXEC` with `INCR`, `PEXPIRE NX`, `PERSIST` and `PTTL`. A catalog generation has no expiry; its response entries expire independently. An unavailable Redis instance leaves each API replica with its own temporary rate counters. Restore shared Redis before relying on cluster-wide limits.
+
 ## 4. Protect the first administrator
 
 **On an empty database, the first successful `POST /api/setup/admin` creates the administrator.** Protect the entire Admin service, including `/api/`, before starting it. A secret hostname alone provides no protection.
@@ -97,6 +107,7 @@ Keep API port 4000, PostgreSQL 5432, Redis 6379 and RustFS 9000/9001 private. No
 ## 5. Verify, back up and roll back
 
 - Check HTTPS redirects, Admin `/healthz` and `/api/health`, Student `/robots.txt`, canonical links and the sitemap. Confirm login, logout and secure cookies. Verify proxy headers provide reliable client addresses for rate limiting and that the proxy strips untrusted forwarded headers.
+- Run `curl -sS -D - -o /dev/null -H 'Accept-Encoding: br, gzip' https://example.com/` with your Student domain. Expect `Content-Encoding: br` (or `gzip` when only `gzip` is requested) and `Vary` covering both `Cookie` and `Accept-Encoding`. Repeat with `identity` and check that the encoding header is absent. Student compresses both dynamic SSR responses (`br` and `gzip`) and precompressed `/_astro/*` static assets natively, so no extra proxy or Traefik compression middleware is required.
 - Publish a sample PDF, preview and download it from Student, then verify a contribution reaches the Admin inbox. Recheck persistence after a controlled restart. Ensure the server has adequate free space and monitor service health.
 - Before accepting real data, schedule encrypted off-server backups of PostgreSQL and the RustFS objects. Pause writes for a coordinated snapshot or backup, and test restoring the pair into an isolated project. Keep a secure copy of the corresponding configuration and credentials.
 - Before an upgrade, record the current release and digests, review migrations and take a fresh backup. Update the Compose configuration and any pins together, redeploy manually, then repeat the checks.
