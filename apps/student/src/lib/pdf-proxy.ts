@@ -75,6 +75,7 @@ export async function proxyPublicPdfFile(input: PdfProxyInput): Promise<Response
   try {
     const upstream = await fetch(upstreamUrl, {
       method,
+      signal: request.signal,
       headers: pickUpstreamRequestHeaders(request)
     })
 

@@ -26,36 +26,14 @@ function resolveRequestSizeLimit(contentType: string): number | null {
   return null
 }
 
-function concatChunks(chunks: readonly Uint8Array[], totalBytes: number): Uint8Array<ArrayBuffer> {
-  const merged = new Uint8Array(new ArrayBuffer(totalBytes))
-  let offset = 0
-  for (const chunk of chunks) {
-    merged.set(chunk, offset)
-    offset += chunk.byteLength
+async function readBoundedBody(request: Request, maxBytes: number) {
+  if (Number(request.headers.get('content-length')) > maxBytes) {
+    throw new ProxyBodyTooLargeError()
   }
-  return merged
-}
-
-async function readBoundedBody(
-  request: Request,
-  maxBytes: number
-): Promise<Uint8Array<ArrayBuffer>> {
-  const rawLength = request.headers.get('content-length')
-  if (rawLength) {
-    const parsed = Number(rawLength)
-    if (Number.isFinite(parsed) && parsed > maxBytes) {
-      throw new ProxyBodyTooLargeError()
-    }
-  }
-  if (!request.body) {
-    return new Uint8Array(new ArrayBuffer(0))
-  }
-
-  const reader = request.body.getReader()
+  const reader = request.body?.getReader()
   const chunks: Uint8Array[] = []
   let totalBytes = 0
-
-  for (;;) {
+  while (reader) {
     const { done, value } = await reader.read()
     if (done) {
       break
@@ -67,8 +45,17 @@ async function readBoundedBody(
     }
     chunks.push(value)
   }
-
-  return concatChunks(chunks, totalBytes)
+  // Validate the full size before contacting the API. Replay the original chunks
+  // without allocating another upload-sized array or trusting a declared length.
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(chunk)
+      }
+      controller.close()
+    }
+  })
+  return { stream, totalBytes }
 }
 
 function buildForwardHeaders(request: Request, clientAddress: string, byteLength: number): Headers {
@@ -78,39 +65,48 @@ function buildForwardHeaders(request: Request, clientAddress: string, byteLength
     headers.set('content-type', contentType)
   }
   headers.set('content-length', String(byteLength))
-  const forwardedFor = request.headers.get('x-forwarded-for')
-  if (forwardedFor) {
-    headers.set('x-forwarded-for', forwardedFor)
-  } else if (clientAddress) {
+  if (clientAddress) {
     headers.set('x-forwarded-for', clientAddress)
   }
   return headers
 }
 
-export const POST: APIRoute = async ({ request, clientAddress }) => {
+async function submissionBody(request: Request) {
+  const encoding = request.headers.get('content-encoding')
+  if (encoding && encoding.toLowerCase() !== 'identity') {
+    return jsonErrorResponse(415, 'Compressed submissions are not supported')
+  }
   const contentType = request.headers.get('content-type') ?? ''
   const maxBytes = resolveRequestSizeLimit(contentType)
   if (maxBytes === null) {
     return jsonErrorResponse(400, 'Expected multipart/form-data or application/json submission')
   }
 
-  let body: Uint8Array<ArrayBuffer>
   try {
-    body = await readBoundedBody(request, maxBytes)
+    return await readBoundedBody(request, maxBytes)
   } catch (error: unknown) {
     if (error instanceof ProxyBodyTooLargeError) {
-      return jsonErrorResponse(413, 'Total upload size exceeds the 50 MB limit')
+      return jsonErrorResponse(413, 'Submission exceeds the request size limit')
     }
     return jsonErrorResponse(400, 'Invalid submission payload')
   }
+}
 
+export const POST: APIRoute = async ({ request, clientAddress }) => {
+  const body = await submissionBody(request)
+  if (body instanceof Response) {
+    return body
+  }
   const upstreamUrl = `${getApiBaseUrl()}/api/submissions`
   try {
-    const upstream = await fetch(upstreamUrl, {
+    const init: RequestInit & { duplex: 'half' } = {
       method: 'POST',
-      headers: buildForwardHeaders(request, clientAddress, body.byteLength),
-      body
-    })
+      signal: request.signal,
+      headers: buildForwardHeaders(request, clientAddress, body.totalBytes),
+      body: body.stream,
+      duplex: 'half'
+    }
+    const upstream = await fetch(upstreamUrl, init)
 
     const responseHeaders = new Headers({
       'Content-Type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
