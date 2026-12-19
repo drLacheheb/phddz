@@ -1,0 +1,7 @@
+@import 'ui/theme.css';
+
+@layer base {
+  html {
+    scroll-padding-top: var(--header-height);
+  }
+}
