@@ -104,6 +104,7 @@ export default defineConfig(
       'apps/**/*.{ts,tsx}',
       'e2e/**/*.ts',
       'scripts/release/**/*.ts',
+      'packages/astro-compress/**/*.ts',
       'packages/contracts/**/*.{ts,tsx}',
       'packages/i18n/**/*.{ts,tsx}'
     ],
@@ -124,7 +125,12 @@ export default defineConfig(
     }
   },
   {
-    files: ['apps/*/test/**/*.ts', 'e2e/**/*.ts', 'scripts/release/**/*.ts'],
+    files: [
+      'apps/*/test/**/*.ts',
+      'packages/*/test/**/*.ts',
+      'e2e/**/*.ts',
+      'scripts/release/**/*.ts'
+    ],
     ignores: ['**/*.config.*'],
     plugins: { tests: { rules: { length: testLength } } },
     rules: { 'tests/length': 'error' }
@@ -180,6 +186,7 @@ export default defineConfig(
       'apps/api/src/**/*.ts',
       'apps/admin/src/**/*.ts',
       'apps/student/src/**/*.ts',
+      'packages/astro-compress/src/**/*.ts',
       'packages/contracts/src/**/*.ts',
       'packages/i18n/src/**/*.ts'
     ],
@@ -302,6 +309,76 @@ export default defineConfig(
               ],
               message:
                 'Application layer must depend on ports, not infrastructure or HTTP frameworks.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    // Clean Architecture boundary: astro-compress policies remain pure and framework-free
+    files: ['packages/astro-compress/src/policy/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'node:*',
+                'fastify',
+                'fastify/*',
+                '@fastify/*',
+                'astro',
+                'astro/*',
+                '**/node/**',
+                '**/fastify/**',
+                '**/astro/**'
+              ],
+              message: 'Policy layer must stay pure and independent of Node I/O and frameworks.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    // Clean Architecture boundary: astro-compress Node adapters must not import frameworks
+    files: ['packages/astro-compress/src/node/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'fastify',
+                'fastify/*',
+                '@fastify/*',
+                'astro',
+                'astro/*',
+                '**/fastify/**',
+                '**/astro/**'
+              ],
+              message: 'Node layer must depend only on policy and Node built-ins.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    // Clean Architecture boundary: astro-compress Fastify transport must not depend on Astro or FS
+    files: ['packages/astro-compress/src/fastify/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['astro', 'astro/*', '**/astro/**', 'node:fs', 'node:fs/promises'],
+              message:
+                'Fastify transport layer must depend on ports and policy, not Astro or filesystem I/O.'
             }
           ]
         }
