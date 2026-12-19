@@ -160,6 +160,7 @@ function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
             <a
               key={item.href}
               href={item.href}
+              data-astro-prefetch="hover"
               aria-current={item.active ? 'page' : undefined}
               onClick={() => {
                 setOpen(false)
@@ -205,6 +206,7 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
         <div className="flex items-center gap-6 min-w-0">
           <a
             href="/"
+            data-astro-prefetch="hover"
             className="min-h-11 sm:min-h-0 flex items-center gap-2 text-foreground shrink-0"
           >
             <Logo className="size-5 shrink-0" />
@@ -216,6 +218,7 @@ function StudentHeaderContent({ currentPath }: StudentHeaderProps) {
               <a
                 key={item.href}
                 href={item.href}
+                data-astro-prefetch="hover"
                 aria-current={item.active ? 'page' : undefined}
                 className={cn(
                   buttonVariants({

@@ -82,6 +82,7 @@ function ExamPaperRow({ exam, selectedMaterialIds, onPreview }: ExamPaperRowProp
             <h2>
               <a
                 href={previewHref}
+                data-astro-prefetch="hover"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {exam.specialtyName}

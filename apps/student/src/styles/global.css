@@ -6,6 +6,30 @@
   }
 }
 
+#main-content[aria-busy='true']::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 3px;
+  background: var(--primary);
+  pointer-events: none;
+  transform-origin: left;
+}
+
+[dir='rtl'] #main-content::before {
+  transform-origin: right;
+}
+
+@keyframes navigation-progress {
+  from {
+    transform: scaleX(0.15);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
+}
+
 @keyframes landing-band-enter {
   from {
     transform: translateY(1.25rem) scale(0.985);
@@ -16,6 +40,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  #main-content[aria-busy='true']::before {
+    animation: navigation-progress 2s ease-out forwards;
+  }
+
   @supports (animation-timeline: view()) {
     .landing-band-reveal {
       animation: landing-band-enter linear both;

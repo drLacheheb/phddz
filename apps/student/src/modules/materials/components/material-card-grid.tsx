@@ -64,6 +64,7 @@ function MaterialCard({ material }: { material: PublicMaterialSummaryDto }) {
     <li className="flex">
       <a
         href={`/materials/${encodeURIComponent(material.slug)}`}
+        data-astro-prefetch="hover"
         className="group/material block w-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <Card className="h-full justify-between transition-colors duration-100 group-hover/material:bg-muted/50">

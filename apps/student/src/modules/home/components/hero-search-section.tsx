@@ -104,6 +104,7 @@ function HeroPrimaryCtas() {
     <div className="w-full sm:w-auto flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 pt-1">
       <a
         href="/exams"
+        data-astro-prefetch="hover"
         className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full sm:w-auto px-4')}
       >
         <span>{t('home.hero.browseExams')}</span>
@@ -111,6 +112,7 @@ function HeroPrimaryCtas() {
       </a>
       <a
         href="/courses"
+        data-astro-prefetch="hover"
         className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full sm:w-auto px-4')}
       >
         <span>{t('home.hero.browseCourses')}</span>

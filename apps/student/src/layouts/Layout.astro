@@ -125,6 +125,47 @@ const skipToContentLabel =
     <meta name="twitter:image:alt" content={ogImage.alt} />
     {jsonLd && <script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />}
     <ClientRouter fallback="swap" />
+    <script>
+      let pending: URL | undefined
+
+      document.addEventListener('astro:before-preparation', (event) => {
+        const { loader, to } = event
+        event.loader = async () => {
+          const main = document.getElementById('main-content')
+          pending = to
+          main?.setAttribute('aria-busy', 'true')
+          try {
+            await loader()
+          } finally {
+            // A different navigation may already have replaced this one.
+            if (pending === to) {
+              pending = undefined
+              main?.removeAttribute('aria-busy')
+            }
+          }
+        }
+      })
+
+      // A second click on the same destination would abort and restart Astro's fetch.
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (!pending || !(event.target instanceof Element)) {
+            return
+          }
+          if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+            return
+          }
+          const link = event.target.closest<HTMLAnchorElement>(
+            'a:not([download], [target], [data-astro-reload])'
+          )
+          if (link?.href === pending.href) {
+            event.preventDefault()
+          }
+        },
+        { capture: true }
+      )
+    </script>
     <script is:inline>
       ;(() => {
         function syncLocalizedTitle(targetDoc, lang) {

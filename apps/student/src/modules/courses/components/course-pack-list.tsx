@@ -73,6 +73,7 @@ function CoursePackRow({ pack }: { pack: CoursePackDto }) {
             <h2>
               <a
                 href={packHref}
+                data-astro-prefetch="hover"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {pack.materialName}
@@ -108,7 +109,11 @@ function CoursePackRow({ pack }: { pack: CoursePackDto }) {
       </ItemContent>
 
       <ItemActions className="shrink-0">
-        <a href={packHref} className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
+        <a
+          href={packHref}
+          data-astro-prefetch="hover"
+          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
+        >
           <span>{t('courses.openPack')}</span>
           <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
         </a>
