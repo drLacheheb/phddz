@@ -116,13 +116,16 @@ describe('Public submissions HTTP contract hardening', () => {
       }
     })
 
-    const res = await app.request('/api/submissions', {
+    interface DuplexRequestInit extends RequestInit {
+      duplex: 'half'
+    }
+    const init: DuplexRequestInit = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: stream,
-      // @ts-expect-error Node fetch requires duplex for ReadableStream request bodies
       duplex: 'half'
-    })
+    }
+    const res = await app.request('/api/submissions', init)
 
     expect(res.status).toBe(413)
     expect(repo.listAll()).toHaveLength(0)

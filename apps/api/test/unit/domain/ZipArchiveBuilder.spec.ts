@@ -1,3 +1,4 @@
+import { unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -5,56 +6,36 @@ import {
   buildSafeDownloadFilename,
   buildSubmissionArchiveFilename,
   buildZipArchive,
-  computeCrc32,
   matchesSubmissionSearchQuery,
   normalizeAdminNote
 } from '../../../src/domain'
 
-function readZipEntryNames(archive: Uint8Array): { name: string; content: Uint8Array }[] {
-  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength)
-  const decoder = new TextDecoder()
-  const entries: { name: string; content: Uint8Array }[] = []
-  let offset = 0
-
-  while (offset + 4 <= archive.byteLength && view.getUint32(offset, true) === 0x04034b50) {
-    const dataSize = view.getUint32(offset + 18, true)
-    const nameLen = view.getUint16(offset + 26, true)
-    const extraLen = view.getUint16(offset + 28, true)
-    const nameStart = offset + 30
-    const dataStart = nameStart + nameLen + extraLen
-    const name = decoder.decode(archive.subarray(nameStart, nameStart + nameLen))
-    const content = archive.subarray(dataStart, dataStart + dataSize)
-    entries.push({ name, content })
-    offset = dataStart + dataSize
-  }
-
-  return entries
-}
-
 describe('ZIP archive builder & submission triage domain rules', () => {
-  it('computes standard IEEE 802.3 CRC-32 checksums', () => {
-    expect(computeCrc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
-    expect(computeCrc32(new Uint8Array())).toBe(0x00000000)
-  })
-
-  it('builds a valid PKZIP STORE archive with deduplicated filenames and EOCD footer', () => {
+  it('builds a valid PKZIP archive with deduplicated filenames, UTF-8 names, and EOCD footer', () => {
     const fileA = new TextEncoder().encode('%PDF-1.7\npage1')
     const fileB = new TextEncoder().encode('%PDF-1.7\npage2')
+    const fileC = new TextEncoder().encode('%PDF-1.7\npage3')
 
     const archive = buildZipArchive([
       { filename: 'USTHB_2025.pdf', bytes: fileA },
-      { filename: '../nested/USTHB_2025.pdf', bytes: fileB }
+      { filename: '../nested/USTHB_2025.pdf', bytes: fileB },
+      { filename: 'résumé_الذكاء.pdf', bytes: fileC }
     ])
 
     const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength)
     expect(view.getUint32(0, true)).toBe(0x04034b50)
     expect(view.getUint32(archive.byteLength - 22, true)).toBe(0x06054b50)
-    expect(view.getUint16(archive.byteLength - 12, true)).toBe(2)
+    expect(view.getUint16(archive.byteLength - 12, true)).toBe(3)
 
-    const parsed = readZipEntryNames(archive)
-    expect(parsed.map((item) => item.name)).toEqual(['USTHB_2025.pdf', 'USTHB_2025 (2).pdf'])
-    expect(new TextDecoder().decode(parsed[0]?.content)).toBe('%PDF-1.7\npage1')
-    expect(new TextDecoder().decode(parsed[1]?.content)).toBe('%PDF-1.7\npage2')
+    const extracted = unzipSync(archive)
+    expect(Object.keys(extracted)).toEqual([
+      'USTHB_2025.pdf',
+      'USTHB_2025 (2).pdf',
+      'résumé_الذكاء.pdf'
+    ])
+    expect(new TextDecoder().decode(extracted['USTHB_2025.pdf'])).toBe('%PDF-1.7\npage1')
+    expect(new TextDecoder().decode(extracted['USTHB_2025 (2).pdf'])).toBe('%PDF-1.7\npage2')
+    expect(new TextDecoder().decode(extracted['résumé_الذكاء.pdf'])).toBe('%PDF-1.7\npage3')
   })
 
   it('validates submission statuses and normalizes internal curator notes', () => {

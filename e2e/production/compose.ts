@@ -86,6 +86,15 @@ export async function verifyStack(stack: Stack, verify: () => Promise<void>, run
     await start()
     await verify()
     if (storage === 's3') {
+      // The publish operation must advance a shared, non-expiring generation.
+      await compose(
+        'exec',
+        '-T',
+        'redis',
+        'sh',
+        '-ec',
+        'test "$(redis-cli --raw PTTL phddz:catalog:ver)" = -1'
+      )
       const before = await publishedExam(signal)
       await compose('down', '--timeout', '10')
       await start()

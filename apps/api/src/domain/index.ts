@@ -31,7 +31,7 @@ export {
   tokenizeSearchQuery
 } from './search/searchMatching'
 export { generatePublicShortId } from './shared/generatePublicShortId'
-export { buildZipArchive, computeCrc32, type ZipArchiveEntry } from './submissions/buildZipArchive'
+export { buildZipArchive, type ZipArchiveEntry } from './submissions/buildZipArchive'
 export {
   assertValidSubmissionStatus,
   buildSafeDownloadFilename,
