@@ -4,7 +4,7 @@ import { DOCUMENT_LANGUAGES } from 'contracts/client'
 import { z } from 'zod'
 
 import { loadPublicExamDetailServer, loadPublicExamsServer } from '@/lib/api.server'
-import { withPublicServerFnCache } from '@/lib/server-fn-cache.server'
+import { publicCatalogCacheMiddleware } from '@/lib/server-fn-cache'
 import { normalizeExamsQueryInput, type PublicExamsQueryInput } from '@/modules/exams/lib/exams'
 
 const MAX_QUERY_PAGE_SIZE = 100
@@ -45,15 +45,11 @@ function parseExamsQueryInputServer(input: PublicExamsQueryInput): PublicExamsQu
 }
 
 export const getPublicExamsFn = createServerFn({ method: 'GET' })
+  .middleware([publicCatalogCacheMiddleware])
   .validator((input: PublicExamsQueryInput) => parseExamsQueryInputServer(input))
-  .handler(({ data }) =>
-    withPublicServerFnCache(() =>
-      loadPublicExamsServer(data.filters, data.pageSize, getRequest().signal)
-    )
-  )
+  .handler(({ data }) => loadPublicExamsServer(data.filters, data.pageSize, getRequest().signal))
 
 export const getPublicExamDetailFn = createServerFn({ method: 'GET' })
+  .middleware([publicCatalogCacheMiddleware])
   .validator((input: { id: string }) => detailIdSchema.parse(input))
-  .handler(({ data }) =>
-    withPublicServerFnCache(() => loadPublicExamDetailServer(data.id, getRequest().signal))
-  )
+  .handler(({ data }) => loadPublicExamDetailServer(data.id, getRequest().signal))

@@ -3,22 +3,17 @@ import { getRequest } from '@tanstack/react-start/server'
 import { z } from 'zod'
 
 import { loadPublicDiscoveryServer, loadPublicSearchServer } from '@/lib/api.server'
-import { PUBLIC_SEARCH_CACHE_CONTROL } from '@/lib/cache-control'
-import { withPublicServerFnCache } from '@/lib/server-fn-cache.server'
+import { publicCatalogCacheMiddleware, publicSearchCacheMiddleware } from '@/lib/server-fn-cache'
 
 const searchInputSchema = z.object({
   query: z.string().transform((value) => value.trim())
 })
 
-export const getPublicDiscoveryFn = createServerFn({ method: 'GET' }).handler(() =>
-  withPublicServerFnCache(() => loadPublicDiscoveryServer(getRequest().signal))
-)
+export const getPublicDiscoveryFn = createServerFn({ method: 'GET' })
+  .middleware([publicCatalogCacheMiddleware])
+  .handler(() => loadPublicDiscoveryServer(getRequest().signal))
 
 export const getPublicSearchFn = createServerFn({ method: 'GET' })
+  .middleware([publicSearchCacheMiddleware])
   .validator((input: { query: string }) => searchInputSchema.parse(input))
-  .handler(({ data }) =>
-    withPublicServerFnCache(
-      () => loadPublicSearchServer(data.query, getRequest().signal),
-      PUBLIC_SEARCH_CACHE_CONTROL
-    )
-  )
+  .handler(({ data }) => loadPublicSearchServer(data.query, getRequest().signal))
