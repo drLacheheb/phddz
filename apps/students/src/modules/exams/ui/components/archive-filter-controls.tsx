@@ -186,7 +186,7 @@ export function ExamFacetFields({
   filters: PublicArchiveFilters
   facets: PublicExamFacetsDto
   fullWidth?: boolean
-  onChange: (next: PublicArchiveFilters) => void
+  onChange: (patch: Partial<PublicArchiveFilters>) => void
   onToggleMaterial: (materialId: string) => void
 }) {
   const { t } = useTranslation()
@@ -205,7 +205,7 @@ export function ExamFacetFields({
           options={facets.universities}
           className={fieldClass}
           onSelect={(universityId) => {
-            onChange({ ...filters, universityId })
+            onChange({ universityId })
           }}
         />
       )}
@@ -221,7 +221,7 @@ export function ExamFacetFields({
           options={facets.specialties}
           className={fieldClass}
           onSelect={(specialtyId) => {
-            onChange({ ...filters, specialtyId })
+            onChange({ specialtyId })
           }}
         />
       )}
@@ -238,7 +238,7 @@ export function ExamFacetFields({
           className={fieldClass}
           onToggle={onToggleMaterial}
           onClear={() => {
-            onChange({ ...filters, materialIds: [] })
+            onChange({ materialIds: [] })
           }}
         />
       )}
@@ -247,7 +247,7 @@ export function ExamFacetFields({
         value={filters.coeff}
         fullWidth={fullWidth}
         onChange={(coeff) => {
-          onChange({ ...filters, coeff })
+          onChange({ coeff })
         }}
       />
 
@@ -257,7 +257,7 @@ export function ExamFacetFields({
           years={facets.years}
           className={fieldClass}
           onChange={(year) => {
-            onChange({ ...filters, year })
+            onChange({ year })
           }}
         />
       )}
@@ -266,7 +266,7 @@ export function ExamFacetFields({
         value={filters.language}
         fullWidth={fullWidth}
         onChange={(language) => {
-          onChange({ ...filters, language })
+          onChange({ language })
         }}
       />
     </>

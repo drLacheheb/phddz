@@ -63,12 +63,18 @@ export default function CoursesArchiveView() {
   const filters = coursesSearchToFilters(search)
   const pageSize = useResponsivePageSize(ARCHIVE_LIST_PAGE_SIZES, initialViewportTier)
 
-  function navigateFilters(next: PublicCourseFilters, replace = true): void {
-    void navigate({ search: filtersToCoursesSearch(next), replace })
+  function updateFilters(
+    updater: (current: PublicCourseFilters) => PublicCourseFilters,
+    replace = true
+  ): void {
+    void navigate({
+      search: (prev) => filtersToCoursesSearch(updater(coursesSearchToFilters(prev))),
+      replace
+    })
   }
 
   const debounced = useDebouncedSearch(filters.query, 220, (nextQuery) => {
-    navigateFilters({ ...filters, query: nextQuery, page: 1 }, true)
+    updateFilters((current) => ({ ...current, query: nextQuery, page: 1 }), true)
   })
 
   const query = useQuery({
@@ -81,7 +87,7 @@ export default function CoursesArchiveView() {
     currentPage: filters.page,
     isReady: !query.isFetching && !query.isPlaceholderData,
     onClamp: (nextPage) => {
-      navigateFilters({ ...filters, page: nextPage }, true)
+      updateFilters((current) => ({ ...current, page: nextPage }), true)
     }
   })
 
@@ -116,22 +122,22 @@ export default function CoursesArchiveView() {
         facets={data.facets}
         resultsCountLabel={countLabel}
         onQueryChange={debounced.handleChange}
-        onChange={(next) => {
-          navigateFilters({ ...next, page: 1 }, true)
+        onChange={(patch) => {
+          updateFilters((current) => ({ ...current, ...patch, page: 1 }), true)
         }}
         onToggleCategory={(category) => {
-          navigateFilters(
-            {
-              ...filters,
-              requiredCategories: toggleCategory(filters.requiredCategories, category),
+          updateFilters(
+            (current) => ({
+              ...current,
+              requiredCategories: toggleCategory(current.requiredCategories, category),
               page: 1
-            },
+            }),
             true
           )
         }}
         onReset={() => {
           debounced.resetDraft()
-          navigateFilters(EMPTY_COURSE_FILTERS, true)
+          updateFilters(() => EMPTY_COURSE_FILTERS, true)
         }}
       />
 
@@ -142,7 +148,7 @@ export default function CoursesArchiveView() {
         hasActiveFilters={hasActive}
         onResetFilters={() => {
           debounced.resetDraft()
-          navigateFilters(EMPTY_COURSE_FILTERS, true)
+          updateFilters(() => EMPTY_COURSE_FILTERS, true)
         }}
         onRetry={() => {
           void query.refetch()
@@ -154,7 +160,7 @@ export default function CoursesArchiveView() {
           pagination={data.pagination}
           getPageHref={(targetPage) => buildCoursesUrl({ ...filters, page: targetPage })}
           onPageChange={(nextPage) => {
-            navigateFilters({ ...filters, page: nextPage }, false)
+            updateFilters((current) => ({ ...current, page: nextPage }), false)
           }}
         />
       )}

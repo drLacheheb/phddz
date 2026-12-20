@@ -64,12 +64,18 @@ export default function ExamsArchiveView() {
   const filters = examsSearchToFilters(search)
   const pageSize = useResponsivePageSize(ARCHIVE_LIST_PAGE_SIZES, initialViewportTier)
 
-  function navigateFilters(next: PublicArchiveFilters, replace = true): void {
-    void navigate({ search: filtersToExamsSearch(next), replace })
+  function updateFilters(
+    updater: (current: PublicArchiveFilters) => PublicArchiveFilters,
+    replace = true
+  ): void {
+    void navigate({
+      search: (prev) => filtersToExamsSearch(updater(examsSearchToFilters(prev))),
+      replace
+    })
   }
 
   const debounced = useDebouncedSearch(filters.query, 220, (nextQuery) => {
-    navigateFilters({ ...filters, query: nextQuery, page: 1 }, true)
+    updateFilters((current) => ({ ...current, query: nextQuery, page: 1 }), true)
   })
 
   const query = useQuery({
@@ -82,7 +88,7 @@ export default function ExamsArchiveView() {
     currentPage: filters.page,
     isReady: !query.isFetching && !query.isPlaceholderData,
     onClamp: (nextPage) => {
-      navigateFilters({ ...filters, page: nextPage }, true)
+      updateFilters((current) => ({ ...current, page: nextPage }), true)
     }
   })
 
@@ -117,18 +123,22 @@ export default function ExamsArchiveView() {
         facets={data.facets}
         resultsCountLabel={countLabel}
         onQueryChange={debounced.handleChange}
-        onChange={(next) => {
-          navigateFilters({ ...next, page: 1 }, true)
+        onChange={(patch) => {
+          updateFilters((current) => ({ ...current, ...patch, page: 1 }), true)
         }}
         onToggleMaterial={(materialId) => {
-          navigateFilters(
-            { ...filters, materialIds: toggleListItem(filters.materialIds, materialId), page: 1 },
+          updateFilters(
+            (current) => ({
+              ...current,
+              materialIds: toggleListItem(current.materialIds, materialId),
+              page: 1
+            }),
             true
           )
         }}
         onReset={() => {
           debounced.resetDraft()
-          navigateFilters(EMPTY_ARCHIVE_FILTERS, true)
+          updateFilters(() => EMPTY_ARCHIVE_FILTERS, true)
         }}
       />
 
@@ -140,7 +150,7 @@ export default function ExamsArchiveView() {
         hasActiveFilters={hasActive}
         onResetFilters={() => {
           debounced.resetDraft()
-          navigateFilters(EMPTY_ARCHIVE_FILTERS, true)
+          updateFilters(() => EMPTY_ARCHIVE_FILTERS, true)
         }}
         onRetry={() => {
           void query.refetch()
@@ -153,7 +163,7 @@ export default function ExamsArchiveView() {
           pagination={data.pagination}
           getPageHref={(targetPage) => buildArchiveUrl({ ...filters, page: targetPage })}
           onPageChange={(nextPage) => {
-            navigateFilters({ ...filters, page: nextPage }, false)
+            updateFilters((current) => ({ ...current, page: nextPage }), false)
           }}
         />
       )}

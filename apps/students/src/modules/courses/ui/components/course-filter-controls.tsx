@@ -211,7 +211,7 @@ export function CourseFacetFields({
   filters: PublicCourseFilters
   facets: PublicCoursePackFacetsDto
   fullWidth?: boolean
-  onChange: (next: PublicCourseFilters) => void
+  onChange: (patch: Partial<PublicCourseFilters>) => void
 }) {
   const { t } = useTranslation()
   const fieldClass = fullWidth ? 'w-full' : undefined
@@ -229,7 +229,7 @@ export function CourseFacetFields({
           options={facets.universities}
           className={fieldClass}
           onSelect={(universityId) => {
-            onChange({ ...filters, universityId })
+            onChange({ universityId })
           }}
         />
       )}
@@ -245,7 +245,7 @@ export function CourseFacetFields({
           options={facets.materials}
           className={fieldClass}
           onSelect={(materialId) => {
-            onChange({ ...filters, materialId })
+            onChange({ materialId })
           }}
         />
       )}
@@ -256,7 +256,7 @@ export function CourseFacetFields({
           semesters={facets.semesters}
           className={fieldClass}
           onChange={(semester) => {
-            onChange({ ...filters, semester })
+            onChange({ semester })
           }}
         />
       )}
@@ -267,7 +267,7 @@ export function CourseFacetFields({
           years={facets.academicYears}
           className={fieldClass}
           onChange={(academicYear) => {
-            onChange({ ...filters, academicYear })
+            onChange({ academicYear })
           }}
         />
       )}
@@ -276,7 +276,7 @@ export function CourseFacetFields({
         value={filters.language}
         fullWidth={fullWidth}
         onChange={(language) => {
-          onChange({ ...filters, language })
+          onChange({ language })
         }}
       />
     </>

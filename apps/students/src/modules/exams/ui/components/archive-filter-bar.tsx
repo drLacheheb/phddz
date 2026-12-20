@@ -18,7 +18,7 @@ interface ArchiveFilterBarProps {
   facets: PublicExamFacetsDto
   resultsCountLabel?: string
   onQueryChange: (nextQuery: string, immediate?: boolean) => void
-  onChange: (next: PublicArchiveFilters) => void
+  onChange: (patch: Partial<PublicArchiveFilters>) => void
   onToggleMaterial: (materialId: string) => void
   onReset: () => void
 }

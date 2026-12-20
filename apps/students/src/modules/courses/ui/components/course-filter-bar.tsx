@@ -18,7 +18,7 @@ interface CourseFilterBarProps {
   facets: PublicCoursePackFacetsDto
   resultsCountLabel?: string
   onQueryChange: (nextQuery: string, immediate?: boolean) => void
-  onChange: (next: PublicCourseFilters) => void
+  onChange: (patch: Partial<PublicCourseFilters>) => void
   onToggleCategory: (category: CourseSheetCategory) => void
   onReset: () => void
 }

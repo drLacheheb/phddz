@@ -11,7 +11,6 @@ import {
 } from 'ui'
 
 import {
-  EMPTY_MATERIAL_FILTERS,
   hasActiveMaterialFilters,
   type PublicMaterialFilters
 } from '@/modules/materials/lib/materials'
@@ -29,7 +28,7 @@ interface MaterialDirectoryFilterBarProps {
   filters: PublicMaterialFilters
   queryValue: string
   onQueryChange: (nextQuery: string, immediate?: boolean) => void
-  onChange: (next: PublicMaterialFilters) => void
+  onChange: (patch: Partial<PublicMaterialFilters>) => void
   onReset: () => void
 }
 
@@ -85,7 +84,7 @@ export default function MaterialDirectoryFilterBar({
           onValueChange={(values) => {
             const next = toScope(values[0])
             if (next !== null) {
-              onChange({ ...filters, only: next })
+              onChange({ only: next })
             }
           }}
         >
@@ -97,15 +96,7 @@ export default function MaterialDirectoryFilterBar({
         </ToggleGroup>
 
         {hasActive && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="default"
-            onClick={() => {
-              onReset()
-              onChange(EMPTY_MATERIAL_FILTERS)
-            }}
-          >
+          <Button type="button" variant="ghost" size="default" onClick={onReset}>
             <RotateCcw aria-hidden="true" />
             <span>{t('common.reset')}</span>
           </Button>

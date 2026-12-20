@@ -10,6 +10,7 @@ import {
   stripDefaultSearchValues
 } from '@/lib/route-search'
 import {
+  EMPTY_MATERIAL_FILTERS,
   filterMaterials,
   hasActiveMaterialFilters,
   type PublicMaterialFilters
@@ -37,12 +38,18 @@ export default function MaterialsDirectoryView() {
   const navigate = materialsRouteApi.useNavigate()
   const pageSize = useResponsivePageSize(MATERIAL_GRID_PAGE_SIZES, initialViewportTier)
 
-  function navigateFilters(next: PublicMaterialFilters, replace = true): void {
-    void navigate({ search: next, replace })
+  function updateFilters(
+    updater: (current: PublicMaterialFilters) => PublicMaterialFilters,
+    replace = true
+  ): void {
+    void navigate({
+      search: (prev) => updater(prev),
+      replace
+    })
   }
 
   const debounced = useDebouncedSearch(filters.query, 150, (nextQuery) => {
-    navigateFilters({ ...filters, query: nextQuery, page: 1 }, true)
+    updateFilters((current) => ({ ...current, query: nextQuery, page: 1 }), true)
   })
 
   const { data } = useSuspenseQuery(materialsListQueryOptions())
@@ -62,7 +69,7 @@ export default function MaterialsDirectoryView() {
     currentPage: filters.page,
     isReady: true,
     onClamp: (nextPage) => {
-      navigateFilters({ ...filters, page: nextPage }, true)
+      updateFilters((current) => ({ ...current, page: nextPage }), true)
     }
   })
 
@@ -92,11 +99,12 @@ export default function MaterialsDirectoryView() {
         filters={filters}
         queryValue={debounced.value}
         onQueryChange={debounced.handleChange}
-        onChange={(next) => {
-          navigateFilters({ ...next, page: 1 }, true)
+        onChange={(patch) => {
+          updateFilters((current) => ({ ...current, ...patch, page: 1 }), true)
         }}
         onReset={() => {
           debounced.resetDraft()
+          updateFilters(() => EMPTY_MATERIAL_FILTERS, true)
         }}
       />
 
@@ -105,7 +113,7 @@ export default function MaterialsDirectoryView() {
         hasActiveFilters={hasActive}
         onResetFilters={() => {
           debounced.resetDraft()
-          navigateFilters({ query: '', only: '', page: 1 }, true)
+          updateFilters(() => EMPTY_MATERIAL_FILTERS, true)
         }}
       />
 
@@ -113,7 +121,7 @@ export default function MaterialsDirectoryView() {
         pagination={pageSlice.pagination}
         getPageHref={(targetPage) => buildMaterialsUrl({ ...filters, page: targetPage })}
         onPageChange={(nextPage) => {
-          navigateFilters({ ...filters, page: nextPage }, false)
+          updateFilters((current) => ({ ...current, page: nextPage }), false)
         }}
       />
     </div>
