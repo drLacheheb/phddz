@@ -11,14 +11,12 @@ test('filters the public exam archive by material and language', async ({
   page,
   archive: _archive
 }) => {
-  // Home renders Smart Landing Hub and navigates to /exams without login
   await page.goto(STUDENT_URL)
   await page.getByRole('link', { name: 'Browse PhD Exams' }).click()
   await expect(page).toHaveURL(`${STUDENT_URL}/exams`)
   await expect(page.getByRole('heading', { name: 'PhD Exams' })).toBeVisible()
   await expect(page.getByText('3 papers')).toBeVisible()
 
-  // Audit populated /exams in Light and Dark modes (English LTR)
   await expectAccessibleInBothThemes(page, 'student /exams (English LTR)')
   await expectUxUiCompliance(page, 'student /exams (English LTR)', {
     requireSkipLink: true,
@@ -26,7 +24,6 @@ test('filters the public exam archive by material and language', async ({
   })
   await expectVisibleKeyboardFocus(page, 'student /exams (English LTR)')
 
-  // Multi-material filtering via searchable Materials combobox (Machine Learning + Deep Learning => only AI Coeff 3)
   await page.getByRole('combobox', { name: 'Filter by material tags' }).click()
   await page.getByRole('option', { name: /Machine Learning/i }).click()
   await expect(page.getByText('2 of 3 papers')).toBeVisible()
@@ -37,7 +34,6 @@ test('filters the public exam archive by material and language', async ({
   await expect(page.getByRole('button', { name: 'Remove Machine Learning filter' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove Deep Learning filter' })).toBeVisible()
 
-  // Combine incompatible language filter to verify empty state and Reset button
   const langGroup = page.getByRole('group', { name: 'Filter by language' })
   await langGroup.getByRole('button', { name: 'EN', exact: true }).click()
   await expect(page.getByText('No matching exam papers')).toBeVisible()
@@ -53,7 +49,6 @@ test('returns from preview and renders the archive in Arabic on reload', async (
   await page.goto(STUDENT_URL)
   await page.getByRole('link', { name: 'Browse PhD Exams' }).click()
 
-  // Open fullscreen custom PDF.js preview modal directly from /exams without leaving the filtered archive
   await page
     .getByRole('button', { name: /Preview Artificial Intelligence USTHB 2025/i })
     .first()
@@ -64,12 +59,10 @@ test('returns from preview and renders the archive in Arabic on reload', async (
   ).toBeVisible()
   await expect(examPreviewModal.locator('canvas[aria-label="Page 1"]')).toBeVisible()
   await expect(examPreviewModal.getByRole('toolbar')).toHaveCount(0)
-  // Click the translucent margin beside the centered PDF page to close the lightbox
   await page.mouse.click(24, 240)
   await expect(examPreviewModal).toBeHidden()
   await expect(page).toHaveURL(`${STUDENT_URL}/exams`)
 
-  // Switch to Arabic (RTL) via top header language menu and audit WCAG in both themes
   await page.getByRole('button', { name: 'Change language' }).click()
   await page.getByRole('menuitem', { name: 'Arabic' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
@@ -77,7 +70,6 @@ test('returns from preview and renders the archive in Arabic on reload', async (
   await expect(page.getByRole('heading', { name: 'امتحانات الدكتوراه' })).toBeVisible()
   await expect(page.getByText('3 أوراق')).toBeVisible()
 
-  // Verify SSR renders Arabic directly on refresh (zero English flash)
   await expectSsrHtmlContains(page.request, `${STUDENT_URL}/exams`, [
     'lang="ar"',
     'dir="rtl"',
@@ -94,7 +86,6 @@ test('returns from preview and renders the archive in Arabic on reload', async (
     requireActiveNav: true
   })
 
-  // Switch back to English (LTR)
   await page.getByRole('button', { name: 'تغيير اللغة' }).click()
   await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
@@ -109,7 +100,6 @@ test('redirects legacy exam URLs and links companion papers', async ({ page, arc
   expect(seeded.aiCoeff3.id).toMatch(/^[a-z0-9]{10}$/)
   expect(seeded.aiCoeff1.id).toMatch(/^[a-z0-9]{10}$/)
 
-  // Visiting raw ID or stale slug returns a permanent 301 redirect to canonical hybrid slug URL
   const rawIdRedirect = await page.request.get(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`, {
     maxRedirects: 0
   })
@@ -123,7 +113,6 @@ test('redirects legacy exam URLs and links companion papers', async ({ page, arc
   expect(staleSlugRedirect.status()).toBe(301)
   expect(staleSlugRedirect.headers().location).toBe(coeff3Path)
 
-  // Open Coeff 3 paper detail page and launch full-page preview modal
   await page.goto(`${STUDENT_URL}${coeff3Path}`)
   await expect(page.getByRole('heading', { name: 'Artificial Intelligence' })).toBeVisible()
   const examPdfPath = `/files/exams/${seeded.aiCoeff3.id}/${seeded.aiCoeff3.downloadFilename}`
@@ -133,14 +122,12 @@ test('redirects legacy exam URLs and links companion papers', async ({ page, arc
   )
   await expect(page.getByText(/Companion paper from the same concours/i)).toBeVisible()
 
-  // Audit detail page in both Light and Dark modes
   await expectAccessibleInBothThemes(page, 'student /exams/[slug] (detail + companion)')
   await expectUxUiCompliance(page, 'student /exams/[slug] (detail + companion)', {
     requireSkipLink: true,
     requireActiveNav: true
   })
 
-  // Open full-page custom PDF preview modal from /exams/[slug] and dismiss with Escape
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
   const detailModal = page.getByRole('dialog')
   await expect(detailModal).toBeVisible()
@@ -151,12 +138,10 @@ test('redirects legacy exam URLs and links companion papers', async ({ page, arc
   await page.keyboard.press('Escape')
   await expect(detailModal).toBeHidden()
 
-  // Jump to Coeff 1 companion paper
   await page.getByRole('link', { name: 'Open Coeff 1' }).click()
   await expect(page).toHaveURL(`${STUDENT_URL}${coeff1Path}`)
   await expect(page.getByRole('link', { name: 'Open Coeff 3' })).toBeVisible()
 
-  // Solo paper renders zero companion banner
   await page.goto(`${STUDENT_URL}${dsSoloPath}`)
   await expect(page.getByRole('heading', { name: 'Data Science' })).toBeVisible()
   await expect(page.getByText(/Companion paper from the same concours/i)).toHaveCount(0)
@@ -170,7 +155,6 @@ test('serves downloads, ranges, conditional requests and canonical filenames', a
 
   const examPdfPath = `/files/exams/${seeded.aiCoeff3.id}/${seeded.aiCoeff3.downloadFilename}`
 
-  // Verify clean /files PDF URL delivery: attachment download, RFC 5987, ETag/304, Range/206, HEAD, canonical Link, and 301 filename redirect
   const downloadRes = await page.request.get(`${STUDENT_URL}${examPdfPath}?download=1`)
   expect(downloadRes.status()).toBe(200)
   expect(downloadRes.headers()['content-type']).toBe('application/pdf')
@@ -209,7 +193,6 @@ test('serves downloads, ranges, conditional requests and canonical filenames', a
 })
 
 test('shows an accessible missing exam page', async ({ page, archive: _archive }) => {
-  // Verify missing exam renders clean 404 page
   const missingRes = await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
   expect(missingRes?.status()).toBe(404)
   await expect(page.getByText('Exam paper not found')).toBeVisible()

@@ -11,7 +11,6 @@ test('persists unique university aliases across reloads', async ({ adminPage: pa
   await expect(page).toHaveURL(/\/categories/)
   await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible()
 
-  // Add university, rename and attach search aliases via Edit drawer
   await page.getByPlaceholder(/Add university/i).fill('USTHB')
   await page.getByRole('button', { name: 'Add' }).click()
   await expect(page.getByText('USTHB', { exact: true })).toBeVisible()
@@ -39,7 +38,6 @@ test('persists unique university aliases across reloads', async ({ adminPage: pa
   await expect(page.getByText('Bab Ezzouar', { exact: true })).toBeVisible()
   await expect(page.getByText('Houari Boumediene', { exact: true })).toBeVisible()
 
-  // Reload and remove one alias to verify persistence
   await page.reload()
   await expect(page.getByText('Bab Ezzouar', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Edit USTHB Algiers' }).click()
@@ -59,13 +57,11 @@ test('adds specialties and switches the category theme', async ({ adminPage: pag
   await expect(page).toHaveURL(/\/categories/)
   await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible()
 
-  // Add specialty
   await page.getByRole('tab', { name: /Specialties/i }).click()
   await page.getByPlaceholder(/Add PhD specialty/i).fill('Artificial Intelligence')
   await page.getByRole('button', { name: 'Add' }).click()
   await expect(page.getByText('Artificial Intelligence', { exact: true })).toBeVisible()
 
-  // Toggle dark mode via real sidebar footer button and verify WCAG in both themes
   const darkToggle = page.getByRole('button', { name: 'Switch to dark mode' })
   await darkToggle.click()
   await expect(page.locator('html')).toHaveClass(/dark/)

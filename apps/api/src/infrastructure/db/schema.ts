@@ -9,7 +9,6 @@ import {
   timestamp
 } from 'drizzle-orm/pg-core'
 
-// Core Better Auth tables (admin provisioned in V1; role column ready for future tiers)
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
   email: text('email').notNull().unique(),
@@ -69,7 +68,6 @@ export const verifications = pgTable('verifications', {
   updatedAt: timestamp('updated_at')
 })
 
-// Canonical Categories (US-1.2, US-1.3)
 export const universities = pgTable('universities', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -97,7 +95,6 @@ export const specialties = pgTable('specialties', {
   updatedAt: timestamp('updated_at').notNull()
 })
 
-// PhD Exam Papers (US-2.1, US-2.5)
 export const examPapers = pgTable(
   'exam_papers',
   {
@@ -140,7 +137,6 @@ export const examPaperMaterials = pgTable(
   ]
 )
 
-// University Course Packs & Ordered Sheets (US-3.1, US-3.5)
 export const coursePacks = pgTable(
   'course_packs',
   {
@@ -190,7 +186,6 @@ export const courseSheets = pgTable(
   ]
 )
 
-// Community Contributions & Private Admin Inbox (US-5.1, US-5.2)
 export const submissions = pgTable(
   'submissions',
   {

@@ -8,7 +8,6 @@ export const materialsQueryKeys = {
   hub: (slug: string) => [...materialsQueryKeys.all, 'hub', slug] as const
 }
 
-/** Builds shared SSR + client React Query options for the materials directory. */
 export function materialsListQueryOptions() {
   return queryOptions({
     queryKey: materialsQueryKeys.list(),
@@ -16,7 +15,6 @@ export function materialsListQueryOptions() {
   })
 }
 
-/** Builds shared SSR + client React Query options for a material hub page. */
 export function materialHubQueryOptions(slug: string) {
   const normalizedSlug = slug.trim()
   return queryOptions({

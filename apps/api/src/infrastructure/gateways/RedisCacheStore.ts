@@ -14,10 +14,6 @@ function readCounter(results: [Error | null, unknown][] | null): CacheIncrementR
   return { count, ttlMs: remaining === -1 ? -1 : Math.max(1, remaining) }
 }
 
-/**
- * Redis-backed ICacheStore powered by ioredis with fail-open cache reads/writes
- * and automatic InMemoryCacheStore fallback for rate-limit increments.
- */
 export class RedisCacheStore implements ICacheStore {
   private readonly client: Redis
   private readonly fallback = new InMemoryCacheStore()

@@ -12,9 +12,6 @@ const SHORT_ID_SUFFIX_PATTERN = /(?:^|-)([a-z0-9]{10})$/i
 export const PUBLIC_SHORT_ID_LENGTH = 10
 export const PUBLIC_SHORT_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
 
-/**
- * Builds a deterministic, URL-safe lowercase ASCII slug from arbitrary text.
- */
 export function toUrlSlug(value: string): string {
   const expanded = SYMBOL_WORDS.reduce(
     (text, [pattern, word]) => text.replaceAll(pattern, word),

@@ -13,7 +13,6 @@ test('serves discovery and archive markup without JavaScript', async ({
   page,
   archive: _archive
 }) => {
-  // 1. Verify raw SSR HTML (no JavaScript) includes headings, real exam metadata, and JSON-LD
   await expectSsrHtmlContains(page.request, `${STUDENT_URL}/`, [
     '<h1',
     'Clean Algerian PhD Exams &amp; Course Packs.',
@@ -76,7 +75,6 @@ test('serves localized metadata, social images and PDF indexing headers', async 
     'BreadcrumbList'
   ])
 
-  // 1b. Verify Arabic SSR HTML responds with localized title, description, og:locale, og:image, and Vary: Cookie
   await expectSsrHtmlContains(
     page.request,
     { url: `${STUDENT_URL}/`, headers: { Cookie: 'phddz-lang=ar' } },
@@ -89,7 +87,6 @@ test('serves localized metadata, social images and PDF indexing headers', async 
     ]
   )
 
-  // 1c. Verify social image, favicons, manifest, and PDF X-Robots-Tag header
   for (const assetPath of [
     '/og-image.png',
     '/og-image-ar.png',
@@ -118,7 +115,6 @@ test('lists public resources in the sitemap and excludes private routes in robot
   const coeff1Path = `/exams/usthb-artificial-intelligence-2025-coeff-1-${seeded.aiCoeff1.id}`
   const compilationPath = `/courses/usthb-compilation-s5-2024-2025-${seeded.compilationPack.id}`
 
-  // 6. Verify robots.txt blocks /api/, sets Cache-Control, and links sitemap.xml
   const robotsRes = await page.request.get(`${STUDENT_URL}/robots.txt`)
   expect(robotsRes.status()).toBe(200)
   expect(robotsRes.headers()['content-type']).toContain('text/plain')
@@ -128,7 +124,6 @@ test('lists public resources in the sitemap and excludes private routes in robot
   expect(robotsText).toContain('Disallow: /api/')
   expect(robotsText).toContain(`Sitemap: ${STUDENT_URL}/sitemap.xml`)
 
-  // 7. Verify sitemap.xml lists /exams and published exams with <lastmod> and Cache-Control
   const sitemapRes = await page.request.get(`${STUDENT_URL}/sitemap.xml`)
   expect(sitemapRes.status()).toBe(200)
   expect(sitemapRes.headers()['content-type']).toContain('application/xml')

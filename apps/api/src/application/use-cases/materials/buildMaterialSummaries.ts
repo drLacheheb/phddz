@@ -46,10 +46,7 @@ function collectMaterialStats(
   return stats
 }
 
-/**
- * Aggregates exam and non empty course pack counts per canonical material.
- * Materials with zero published usage are excluded (CON-6).
- */
+// Materials without published exams or non-empty course packs stay hidden.
 export function buildMaterialSummaries(
   materials: CategoryItemDto[],
   sources: { exams: StoredExamPaperRecord[]; coursePacks: StoredCoursePackRecord[] }

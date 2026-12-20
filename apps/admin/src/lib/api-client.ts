@@ -15,7 +15,7 @@ async function parseErrorMessage(response: Response): Promise<string> {
       return body.error
     }
   } catch {
-    // Non JSON fallback handled below
+    // Fall back to HTTP status when error response is not JSON.
   }
 
   return `Request failed (${String(response.status)})`

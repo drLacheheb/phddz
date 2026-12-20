@@ -269,10 +269,6 @@ export async function buildPdfFileResponse(
   return buildRangeOrFullResponse({ request, source, headers })
 }
 
-/**
- * Serves authenticated, untrusted community uploads and ZIP bundles with strict
- * attachment disposition, sandbox CSP, no-store caching, and streaming byte-range support.
- */
 export async function buildAttachmentDownloadResponse(
   request: Request,
   options: AttachmentDownloadOptions

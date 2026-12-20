@@ -8,7 +8,6 @@ export const homeQueryKeys = {
   search: (query: string) => [...homeQueryKeys.all, 'search', query] as const
 }
 
-/** Builds shared SSR + client React Query options for home discovery data. */
 export function homeDiscoveryQueryOptions() {
   return queryOptions({
     queryKey: homeQueryKeys.discovery(),
@@ -16,7 +15,6 @@ export function homeDiscoveryQueryOptions() {
   })
 }
 
-/** Builds shared React Query options for home archive typeahead search. */
 export function homeSearchQueryOptions(query: string) {
   const normalizedQuery = query.trim()
   return queryOptions({

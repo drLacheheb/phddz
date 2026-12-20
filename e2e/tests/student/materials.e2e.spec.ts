@@ -10,7 +10,6 @@ test('links exams and courses to their non-empty material hubs', async ({
   page,
   archive: seeded
 }) => {
-  // US-3.4 milestone: clicking a Material tag on a PhD exam opens that Material Hub directly
   await page.goto(`${STUDENT_URL}/exams/${seeded.aiCoeff3.id}`)
   await page.getByRole('link', { name: 'Machine Learning', exact: true }).click()
   await expect(page).toHaveURL(`${STUDENT_URL}/materials/machine-learning`)
@@ -33,7 +32,6 @@ test('links exams and courses to their non-empty material hubs', async ({
     requireActiveNav: true
   })
 
-  // Course-only hub via Course Pack header link omits empty PhD Exams section (CON-6)
   await page.goto(`${STUDENT_URL}/courses/${seeded.compilationPack.id}`)
   await page.getByRole('link', { name: 'Study Compilation Hub' }).click()
   await expect(page).toHaveURL(`${STUDENT_URL}/materials/compilation`)
@@ -42,7 +40,6 @@ test('links exams and courses to their non-empty material hubs', async ({
   await expect(page.getByRole('heading', { name: /^PhD Entrance Exams/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'University Course Packs (1)' })).toBeVisible()
 
-  // Exam-only hub clicked directly from /exams row tag omits empty Course Packs section (CON-6)
   await page.goto(`${STUDENT_URL}/exams`)
   await page
     .getByRole('list', { name: 'Exam papers list' })
@@ -57,7 +54,6 @@ test('excludes unpublished materials from navigation and filtered results', asyn
   page,
   archive: _archive
 }) => {
-  // CON-6: unused material and nonexistent hub both return 404
   const unusedRes = await page.goto(`${STUDENT_URL}/materials/hidden-empty-material`)
   expect(unusedRes?.status()).toBe(404)
   await expect(page.getByText('Material not found')).toBeVisible()
@@ -66,7 +62,6 @@ test('excludes unpublished materials from navigation and filtered results', asyn
     requireActiveNav: true
   })
 
-  // Browse /materials directory via primary navigation and verify counts, filters, and CON-6
   await page
     .getByRole('navigation', { name: 'Primary navigation' })
     .getByRole('link', { name: 'Materials', exact: true })
@@ -82,7 +77,6 @@ test('excludes unpublished materials from navigation and filtered results', asyn
     requireActiveNav: true
   })
 
-  // Quick filter toggles & search
   const scopeGroup = page.getByRole('group', { name: 'Quick filter' })
   await scopeGroup.getByRole('button', { name: 'With PhD Exams', exact: true }).click()
   await expect(page.getByText('3 of 5 materials')).toBeVisible()
@@ -102,7 +96,6 @@ test('excludes unpublished materials from navigation and filtered results', asyn
   await scopeGroup.getByRole('button', { name: 'All', exact: true }).click()
   await expect(page.getByText('5 materials')).toBeVisible()
 
-  // Switch to Arabic (RTL), confirm SSR HTML renders Arabic directly, and audit WCAG
   await page.getByRole('button', { name: 'Change language' }).click()
   await page.getByRole('menuitem', { name: 'Arabic' }).click()
   await expect(page.getByRole('heading', { name: 'المقاييس', level: 1 })).toBeVisible()

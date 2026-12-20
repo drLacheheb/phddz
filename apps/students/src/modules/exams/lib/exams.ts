@@ -109,7 +109,6 @@ function dedupeTrimmedIds(values: readonly string[]): string[] {
   )
 }
 
-/** Normalizes archive filters and optional pageSize for stable query keys and RPC payloads. */
 export function normalizeExamsQueryInput(input: PublicExamsQueryInput): PublicExamsQueryInput {
   const { filters, pageSize } = input
   const normalizedFilters: PublicArchiveFilters = {

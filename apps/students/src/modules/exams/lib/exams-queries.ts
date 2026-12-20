@@ -16,7 +16,6 @@ export const examsQueryKeys = {
   detail: (id: string) => [...examsQueryKeys.all, 'detail', id] as const
 }
 
-/** Builds shared SSR + client React Query options for exam listings. */
 export function examsListQueryOptions(filters: PublicArchiveFilters, pageSize?: number) {
   const input = normalizeExamsQueryInput({
     filters,
@@ -28,7 +27,6 @@ export function examsListQueryOptions(filters: PublicArchiveFilters, pageSize?: 
   })
 }
 
-/** Builds shared SSR + client React Query options for a published exam detail page. */
 export function examDetailQueryOptions(id: string) {
   const normalizedId = id.trim()
   return queryOptions({

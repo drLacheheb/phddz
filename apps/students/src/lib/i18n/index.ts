@@ -10,9 +10,6 @@ type LocaleDictionary = Record<string, unknown>
 
 const loadedDictionaries: Partial<Record<LanguageCode, LocaleDictionary>> = {}
 
-/**
- * Dynamically imports the student translation dictionary for a language and retains it for initial render.
- */
 export async function loadStudentLocale(language: LanguageCode): Promise<LocaleDictionary> {
   const existing = loadedDictionaries[language]
   if (existing) {
@@ -24,17 +21,11 @@ export async function loadStudentLocale(language: LanguageCode): Promise<LocaleD
   return dictionary
 }
 
-/**
- * Returns an i18next initial resource map scoped strictly to the requested request/hydration language.
- */
 export function getStudentLocaleResources(language: LanguageCode): I18nResources {
   const dictionary = loadedDictionaries[language]
   return dictionary ? { [language]: { translation: dictionary } } : {}
 }
 
-/**
- * Resolves the active SSR language on the client before React hydration begins.
- */
 export function readInitialClientLanguage(): LanguageCode {
   if (typeof document !== 'undefined') {
     const docLang = document.documentElement.lang

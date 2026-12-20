@@ -14,9 +14,6 @@ function toNextCount(rawValue: string): number {
   return Number.isFinite(parsed) ? parsed + 1 : 1
 }
 
-/**
- * In-memory ICacheStore backed by lru-cache with TTL expiry and fixed-window counters.
- */
 export class InMemoryCacheStore implements ICacheStore {
   private readonly cache: LRUCache<string, string>
   private readonly maxEntries: number

@@ -16,7 +16,6 @@ import {
   EmptyTitle
 } from 'ui'
 
-/** Shared fallback view rendered when a route loader or Suspense query fails. */
 export default function StudentErrorView({ reset }: ErrorComponentProps) {
   const { t } = useTranslation()
   const router = useRouter()

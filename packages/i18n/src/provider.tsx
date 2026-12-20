@@ -26,9 +26,6 @@ function resolveInstanceLanguage(instance: I18nInstance): LanguageCode {
   return normalizeLanguage(instance.resolvedLanguage ?? instance.language)
 }
 
-/**
- * Provides an initialized i18next instance and cross-tab/lazy-locale synchronization.
- */
 export function I18nProvider({
   initialLanguage = DEFAULT_LANGUAGE,
   resources,

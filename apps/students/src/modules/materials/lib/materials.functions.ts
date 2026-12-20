@@ -9,12 +9,10 @@ const slugInputSchema = z.object({
   slug: z.string().transform((value) => value.trim())
 })
 
-/** Fetches the public materials directory via the server. */
 export const getPublicMaterialsFn = createServerFn({ method: 'GET' }).handler(() =>
   withPublicServerFnCache(() => loadPublicMaterialsServer(getRequest().signal))
 )
 
-/** Fetches a public material hub (linked exams and course packs) via the server (null on 404). */
 export const getPublicMaterialHubFn = createServerFn({ method: 'GET' })
   .validator((input: { slug: string }) => slugInputSchema.parse(input))
   .handler(({ data }) =>

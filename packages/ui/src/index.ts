@@ -1,13 +1,3 @@
-// Utility & lib exports
-export * from './lib/pdf-viewer-math'
-export * from './lib/responsive-page-size'
-export { cn } from './lib/utils'
-
-// Hook exports
-export * from './hooks/use-mobile'
-export * from './hooks/use-responsive-page-size'
-
-// Component exports
 export * from './components/alert'
 export * from './components/alert-dialog'
 export * from './components/attachment'
@@ -47,3 +37,8 @@ export * from './components/toast'
 export * from './components/toggle'
 export * from './components/toggle-group'
 export * from './components/tooltip'
+export * from './hooks/use-mobile'
+export * from './hooks/use-responsive-page-size'
+export * from './lib/pdf-viewer-math'
+export * from './lib/responsive-page-size'
+export { cn } from './lib/utils'

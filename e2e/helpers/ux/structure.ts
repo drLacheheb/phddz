@@ -2,7 +2,6 @@ import { type Audit, describeEl, isInsideOverlay, isVisible } from './context'
 
 export function checkTitleAndLanguage(audit: Audit) {
   const { issues } = audit
-  // 1. Document title (Krug Ch. 6 Trunk Test)
   const docTitle = document.title.trim()
   if (docTitle.length < 4) {
     issues.push({
@@ -13,7 +12,6 @@ export function checkTitleAndLanguage(audit: Audit) {
     })
   }
 
-  // 2. HTML lang <-> dir consistency (Every Layout + Arabic RTL)
   const htmlLang = (document.documentElement.lang || '').toLowerCase()
   const htmlDir = (document.documentElement.dir || getComputedStyle(document.body).direction)
     .toLowerCase()
@@ -37,7 +35,6 @@ export function checkTitleAndLanguage(audit: Audit) {
 
 export function checkDocumentWidth(audit: Audit) {
   const { issues } = audit
-  // 3. Horizontal document overflow (Every Layout Axiom)
   const scrollWidth = document.documentElement.scrollWidth
   const clientWidth = document.documentElement.clientWidth
   if (scrollWidth > clientWidth + 1) {
@@ -52,7 +49,6 @@ export function checkDocumentWidth(audit: Audit) {
 
 export function checkLandmarks(audit: Audit) {
   const { issues } = audit
-  // 4. Landmark <main> count & single <h1> (Krug Ch. 6 + WCAG)
   const visibleMains = Array.from(document.querySelectorAll('main')).filter((el) => isVisible(el))
   if (visibleMains.length !== 1) {
     issues.push({
@@ -78,7 +74,6 @@ export function checkLandmarks(audit: Audit) {
 
 function checkHeadings(audit: Audit, headingRoot: Element, primaryH1?: Element) {
   const { issues, hasModalOverlay } = audit
-  // 5. Heading scale & hierarchy (Refactoring UI Ch. 4)
   const bodyFontSize = parseFloat(getComputedStyle(document.body).fontSize)
   if (primaryH1) {
     const h1FontSize = parseFloat(getComputedStyle(primaryH1).fontSize)
@@ -112,7 +107,6 @@ function checkHeadings(audit: Audit, headingRoot: Element, primaryH1?: Element) 
 
 export function checkSkipLink(audit: Audit) {
   const { cfg, issues } = audit
-  // 6. Skip-to-main-content link (Krug Ch. 12 + WCAG)
   if (cfg.requireSkipLink) {
     const skipLinks = Array.from(document.querySelectorAll('a[href^="#"]')).filter((anchor) => {
       const href = anchor.getAttribute('href') ?? ''
@@ -136,7 +130,6 @@ export function checkSkipLink(audit: Audit) {
 
 export function checkNavigation(audit: Audit) {
   const { cfg, issues } = audit
-  // 7. Active navigation wayfinding (Krug Ch. 6 Trunk Test)
   if (cfg.requireActiveNav) {
     const visibleNavs = Array.from(document.querySelectorAll('nav')).filter((nav) => isVisible(nav))
     if (visibleNavs.length > 0) {
@@ -157,7 +150,6 @@ export function checkNavigation(audit: Audit) {
 
 export function checkLinks(audit: Audit) {
   const { issues, hasModalOverlay } = audit
-  // 8. Dead links & broken hash anchors (Krug Ch. 2 & 6)
   const links = Array.from(document.querySelectorAll('a')).filter(
     (el) => isVisible(el) && (!hasModalOverlay || isInsideOverlay(el))
   )

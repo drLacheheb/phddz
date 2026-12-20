@@ -2,7 +2,6 @@ import { type Audit, describeEl, isVisibleElement } from './context'
 
 export function checkOverlap(audit: Audit) {
   const { hasActiveOverlay, isInsideOverlayLayer } = audit
-  // 8. Pairwise Overlap Detection (within active layer)
   const overlapCandidates = Array.from(
     document.querySelectorAll(
       'header a, header button, main h1, main h2, main h3, main p, main a[href], main button, main input:not([type="hidden"]), main select, main iframe, [role="dialog"] a, [role="dialog"] button, [role="menu"] [role="menuitem"]'
@@ -50,7 +49,6 @@ function checkPair(audit: Audit, a: Element, b: Element) {
 
 export function checkHeader(audit: Audit) {
   const { cfg, issues, headerEl, hasActiveOverlay } = audit
-  // 9. Sticky Header Sanity & Header/Main Separation
   if (headerEl && isVisibleElement(headerEl) && !hasActiveOverlay) {
     const headerRect = headerEl.getBoundingClientRect()
     if (headerRect.height > cfg.maxHeaderHeightPx) {
@@ -111,7 +109,6 @@ function checkSeparation(audit: Audit, headerRect: DOMRect) {
 
 function checkBrand(audit: Audit, headerEl: Element) {
   const { issues, viewportWidth, isRtl } = audit
-  // RTL header mirroring check: brand link should be on the right in RTL, left in LTR
   const brandLink = headerEl.querySelector('a[href="/"]')
   if (brandLink && isVisibleElement(brandLink)) {
     const brandRect = brandLink.getBoundingClientRect()
@@ -135,7 +132,6 @@ function checkBrand(audit: Audit, headerEl: Element) {
 
 export function checkLists(audit: Audit) {
   const { issues } = audit
-  // 10. Stacked List / Card Alignment Consistency
   const lists = Array.from(document.querySelectorAll('main ul[aria-label], main [role="list"]'))
   for (const list of lists) {
     if (!isVisibleElement(list)) {
@@ -167,7 +163,6 @@ export function checkLists(audit: Audit) {
 
 export function checkDrawers(audit: Audit) {
   const { issues, viewportWidth, viewportHeight } = audit
-  // 11. Mobile Form/Detail Drawers must be full-width bottom sheets (never cramped side strips)
   const mobileFormDrawers = Array.from(
     document.querySelectorAll(
       '[data-slot="sheet-content"]:not([data-sidebar="sidebar"]):not([data-nav-drawer="true"]), [data-slot="drawer-popup"]'

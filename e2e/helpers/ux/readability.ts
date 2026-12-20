@@ -70,7 +70,6 @@ export function checkLabels(audit: Audit) {
 }
 
 export function checkFontFloor(audit: Audit) {
-  // 10. Global minimum font-size floor (Refactoring UI Ch. 4)
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   const checkedTextEls = new Set<Element>()
   let node = walker.nextNode()
@@ -106,7 +105,6 @@ function checkText(audit: Audit, parent: Element) {
 
 export function checkInputSize(audit: Audit) {
   const { cfg, issues, isMobileViewport, hasModalOverlay } = audit
-  // 11. Input font-size floor (14px desktop / 16px mobile)
   const minInputPx = isMobileViewport ? cfg.minMobileInputFontSizePx : cfg.minDesktopInputFontSizePx
   const formFields = Array.from(
     document.querySelectorAll(
@@ -133,7 +131,6 @@ export function checkInputSize(audit: Audit) {
 
 export function checkProse(audit: Audit) {
   const { cfg, issues, hasModalOverlay } = audit
-  // 12. Prose line measure (Refactoring UI Ch. 4 + Every Layout Rudiments)
   const paragraphs = Array.from(document.querySelectorAll('main p')).filter(
     (el) => isVisible(el) && (!hasModalOverlay || isInsideOverlay(el))
   )

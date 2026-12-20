@@ -119,7 +119,6 @@ async function seedCatalog(request: APIRequestContext) {
   const os = await ensureCategory(request, 'materials', 'Operating Systems')
   const emptyMaterial = await ensureCategory(request, 'materials', 'Hidden Empty Material')
 
-  // Attach bilingual & shorthand search aliases (US-1.3)
   expect(
     (
       await request.patch(`${ADMIN_URL}/api/admin/categories/universities/${usthb.id}`, {

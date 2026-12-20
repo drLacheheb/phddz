@@ -37,7 +37,6 @@ const isMultiLineElement = (el: Element): boolean => {
   return false
 }
 
-// 7. Occlusion / Clickability Hit-Test (for in-viewport controls not scrolled past clip bounds)
 const isPointWithinScrollClip = (el: Element, x: number, y: number): boolean => {
   let current = el.parentElement
   while (current && current !== document.documentElement) {
@@ -81,7 +80,6 @@ function insideViewport(rect: DOMRect, viewportWidth: number, viewportHeight: nu
 
 export function checkTargets(audit: Audit) {
   const { hasActiveOverlay, isInsideOverlayLayer } = audit
-  // 6. Touch Target Size & Edge Gutter Check
   const interactiveSelector =
     'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="combobox"]'
   const interactiveElements = Array.from(document.querySelectorAll(interactiveSelector)).filter(

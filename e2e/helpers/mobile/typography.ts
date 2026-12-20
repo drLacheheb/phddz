@@ -8,7 +8,6 @@ import {
 
 export function checkDocumentWidth(audit: Audit) {
   const { issues } = audit
-  // 1. Document horizontal overflow
   const docScrollWidth = document.documentElement.scrollWidth
   const docClientWidth = document.documentElement.clientWidth
   if (docScrollWidth > docClientWidth + 1) {
@@ -23,7 +22,6 @@ export function checkDocumentWidth(audit: Audit) {
 
 export function checkViewportBleed(audit: Audit) {
   const { issues, viewportWidth } = audit
-  // 2. Per-element viewport bleed (left < 0 or right > viewportWidth)
   const allElements = Array.from(document.querySelectorAll('body *'))
   const bleedSeen = new Set<string>()
   for (const el of allElements) {
@@ -58,7 +56,6 @@ export function checkViewportBleed(audit: Audit) {
 
 export function checkClipping(audit: Audit) {
   const { hasActiveOverlay, isInsideOverlayLayer } = audit
-  // 3. Unintended text clipping / truncation
   const textElements = Array.from(
     document.querySelectorAll(
       'h1, h2, h3, h4, p, a, button, label, li, th, td, [role="tab"], [role="menuitem"], [role="option"]'
@@ -116,7 +113,6 @@ function overflows(text: DOMRect, box: DOMRect, viewportWidth: number) {
 
 function checkRanges(audit: Audit, el: Element) {
   const { issues, viewportWidth } = audit
-  // Direct text Range check on headings, buttons, and links
   const tag = el.tagName.toLowerCase()
   if (['h1', 'h2', 'h3', 'button', 'a'].includes(tag) && !hasHorizontalScrollAncestor(el)) {
     const elRect = el.getBoundingClientRect()
@@ -190,7 +186,6 @@ function checkFontSize(audit: Audit, parent: Element) {
 export function checkHeading(audit: Audit) {
   const { issues } = audit
   const bodyFontSize = parseFloat(getComputedStyle(document.body).fontSize)
-  // Heading scale & line-height check
   const h1 = document.querySelector('main h1')
   if (h1 && isVisibleElement(h1)) {
     const h1Style = getComputedStyle(h1)
@@ -215,7 +210,6 @@ export function checkHeading(audit: Audit) {
 
 export function checkInputs(audit: Audit) {
   const { cfg, issues, hasActiveOverlay, isInsideOverlayLayer } = audit
-  // 5. iOS Safari 16px Input Auto-Zoom Guard
   const formFields = Array.from(
     document.querySelectorAll(
       'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select'

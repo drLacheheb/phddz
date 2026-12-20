@@ -51,7 +51,6 @@ import {
   DrizzleSubmissionRepository
 } from './infrastructure/repositories'
 
-// 1. Instantiate Infrastructure Repositories & Gateways
 const database = getDatabase()
 export const cacheStore = createCacheStore()
 export const fileStorageGateway = createFileStorageGateway()
@@ -62,7 +61,6 @@ export const examPaperRepository = new DrizzleExamPaperRepository(database)
 export const coursePackRepository = new DrizzleCoursePackRepository(database)
 export const submissionRepository = new DrizzleSubmissionRepository(database)
 
-// 2. Instantiate Application Use Cases with Injected Dependencies
 export const getSetupStatusUseCase = new GetSetupStatusUseCase(adminSetupRepository)
 export const completeInitialSetupUseCase = new CompleteInitialSetupUseCase(
   adminSetupRepository,

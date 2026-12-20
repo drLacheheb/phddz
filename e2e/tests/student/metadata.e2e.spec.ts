@@ -7,7 +7,6 @@ import { expectValidSeoPage } from '../../helpers/seo'
 import { expectUxUiCompliance } from '../../helpers/ux-ui-audit'
 
 test('canonicalizes filtered home and exam URLs', async ({ page, archive: _archive }) => {
-  // 2. Verify / and /exams canonical metadata & JSON-LD
   await page.goto(`${STUDENT_URL}/`)
   await expectValidSeoPage(page, {
     canonicalUrl: `${STUDENT_URL}/`,
@@ -32,7 +31,6 @@ test('canonicalizes filtered home and exam URLs', async ({ page, archive: _archi
     expectedSchemaTypes: ['WebSite', 'CollectionPage']
   })
 
-  // 3. Verify filtered query URL emits noindex, follow while pointing canonical to /exams
   await page.goto(`${STUDENT_URL}/exams?language=FR`)
   await expectValidSeoPage(page, {
     canonicalUrl: `${STUDENT_URL}/exams`,
@@ -48,7 +46,6 @@ test('indexes published course pages and excludes missing packs', async ({
 }) => {
   const compilationPath = `/courses/usthb-compilation-s5-2024-2025-${seeded.compilationPack.id}`
 
-  // 3b. Verify /courses and filtered /courses SEO metadata
   await page.goto(`${STUDENT_URL}/courses`)
   await expectValidSeoPage(page, {
     canonicalUrl: `${STUDENT_URL}/courses`,
@@ -86,7 +83,6 @@ test('sets canonical metadata for material hubs and contribution modes', async (
   page,
   archive: _archive
 }) => {
-  // 3c. Verify /materials directory and Material Hub SEO metadata
   await page.goto(`${STUDENT_URL}/materials`)
   await expectValidSeoPage(page, {
     canonicalUrl: `${STUDENT_URL}/materials`,
@@ -119,7 +115,6 @@ test('sets canonical metadata for material hubs and contribution modes', async (
     expectedH1Count: 1
   })
 
-  // 3d. Verify /contribute SEO metadata
   await page.goto(`${STUDENT_URL}/contribute`)
   await expectValidSeoPage(page, {
     canonicalUrl: `${STUDENT_URL}/contribute`,
@@ -141,7 +136,6 @@ test('gives companion exams distinct titles', async ({ page, archive: seeded }) 
   const coeff3Path = `/exams/usthb-artificial-intelligence-2025-coeff-3-${seeded.aiCoeff3.id}`
   const coeff1Path = `/exams/usthb-artificial-intelligence-2025-coeff-1-${seeded.aiCoeff1.id}`
 
-  // 4. Verify Coeff 3 and Coeff 1 pages pass SEO checks and have distinct <title> tags
   await page.goto(`${STUDENT_URL}${coeff3Path}`)
   const coeff3Seo = await expectValidSeoPage(page, {
     canonicalUrl: `${STUDENT_URL}${coeff3Path}`,
@@ -164,7 +158,6 @@ test('omits canonical links on errors and translates the missing page title', as
   page,
   archive: _archive
 }) => {
-  // 5. Verify entity and global 404 pages return 404, omit canonical, emit noindex, nofollow, and sync title on language toggle
   await page.goto(`${STUDENT_URL}/exams/does-not-exist`)
   await expectValidSeoPage(page, {
     canonicalUrl: null,

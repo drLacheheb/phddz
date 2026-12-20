@@ -182,7 +182,6 @@ describe('Public Discovery & Search HTTP routes (PGlite integration)', () => {
 
   async function attachAliases() {
     const { ctx, usthb, algo } = await seedAliasTargets()
-    // Attach bilingual & shorthand aliases via admin PATCH route (with intentional duplicates)
     const patchUni = await ctx.app.request(`/api/admin/categories/universities/${usthb.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -212,7 +211,6 @@ describe('Public Discovery & Search HTTP routes (PGlite integration)', () => {
 
   it('resolves combined and multilingual aliases across search and archive routes', async () => {
     const { ctx } = await attachAliases()
-    // Global search matches combined university + material aliases (FR, EN, AR, accent-insensitive)
     const combined = (await (
       await ctx.app.request('/api/search?q=bab+ezzouar+complexite')
     ).json()) as PublicSearchResponseDto
@@ -224,7 +222,6 @@ describe('Public Discovery & Search HTTP routes (PGlite integration)', () => {
     ).json()) as PublicSearchResponseDto
     expect(arabic.materials.map((m) => m.name)).toEqual(['Algorithms & Complexity'])
 
-    // Archive query endpoints also resolve aliases seamlessly
     const examsByAlias = (await (
       await ctx.app.request('/api/exams?query=algo')
     ).json()) as PublicExamListResponseDto

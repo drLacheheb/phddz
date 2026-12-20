@@ -104,7 +104,6 @@ function normalizeCategories(values: readonly string[]): CourseSheetCategory[] {
   ) as CourseSheetCategory[]
 }
 
-/** Normalizes course archive filters and optional pageSize for stable query keys and RPC payloads. */
 export function normalizeCoursesQueryInput(
   input: PublicCoursesQueryInput
 ): PublicCoursesQueryInput {

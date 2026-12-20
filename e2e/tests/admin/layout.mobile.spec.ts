@@ -65,7 +65,6 @@ test('filters exams and navigates with the sidebar', async ({
 }) => {
   await auditAdminRouteOnMobile(page, '/exams', 'admin /exams')
 
-  // Audit compact Filters bottom drawer on narrow 360px /exams screen
   await page.setViewportSize({ width: 360, height: 800 })
   await page.getByRole('button', { name: 'Filters' }).tap()
   const examFiltersDrawer = page.getByRole('dialog', { name: 'Filters' })
@@ -87,7 +86,6 @@ test('filters exams and navigates with the sidebar', async ({
   await page.keyboard.press('Escape')
   await expect(examFiltersDrawer).toBeHidden()
 
-  // Audit Publish Exam bottom drawer on narrow 360px screen + Escape dismissal
   await page.getByRole('button', { name: 'Publish Exam' }).first().tap()
   const sheet = page.getByRole('dialog', { name: 'Publish Exam Paper' })
   await expect(sheet).toBeVisible()
@@ -97,7 +95,6 @@ test('filters exams and navigates with the sidebar', async ({
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
 
-  // Audit mobile sidebar drawer + verify auto-close on navigation
   await page.getByRole('button', { name: /Toggle Sidebar/i }).tap()
   const sidebarDialog = page.getByRole('dialog')
   await expect(sidebarDialog).toBeVisible()
@@ -110,7 +107,6 @@ test('filters exams and navigates with the sidebar', async ({
 test('edits a material in a bottom drawer', async ({ adminPage: page, archive: _archive }) => {
   await auditAdminRouteOnMobile(page, '/categories', 'admin /categories')
 
-  // Audit narrow 360px tab switch + Edit Material drawer in EN and AR RTL
   await page.setViewportSize({ width: 360, height: 800 })
   await page.getByRole('tab', { name: /Materials/i }).tap()
   await expectStrictMobileLayout(page, 'admin /categories [narrow-360, Materials tab]')
@@ -133,7 +129,6 @@ test('filters courses and opens the sheet manager', async ({
 }) => {
   await auditAdminRouteOnMobile(page, '/courses', 'admin /courses')
 
-  // Audit compact Filters bottom drawer on narrow 360px /courses screen
   await page.setViewportSize({ width: 360, height: 800 })
   await page.getByRole('button', { name: 'Filters' }).tap()
   const courseFiltersDrawer = page.getByRole('dialog', { name: 'Filters' })
@@ -152,7 +147,6 @@ test('filters courses and opens the sheet manager', async ({
   await page.keyboard.press('Escape')
   await expect(courseFiltersDrawer).toBeHidden()
 
-  // Audit New Course Pack bottom drawer on 360px
   await page.getByRole('button', { name: 'New Course Pack' }).first().tap()
   const packSheet = page.getByRole('dialog', { name: 'New Course Pack' })
   await expect(packSheet).toBeVisible()
@@ -162,7 +156,6 @@ test('filters courses and opens the sheet manager', async ({
   await page.keyboard.press('Escape')
   await expect(packSheet).toBeHidden()
 
-  // Audit Manage Sheets bottom drawer with seeded course pack sheets on 360px
   const manageButton = page.getByRole('button', { name: 'Manage Sheets' }).first()
 
   await manageButton.tap()
@@ -176,7 +169,6 @@ test('filters courses and opens the sheet manager', async ({
 })
 
 test('restores the review drawer after closing a PDF', async ({ adminPage: page }) => {
-  // Ensure at least one rich submission with Drive link + file exists for mobile drawer audit
   const seedRes = await page.request.post('/api/submissions', {
     multipart: {
       mode: 'both',
@@ -194,7 +186,6 @@ test('restores the review drawer after closing a PDF', async ({ adminPage: page 
 
   await auditAdminRouteOnMobile(page, '/submissions', 'admin /submissions')
 
-  // Audit open Review bottom drawer on narrow 360px viewport in EN LTR and AR RTL
   await page.setViewportSize({ width: 360, height: 800 })
   await page.getByRole('button', { name: 'Review submission from @mobile_audit' }).tap()
   const drawer = page.getByRole('dialog', { name: '@mobile_audit' })
@@ -203,7 +194,6 @@ test('restores the review drawer after closing a PDF', async ({ adminPage: page 
   await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, Review Drawer EN]')
   await expectUxUiCompliance(page, 'admin /submissions [narrow-360, Review Drawer EN]')
 
-  // Open full-page custom PDF preview modal from mobile Review Drawer and verify clean return
   await drawer.getByRole('button', { name: 'Preview Mobile_Audit_Exam.pdf' }).tap()
   const mobilePdfPreview = await expectFullPagePdf(page)
   await expectStrictMobileLayout(page, 'admin /submissions [narrow-360, PDF preview]')
@@ -227,6 +217,5 @@ test('restores the review drawer after closing a PDF', async ({ adminPage: page 
   await expect(arDrawer).toBeHidden()
   await switchAdminMobileLanguage(page, 'en')
 
-  // Clean up seeded mobile test submission
   expect((await page.request.delete(`/api/admin/submissions/${seeded.id}`)).status()).toBe(200)
 })

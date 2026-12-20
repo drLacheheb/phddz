@@ -44,7 +44,6 @@ function parseExamsQueryInputServer(input: PublicExamsQueryInput): PublicExamsQu
   )
 }
 
-/** Fetches filtered published exam papers and facets via the server. */
 export const getPublicExamsFn = createServerFn({ method: 'GET' })
   .validator((input: PublicExamsQueryInput) => parseExamsQueryInputServer(input))
   .handler(({ data }) =>
@@ -53,7 +52,6 @@ export const getPublicExamsFn = createServerFn({ method: 'GET' })
     )
   )
 
-/** Fetches a single published exam detail + companion via the server (null on 404). */
 export const getPublicExamDetailFn = createServerFn({ method: 'GET' })
   .validator((input: { id: string }) => detailIdSchema.parse(input))
   .handler(({ data }) =>

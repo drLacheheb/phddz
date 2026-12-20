@@ -12,7 +12,6 @@ const COMPRESSIBLE_EXACT_TYPES = new Set([
 
 const EXCLUDED_STATUS_CODES = new Set([204, 206, 304])
 
-/** Determines whether a Content-Type header represents compressible text or structured data. */
 function isCompressibleMediaType(rawHeader: string | null): boolean {
   const mediaType = rawHeader?.split(';', 1)[0]?.trim().toLowerCase()
   if (!mediaType) {
@@ -34,7 +33,6 @@ function readEffectiveHeader(
   return extraHeaders?.get(name) ?? response.headers.get(name)
 }
 
-/** Checks whether a response should carry `Vary: Accept-Encoding` and consider compression. */
 export function isCompressionEligibleResponse(
   method: string,
   response: Response,
@@ -80,7 +78,6 @@ function parseWeights(header: string) {
   return weights
 }
 
-/** Selects `br` or `gzip` from `Accept-Encoding` using RFC quality weights. */
 export function negotiateAcceptEncoding(header: string | null): CompressionEncoding | null {
   if (!header) {
     return null
@@ -92,7 +89,6 @@ export function negotiateAcceptEncoding(header: string | null): CompressionEncod
   return br >= gzip ? 'br' : 'gzip'
 }
 
-/** Appends `Accept-Encoding` to a `Vary` header value without duplicating `*` or existing tokens. */
 export function mergeVaryAcceptEncoding(existing: string | null): string {
   if (!existing?.trim()) {
     return 'Accept-Encoding'

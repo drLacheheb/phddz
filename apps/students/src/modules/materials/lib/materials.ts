@@ -16,7 +16,6 @@ export function hasActiveMaterialFilters(filters: PublicMaterialFilters): boolea
   return filters.query.trim().length > 0 || filters.only !== ''
 }
 
-/** Filters the already loaded directory instantly on the client (no network round trip). */
 export function filterMaterials(
   items: PublicMaterialSummaryDto[],
   filters: PublicMaterialFilters

@@ -12,18 +12,15 @@ import { expectSsrHtmlContains } from '../../helpers/seo'
 import { expectUxUiCompliance } from '../../helpers/ux-ui-audit'
 
 async function sendFiles(page: Page) {
-  // 1. Landing on /contribute shows only the 3 mode choices (form hidden until a mode is chosen)
   await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Send contribution' })).toHaveCount(0)
 
-  // Pick "Files only": chooser hides, form appears with Change button and dropzone only
   await page.getByRole('button', { name: /Files only/i }).click()
   await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toHaveCount(0)
   await expect(page.getByLabel('Notes, links, or request')).toHaveCount(0)
   await page.getByRole('button', { name: 'Send contribution' }).click()
   await expect(page.getByRole('alert')).toContainText('Attach at least one file before sending.')
 
-  // 2. Multi-file upload (PDF + PNG + ZIP) in "Files only" mode
   const fileInput = page.locator('input[type="file"]')
   await fileInput.setInputFiles([
     { name: 'usthb_raw.pdf', mimeType: 'application/pdf', buffer: SAMPLE_PDF_BUFFER },
@@ -38,13 +35,11 @@ async function sendFiles(page: Page) {
   await expect(page.getByText('scan_page.png')).toBeVisible()
   await expect(page.getByText('archive_pack.zip')).toBeVisible()
 
-  // 3. Reset returns to mode chooser; pick "Text or link" (zero files)
   await page.getByRole('button', { name: 'Send another contribution' }).click()
   await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toBeVisible()
 }
 
 async function verifyArabicForm(page: Page) {
-  // 7. Switch to Arabic RTL on /contribute, verify SSR + WCAG in Light & Dark modes
   await page.getByRole('button', { name: 'Send another contribution' }).click()
   await page.getByRole('button', { name: 'Change language' }).click()
   await page.getByRole('menuitem', { name: 'Arabic' }).click()
@@ -72,13 +67,11 @@ test('accepts files and a private link without publishing either', async ({
   page,
   archive: _archive
 }) => {
-  // Navigate from landing page Community CTA to /contribute without login
   await page.goto(STUDENT_URL)
   await page.getByRole('link', { name: 'Send exams or files' }).click()
   await expect(page).toHaveURL(`${STUDENT_URL}/contribute`)
   await expect(page.getByRole('heading', { name: 'Contribute to PhDDZ' })).toBeVisible()
 
-  // Audit /contribute form in Light and Dark modes (English LTR)
   await expectAccessibleInBothThemes(page, 'student /contribute (English LTR)')
   await expectUxUiCompliance(page, 'student /contribute (English LTR)', {
     requireSkipLink: true,
@@ -103,7 +96,6 @@ test('accepts files and a private link without publishing either', async ({
   await expect(page.getByText('Anonymous')).toBeVisible()
   await expect(page.getByText(privateSentinel)).toBeVisible()
 
-  // 8. CON-2 Private Inbox isolation: no public GET /api/submissions and zero archive leakage
   const publicGetRes = await page.request.get(`${STUDENT_URL}/api/submissions`)
   expect([404, 405]).toContain(publicGetRes.status())
 
@@ -140,7 +132,6 @@ test('keeps the note across navigation and invalid uploads until submission', as
   await page.getByRole('button', { name: /Files & note/i }).click()
   await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
 
-  // Missing file in "Files & note" triggers clear validation error
   await page.getByRole('button', { name: 'Send contribution' }).click()
   await expect(page.getByRole('alert')).toContainText('Attach at least one file before sending.')
 
@@ -152,7 +143,6 @@ test('keeps the note across navigation and invalid uploads until submission', as
   await expect(page.getByRole('alert')).toContainText('malware.exe')
   await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
 
-  // 5. Server-side magic-byte rejection of spoofed PDF preserves the typed note (CON-7)
   await fileInput.setInputFiles({
     name: 'spoofed.pdf',
     mimeType: 'application/pdf',
@@ -163,7 +153,6 @@ test('keeps the note across navigation and invalid uploads until submission', as
   await expect(noteInput).toHaveValue('Keep this note safe while testing invalid files')
   await page.getByRole('button', { name: 'Remove spoofed.pdf' }).click()
 
-  // 6. Combined files + note + optional contributor handle
   await fileInput.setInputFiles({
     name: 'esi_2025.pdf',
     mimeType: 'application/pdf',

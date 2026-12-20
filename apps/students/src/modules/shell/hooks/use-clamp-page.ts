@@ -7,7 +7,6 @@ export interface ClampPageOptions {
   onClamp: (nextPage: number) => void
 }
 
-/** Synchronizes the route page number when server or filtered pagination resolves to a clamped page. */
 export function useClampPage({
   resolvedPage,
   currentPage,

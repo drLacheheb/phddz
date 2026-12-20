@@ -24,7 +24,6 @@ function useLatestCommit(onCommit: (trimmedQuery: string) => void) {
   return { timerRef, commitRef }
 }
 
-/** Manages controlled search input state synced with route search params and debounced commits. */
 export function useDebouncedSearch(
   syncedQuery: string,
   delayMs: number,

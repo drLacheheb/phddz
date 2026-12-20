@@ -1,6 +1,5 @@
 import { type Audit, describeEl, isInsideOverlay, isVisible } from './context'
 
-// 14. Box-in-box nested borders guard (Refactoring UI Ch. 7)
 const ignoredTags = new Set([
   'button',
   'a',
@@ -50,7 +49,6 @@ const isBorderedLayoutBox = (el: Element): boolean => {
 
 export function checkActions(audit: Audit) {
   const { issues, hasModalOverlay } = audit
-  // 13. Single Primary CTA per action container (Refactoring UI Ch. 2)
   const actionContainers = Array.from(
     document.querySelectorAll(
       '[data-slot="sheet-footer"], [data-slot="drawer-footer"], [data-slot="dialog-footer"], [data-slot="alert-dialog-footer"], [data-slot="card-footer"], [data-slot="empty-content"], [data-slot="item-actions"]'
@@ -104,7 +102,6 @@ export function checkBorders(audit: Audit) {
 
 export function checkTablists(audit: Audit) {
   const { issues } = audit
-  // 15. Unintended vertical scrollbar inside horizontal tablists / toolbars
   const tablists = Array.from(document.querySelectorAll('[role="tablist"]')).filter((el) =>
     isVisible(el)
   )

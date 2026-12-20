@@ -110,7 +110,6 @@ export const DEFAULT_HOME_SEARCH: HomeRouteSearch = {
   q: ''
 }
 
-/** Validates `/` search params, mapping legacy `?query=` into canonical `?q=`. */
 export function parseHomeSearch(search: HomeSearchInput): HomeRouteSearch {
   const raw = search as Record<string, unknown>
   return {
@@ -142,7 +141,6 @@ export const DEFAULT_EXAMS_SEARCH: ExamsRouteSearch = {
   page: 1
 }
 
-/** Validates `/exams` search params, supporting both `materialId` and legacy `materialIds`. */
 export function parseExamsSearch(search: ExamsSearchInput): ExamsRouteSearch {
   const raw = search as Record<string, unknown>
   return {
@@ -207,7 +205,6 @@ export const DEFAULT_COURSES_SEARCH: CoursesRouteSearch = {
   page: 1
 }
 
-/** Validates `/courses` search params, supporting legacy `hasCategory`/`hasCours`/`hasTd`/`hasTp`. */
 export function parseCoursesSearch(search: CoursesSearchInput): CoursesRouteSearch {
   const raw = search as Record<string, unknown>
   const tokens = dedupeTokens([raw.has, raw.hasCategory, readLegacyFlagCategories(raw)]).map(

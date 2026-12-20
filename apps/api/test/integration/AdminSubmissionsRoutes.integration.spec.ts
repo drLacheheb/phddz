@@ -187,7 +187,6 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
   })
   it('updates review status and filters the inbox by query and status', async () => {
     const { ctx, filesReceipt } = await seedInbox()
-    // Update status and internal curator note
     const patchRes = await ctx.app.request(`/api/admin/submissions/${filesReceipt.id}`, {
       method: 'PATCH',
       headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
@@ -198,7 +197,6 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     expect(patched.status).toBe('done')
     expect(patched.adminNote).toBe('Verified and formatted for publishing.')
 
-    // Filter by status & query
     const doneList = await ctx.app.request('/api/admin/submissions?status=done&query=publishing', {
       headers: AUTH_HEADER
     })
@@ -206,7 +204,6 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     expect(doneBody.items.map((item) => item.id)).toEqual([filesReceipt.id])
     expect(doneBody.counts).toEqual({ all: 2, new: 1, reviewed: 0, done: 1, archived: 0 })
 
-    // Invalid status or empty patch returns 400
     const badPatch = await ctx.app.request(`/api/admin/submissions/${filesReceipt.id}`, {
       method: 'PATCH',
       headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
@@ -236,7 +233,6 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
     expect(await listBucketFiles(tempStorageDir, 'inbox')).toHaveLength(0)
     expect(await listBucketFiles(tempStorageDir, 'published')).toHaveLength(1)
 
-    // Purged raw files can no longer be downloaded
     expect(
       (
         await ctx.app.request(`/api/admin/submissions/${created.id}/files/${fileId}`, {
@@ -245,14 +241,12 @@ describe('Admin submissions HTTP routes (PGlite integration)', () => {
       ).status
     ).toBe(404)
 
-    // Published catalog PDF remains 100% intact and downloadable
     const examPdfRes = await ctx.app.request(`/api/admin/exams/${publishedExam.id}/file`, {
       headers: AUTH_HEADER
     })
     expect(examPdfRes.status).toBe(200)
     expect(new Uint8Array(await examPdfRes.arrayBuffer())).toEqual(SAMPLE_PDF)
 
-    // Delete submission entirely
     const deleteRes = await ctx.app.request(`/api/admin/submissions/${created.id}`, {
       method: 'DELETE',
       headers: AUTH_HEADER

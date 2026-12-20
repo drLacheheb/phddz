@@ -12,7 +12,6 @@ async function createPack(page: Page) {
   await expect(page).toHaveURL(/\/courses/)
   await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
 
-  // Create a new Course Pack with inline Material creation
   await page.getByRole('button', { name: 'New Course Pack' }).first().click()
   const packSheet = page.getByRole('dialog', { name: 'New Course Pack' })
   await expect(packSheet).toBeVisible()
@@ -34,7 +33,6 @@ async function createPack(page: Page) {
 
   await packSheet.getByRole('button', { name: 'Create & Manage Sheets' }).click()
 
-  // Manage Sheets drawer opens automatically for the new pack
   const sheetsDrawer = page.getByRole('dialog', {
     name: /Manage Sheets: Compilation/i
   })
@@ -44,7 +42,6 @@ async function createPack(page: Page) {
 }
 
 async function orderTutorials(page: Page, sheetsDrawer: Locator) {
-  // Upload two TD PDFs
   const tdUploadChooser = page.waitForEvent('filechooser')
   await sheetsDrawer.getByRole('button', { name: /Drop TD PDFs here/i }).click()
   const chooser = await tdUploadChooser
@@ -65,24 +62,20 @@ async function orderTutorials(page: Page, sheetsDrawer: Locator) {
   await expect(sheetsDrawer.getByText('TD 02 Parsing')).toBeVisible()
   await expect(sheetsDrawer.getByRole('tab', { name: 'TD (2)' })).toBeVisible()
 
-  // Inline rename first TD sheet
   await sheetsDrawer.getByRole('button', { name: 'Rename TD 01 Lexical' }).click()
   const renameInput = sheetsDrawer.getByLabel('New title for TD 01 Lexical')
   await renameInput.fill('TD 01: Lexical Analysis')
   await renameInput.press('Enter')
   await expect(sheetsDrawer.getByText('TD 01: Lexical Analysis')).toBeVisible()
 
-  // Reorder sheets via keyboard-accessible Move down button
   await sheetsDrawer.getByRole('button', { name: 'Move TD 01: Lexical Analysis down' }).click()
   await expect(sheetsDrawer.getByRole('button', { name: 'Move TD 02 Parsing up' })).toBeDisabled()
 
-  // Audit populated Manage Sheets drawer in WCAG
   await expectAccessible(page, '/courses Manage Sheets drawer')
   await expectUxUiCompliance(page, 'admin /courses Manage Sheets drawer')
 }
 
 async function previewLecture(page: Page, sheetsDrawer: Locator) {
-  // Switch to Cours tab and upload 1 Cours PDF
   await sheetsDrawer.getByRole('tab', { name: 'Cours (0)' }).click()
   const coursChooserPromise = page.waitForEvent('filechooser')
   await sheetsDrawer.getByRole('button', { name: /Drop Cours PDFs here/i }).click()
@@ -95,7 +88,6 @@ async function previewLecture(page: Page, sheetsDrawer: Locator) {
   await expect(sheetsDrawer.getByText('Cours Complet')).toBeVisible()
   await expect(sheetsDrawer.getByRole('tab', { name: 'Cours (1)' })).toBeVisible()
 
-  // Open custom PDF preview modal stacked above Manage Sheets drawer; Escape closes only PDF modal
   const previewSheet = sheetsDrawer.getByRole('button', { name: 'Preview Cours Complet' })
   await previewSheet.click()
   const sheetPreview = await expectFullPagePdf(page)
@@ -109,7 +101,6 @@ async function previewLecture(page: Page, sheetsDrawer: Locator) {
 }
 
 async function switchDuringDismissal(page: Page) {
-  // Switch to Arabic (RTL), confirm Manage Sheets drawer flips left, and audit WCAG
   await page.getByRole('button', { name: 'Change language' }).click()
   await page.getByRole('menuitem', { name: 'Arabic' }).click()
   await expect(page.getByRole('heading', { name: 'حزم الدروس' })).toBeVisible()
@@ -147,7 +138,6 @@ async function switchDuringDismissal(page: Page) {
   await arabicDrawer.getByRole('button', { name: 'تم' }).click()
   await expect(arabicDrawer).toBeHidden()
 
-  // Switch back to English and delete the course pack cleanly
   await page.getByRole('button', { name: 'تغيير اللغة' }).click()
   await page.getByRole('menuitem', { name: 'الإنجليزية' }).click()
   await expect(page.getByRole('heading', { name: 'Course Packs' })).toBeVisible()
@@ -162,18 +152,15 @@ test('orders uploaded sheets and returns from preview to the course pack', async
   const sheetsDrawer = await createPack(page)
   await orderTutorials(page, sheetsDrawer)
   await previewLecture(page, sheetsDrawer)
-  // Verify table row displays counts and metadata cleanly
   const packRow = page.getByRole('row', { name: /Compilation.*S5.*USTHB Algiers.*2024\/2025/i })
   await expect(packRow).toBeVisible()
   await expect(packRow.getByText('LMD')).toBeVisible()
   await expect(packRow.getByText('1 Cours · 2 TDs')).toBeVisible()
 
-  // Verify search filter & reset
   await page.getByLabel('Filter course packs').fill('Compilation')
   await expect(packRow).toBeVisible()
   await page.getByRole('button', { name: 'Reset' }).click()
 
-  // WCAG audit in Light and Dark themes
   await expectAccessibleInBothThemes(page, '/courses (populated)')
   await expectUxUiCompliance(page, 'admin /courses (populated)', { requireActiveNav: true })
 

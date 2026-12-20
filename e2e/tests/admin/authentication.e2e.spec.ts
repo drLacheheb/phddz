@@ -24,7 +24,6 @@ test('creates the first admin and locks setup', async ({ page }) => {
   await expect(page).toHaveURL(/\/exams/)
   await expect(page.getByRole('heading', { name: 'PhD Exams' })).toBeVisible()
 
-  // Setup route must stay permanently locked after first admin exists
   await page.goto('/setup')
   await expect(page).toHaveURL(/\/exams/)
 })
@@ -39,7 +38,6 @@ test('signs out and keeps setup locked', async ({ page, adminRequest: _admin }) 
   await expectUxUiCompliance(page, 'admin /login')
   await expectVisibleKeyboardFocus(page, 'admin /login')
 
-  // Visiting /setup while signed out after setup completes must redirect to /login
   await page.goto('/setup')
   await expect(page).toHaveURL(/\/login/)
 })

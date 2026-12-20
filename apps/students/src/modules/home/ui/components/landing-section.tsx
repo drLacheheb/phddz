@@ -17,10 +17,6 @@ interface LandingSectionProps {
   children: ReactNode
 }
 
-/**
- * Shared full-viewport band wrapper for `/` landing sections so every section
- * consistently fills the screen height below the sticky header.
- */
 export default function LandingSection({
   id,
   labelledBy,

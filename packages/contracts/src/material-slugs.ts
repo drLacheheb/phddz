@@ -1,9 +1,5 @@
 import { toUrlSlug } from './schemas/slugs'
 
-/**
- * Builds a deterministic, URL safe ASCII slug from a material name.
- * Examples: `Machine Learning` to `machine-learning`, `C++` to `c-plus-plus`.
- */
 export function toMaterialSlug(name: string): string {
   return toUrlSlug(name)
 }

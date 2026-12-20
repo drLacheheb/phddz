@@ -8,7 +8,6 @@ function decodeQueryValue(existing: unknown, value: string): string | string[] {
   return value
 }
 
-/** Parses URL query strings into plain string / string[] values without JSON-coercing digits. */
 export function parseSearchParams(searchStr: string): Record<string, unknown> {
   const query = searchStr.startsWith('?') ? searchStr.slice(1) : searchStr
   const params = new URLSearchParams(query)
@@ -51,7 +50,6 @@ function appendSearchEntry(params: URLSearchParams, key: string, value: unknown)
   }
 }
 
-/** Serializes route search objects using native URLSearchParams (arrays repeat keys cleanly). */
 export function stringifySearchParams(search: object): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(search)) {
@@ -70,7 +68,6 @@ function isSearchEntryDefault(value: unknown, defaultValue: unknown): boolean {
   return value === defaultValue
 }
 
-/** Strips default-valued search fields when serializing URLs or computing SEO state. */
 export function stripDefaultSearchValues<T extends object>(
   search: T,
   defaults: Partial<T>

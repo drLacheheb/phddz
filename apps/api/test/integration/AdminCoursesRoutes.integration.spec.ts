@@ -146,7 +146,6 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
   }
 
   async function uploadTutorials(app: Hono, pack: CoursePackDetailDto) {
-    // Upload two TD PDFs in order
     const uploadForm = new FormData()
     uploadForm.set('category', 'td')
     uploadForm.append(
@@ -178,7 +177,6 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
   it('orders sheets and streams a replacement under its new name', async () => {
     const { app, pack } = await createPack()
     const { firstSheet, secondSheet } = await uploadTutorials(app, pack)
-    // Reorder sheets
     const reorderRes = await patchJson(app, `/api/admin/courses/${pack.id}/sheets/reorder`, {
       category: 'td',
       sheetIds: [secondSheet.id, firstSheet.id]
@@ -187,7 +185,6 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
     const reordered = (await reorderRes.json()) as { items: CourseSheetDto[] }
     expect(reordered.items.map((item) => item.id)).toEqual([secondSheet.id, firstSheet.id])
 
-    // Rename & replace PDF on firstSheet
     const replaceForm = new FormData()
     replaceForm.set('title', 'TD 01: Lexical Analysis')
     replaceForm.set(
@@ -204,7 +201,6 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
     expect(replaced.fileSizeBytes).toBe(SAMPLE_PDF_B.byteLength)
     expect(await countStoredPublishedFiles(tempStorageDir)).toBe(2)
 
-    // Stream file inline & attachment
     const fileRes = await app.request(
       `/api/admin/courses/${pack.id}/sheets/${firstSheet.id}/file?download=1`
     )
@@ -219,19 +215,16 @@ describe('Admin Course Packs HTTP routes (PGlite integration)', () => {
   it('protects linked categories until pack deletion and removes both files', async () => {
     const { app, pack, uni } = await createPack()
     await uploadTutorials(app, pack)
-    // Linked university and material cannot be deleted while referenced by a course pack
     const blockedUniDelete = await app.request(`/api/admin/categories/universities/${uni.id}`, {
       method: 'DELETE'
     })
     expect(blockedUniDelete.status).toBe(409)
 
-    // Filter packs by query & semester
     const listRes = await app.request('/api/admin/courses?semester=S5&query=compilation')
     const listed = (await listRes.json()) as { items: CoursePackDto[] }
     expect(listed.items).toHaveLength(1)
     expect(listed.items[0]?.counts.td).toBe(2)
 
-    // Delete entire pack and confirm all PDFs are removed from disk
     const deletePackRes = await app.request(`/api/admin/courses/${pack.id}`, { method: 'DELETE' })
     expect(deletePackRes.status).toBe(200)
     expect(await countStoredPublishedFiles(tempStorageDir)).toBe(0)

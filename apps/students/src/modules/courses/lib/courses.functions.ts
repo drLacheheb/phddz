@@ -52,7 +52,6 @@ function parseCoursesQueryInputServer(input: PublicCoursesQueryInput): PublicCou
   )
 }
 
-/** Fetches filtered published course packs and facets via the server. */
 export const getPublicCoursesFn = createServerFn({ method: 'GET' })
   .validator((input: PublicCoursesQueryInput) => parseCoursesQueryInputServer(input))
   .handler(({ data }) =>
@@ -61,7 +60,6 @@ export const getPublicCoursesFn = createServerFn({ method: 'GET' })
     )
   )
 
-/** Fetches a single published course pack detail via the server (null on 404). */
 export const getPublicCourseDetailFn = createServerFn({ method: 'GET' })
   .validator((input: { id: string }) => detailIdSchema.parse(input))
   .handler(({ data }) =>

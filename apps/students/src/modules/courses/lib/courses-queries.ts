@@ -16,7 +16,6 @@ export const coursesQueryKeys = {
   detail: (id: string) => [...coursesQueryKeys.all, 'detail', id] as const
 }
 
-/** Builds shared SSR + client React Query options for course pack listings. */
 export function coursesListQueryOptions(filters: PublicCourseFilters, pageSize?: number) {
   const input = normalizeCoursesQueryInput({
     filters,
@@ -28,7 +27,6 @@ export function coursesListQueryOptions(filters: PublicCourseFilters, pageSize?:
   })
 }
 
-/** Builds shared SSR + client React Query options for a published course pack detail page. */
 export function courseDetailQueryOptions(id: string) {
   const normalizedId = id.trim()
   return queryOptions({
