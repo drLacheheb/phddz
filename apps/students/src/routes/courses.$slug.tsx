@@ -1,11 +1,11 @@
-import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect, stripSearchParams } from '@tanstack/react-router'
 import {
   extractPublicResourceId,
   getCoursePackDetailPath,
   getCoursePackSlug
 } from 'contracts/client'
 
-import { parseCourseDetailSearch } from '@/lib/route-search'
+import { DEFAULT_COURSE_DETAIL_SEARCH, parseCourseDetailSearch } from '@/lib/route-search'
 import { courseDetailQueryOptions } from '@/modules/courses/lib/courses-queries'
 import CoursePackDetailView, {
   MissingCoursePackView
@@ -14,7 +14,10 @@ import { buildCourseDetailSeo } from '@/modules/seo/lib/seo-detail-pages'
 import { buildErrorRouteHead, buildRouteHead } from '@/modules/seo/lib/seo-head'
 
 export const Route = createFileRoute('/courses/$slug')({
-  validateSearch: (search) => parseCourseDetailSearch(search),
+  validateSearch: parseCourseDetailSearch,
+  search: {
+    middlewares: [stripSearchParams(DEFAULT_COURSE_DETAIL_SEARCH)]
+  },
   loader: async ({ context, params }) => {
     const id = extractPublicResourceId(params.slug)
     const pack = id ? await context.queryClient.query(courseDetailQueryOptions(id)) : null

@@ -43,7 +43,7 @@ function useContributeForm() {
   const { t } = useTranslation()
   const search = contributeRouteApi.useSearch()
   const navigate = contributeRouteApi.useNavigate()
-  const mode: SubmissionMode | null = search.mode ?? null
+  const mode: SubmissionMode | null = search.mode || null
 
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')

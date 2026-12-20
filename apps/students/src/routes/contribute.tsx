@@ -1,12 +1,15 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
-import { parseContributeSearch } from '@/lib/route-search'
+import { DEFAULT_CONTRIBUTE_SEARCH, parseContributeSearch } from '@/lib/route-search'
 import ContributeView from '@/modules/contribute/ui/views/contribute-view'
 import { buildContributeSeo } from '@/modules/seo/lib/seo-archive-pages'
 import { buildRouteHead } from '@/modules/seo/lib/seo-head'
 
 export const Route = createFileRoute('/contribute')({
-  validateSearch: (search) => parseContributeSearch(search),
+  validateSearch: parseContributeSearch,
+  search: {
+    middlewares: [stripSearchParams(DEFAULT_CONTRIBUTE_SEARCH)]
+  },
   head: ({ match }) => {
     const { siteUrl, initialLanguage } = match.context
     const seo = buildContributeSeo(siteUrl, initialLanguage)

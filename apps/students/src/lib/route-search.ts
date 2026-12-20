@@ -271,19 +271,27 @@ export function parseMaterialsSearch(search: MaterialsSearchInput): MaterialsRou
 }
 
 export interface CourseDetailRouteSearch {
-  sheet?: string | undefined
+  sheet: string
 }
 
-export function parseCourseDetailSearch(search: Record<string, unknown>): CourseDetailRouteSearch {
-  const sheet = toOptionalTrimmedString(search.sheet)
-  return sheet ? { sheet } : {}
+export type CourseDetailSearchInput = Partial<CourseDetailRouteSearch> & SearchSchemaInput
+
+export const DEFAULT_COURSE_DETAIL_SEARCH: CourseDetailRouteSearch = { sheet: '' }
+
+export function parseCourseDetailSearch(search: CourseDetailSearchInput): CourseDetailRouteSearch {
+  const raw = search as Record<string, unknown>
+  return { sheet: toTrimmedString(raw.sheet) }
 }
 
 export interface ContributeRouteSearch {
-  mode?: SubmissionMode | undefined
+  mode: '' | SubmissionMode
 }
 
-export function parseContributeSearch(search: Record<string, unknown>): ContributeRouteSearch {
-  const mode = toOptionalEnum(search.mode, VALID_SUBMISSION_MODES)
-  return mode ? { mode } : {}
+export type ContributeSearchInput = Partial<ContributeRouteSearch> & SearchSchemaInput
+
+export const DEFAULT_CONTRIBUTE_SEARCH: ContributeRouteSearch = { mode: '' }
+
+export function parseContributeSearch(search: ContributeSearchInput): ContributeRouteSearch {
+  const raw = search as Record<string, unknown>
+  return { mode: toEnumOrEmpty(raw.mode, VALID_SUBMISSION_MODES) }
 }
