@@ -8,7 +8,7 @@ import { nitro } from 'nitro/vite'
 import { pdfAssets } from 'ui/pdf-assets'
 import { defineConfig } from 'vite'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   server: {
     port: 5175
   },
@@ -16,7 +16,41 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src')
-    }
+    },
+    dedupe: ['react', 'react-dom']
   },
-  plugins: [devtools(), nitro(), tailwindcss(), tanstackStart(), react(), pdfAssets('assets')]
-})
+  environments:
+    command === 'build'
+      ? {
+          ssr: {
+            resolve: {
+              noExternal: true
+            }
+          }
+        }
+      : undefined,
+  build: {
+    copyPublicDir: true,
+    assetsInlineLimit: 0
+  },
+  plugins: [
+    devtools(),
+    nitro({
+      serverDir: './src/server',
+      alias: {
+        '@': path.resolve(import.meta.dirname, './src')
+      },
+      wasm: false,
+      compressPublicAssets: { gzip: true, brotli: true, zstd: false },
+      routeRules: {
+        '/assets/**': {
+          headers: { 'cache-control': 'public, max-age=31536000, immutable' }
+        }
+      }
+    }),
+    tailwindcss(),
+    tanstackStart(),
+    react(),
+    pdfAssets('assets')
+  ]
+}))
