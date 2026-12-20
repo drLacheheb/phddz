@@ -32,6 +32,8 @@ interface ServerJsonRequestOptions<T> {
   signal?: AbortSignal
 }
 
+const UPSTREAM_API_TIMEOUT_MS = 10_000
+
 export function getApiBaseUrl(): string {
   return process.env.API_INTERNAL_URL ?? process.env.PUBLIC_API_URL ?? 'http://localhost:4000'
 }
@@ -61,7 +63,9 @@ function requestValidatedServerJson<T>(options: ServerJsonRequestOptions<T>): Pr
 async function requestValidatedServerJson<T>(
   options: ServerJsonRequestOptions<T>
 ): Promise<T | null> {
-  const response = await fetch(`${getApiBaseUrl()}${options.path}`, { signal: options.signal })
+  const timeoutSignal = AbortSignal.timeout(UPSTREAM_API_TIMEOUT_MS)
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal
+  const response = await fetch(`${getApiBaseUrl()}${options.path}`, { signal })
   if (!response.ok) {
     await response.body?.cancel()
     if (response.status === 404 && options.nullOnNotFound) {
