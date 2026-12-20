@@ -10,7 +10,7 @@ import { defineConfig } from 'vite'
 
 export default defineConfig(({ command }) => ({
   server: {
-    port: 5175
+    port: 5174
   },
   publicDir: path.resolve(import.meta.dirname, '../../packages/ui/public'),
   resolve: {
