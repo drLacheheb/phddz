@@ -47,7 +47,6 @@ export default function MaterialsSpotlightSection({
 
           <Link
             to="/materials"
-            preload="intent"
             className={cn(
               buttonVariants({ variant: 'outline', size: 'default' }),
               'shrink-0 w-fit tabular-nums'
@@ -64,7 +63,6 @@ export default function MaterialsSpotlightSection({
               <Link
                 to="/materials/$slug"
                 params={{ slug: material.slug }}
-                preload="intent"
                 className="group/hub block w-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <Card className="h-full justify-between transition-colors duration-100 group-hover/hub:bg-muted/50">

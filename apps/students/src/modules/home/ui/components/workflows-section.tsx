@@ -47,7 +47,6 @@ function ExamsWorkflowCard({
             <Link
               to="/exams/$slug"
               params={{ slug: getExamSlug(highlightExam) }}
-              preload="intent"
               className="min-h-11 p-3 rounded-md bg-muted/40 hover:bg-muted/70 transition-colors flex flex-wrap items-center justify-between gap-2"
             >
               <span className="text-xs font-medium tabular-nums">
@@ -68,7 +67,6 @@ function ExamsWorkflowCard({
       <CardFooter className="p-0">
         <Link
           to="/exams"
-          preload="intent"
           className="min-h-11 sm:min-h-0 inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
         >
           <span>{t('home.workflows.examsCta')}</span>
@@ -111,7 +109,6 @@ function CoursesWorkflowCard({ totalCoursePacks }: { totalCoursePacks: number })
                   <Link
                     to="/courses"
                     search={{ semester }}
-                    preload="intent"
                     aria-label={t('home.workflows.semesterJumpAria', { semester })}
                   />
                 }
@@ -126,7 +123,6 @@ function CoursesWorkflowCard({ totalCoursePacks }: { totalCoursePacks: number })
       <CardFooter className="p-0">
         <Link
           to="/courses"
-          preload="intent"
           className="min-h-11 sm:min-h-0 inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
         >
           <span>{t('home.workflows.coursesCta')}</span>

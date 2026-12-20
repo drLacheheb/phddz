@@ -52,7 +52,6 @@ export function MissingCoursePackView() {
         <EmptyContent>
           <Link
             to="/courses"
-            preload="intent"
             className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
           >
             <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
@@ -113,7 +112,6 @@ function CoursePackHeader({ pack }: { pack: CoursePackDetailDto }) {
       <Link
         to="/materials/$slug"
         params={{ slug: materialSlug }}
-        preload="intent"
         className={cn(buttonVariants({ variant: 'outline', size: 'default' }), 'shrink-0 w-fit')}
       >
         <span>{t('courses.detail.exploreMaterial', { material: pack.materialName })}</span>
@@ -138,13 +136,7 @@ function CoursePackDetailContent({ pack }: { pack: CoursePackDetailDto }) {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink
-                render={
-                  <Link
-                    to="/courses"
-                    preload="intent"
-                    className="inline-flex items-center gap-1.5"
-                  />
-                }
+                render={<Link to="/courses" className="inline-flex items-center gap-1.5" />}
               >
                 <ArrowLeft className="size-3.5 rtl:rotate-180" aria-hidden="true" />
                 <span>{t('courses.detail.backToCourses')}</span>

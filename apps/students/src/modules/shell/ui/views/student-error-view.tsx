@@ -54,11 +54,7 @@ export default function StudentErrorView({ reset }: ErrorComponentProps) {
               <RotateCcw aria-hidden="true" />
               <span>{t('common.retry')}</span>
             </Button>
-            <Link
-              to="/"
-              preload="intent"
-              className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
-            >
+            <Link to="/" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
               <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
               <span>{t('errorPage.goHome')}</span>
             </Link>

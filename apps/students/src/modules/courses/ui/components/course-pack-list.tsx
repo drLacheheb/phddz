@@ -75,7 +75,6 @@ function CoursePackRow({ pack }: { pack: CoursePackDto }) {
               <Link
                 to="/courses/$slug"
                 params={{ slug: packSlug }}
-                preload="intent"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {pack.materialName}
@@ -114,7 +113,6 @@ function CoursePackRow({ pack }: { pack: CoursePackDto }) {
         <Link
           to="/courses/$slug"
           params={{ slug: packSlug }}
-          preload="intent"
           className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
         >
           <span>{t('courses.openPack')}</span>
@@ -189,7 +187,6 @@ export default function CoursePackList({
           ) : (
             <Link
               to="/contribute"
-              preload="intent"
               className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
             >
               {t('home.community.cta')}

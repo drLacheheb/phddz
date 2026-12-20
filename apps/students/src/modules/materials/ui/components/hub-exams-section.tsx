@@ -54,7 +54,6 @@ function HubExamRow({
               <Link
                 to="/exams/$slug"
                 params={{ slug: examSlug }}
-                preload="intent"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {exam.specialtyName}
@@ -77,13 +76,7 @@ function HubExamRow({
               <Badge
                 key={material.id}
                 variant="secondary"
-                render={
-                  <Link
-                    to="/materials/$slug"
-                    params={{ slug: getMaterialSlug(material) }}
-                    preload="intent"
-                  />
-                }
+                render={<Link to="/materials/$slug" params={{ slug: getMaterialSlug(material) }} />}
               >
                 {material.name}
               </Badge>
@@ -153,7 +146,6 @@ export default function HubExamsSection({
         <Link
           to="/exams"
           search={{ materialId: [materialId] }}
-          preload="intent"
           className="min-h-7 sm:min-h-0 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
           <span>{t('materials.hub.filterInExams')}</span>

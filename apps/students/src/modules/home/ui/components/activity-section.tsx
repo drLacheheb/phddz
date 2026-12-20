@@ -44,7 +44,6 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
               <Link
                 to="/exams/$slug"
                 params={{ slug: examSlug }}
-                preload="intent"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {exam.specialtyName}
@@ -60,7 +59,6 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
           <Link
             to="/exams/$slug"
             params={{ slug: examSlug }}
-            preload="intent"
             aria-label={`${t('archive.preview')} ${exam.specialtyName}`}
             className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
           >
@@ -91,7 +89,6 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
             <Link
               to="/courses/$slug"
               params={{ slug: packSlug }}
-              preload="intent"
               className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
             >
               {pack.materialName}
@@ -108,7 +105,6 @@ function RecentFeedRow({ entry }: { entry: RecentArchiveItemDto }) {
         <Link
           to="/courses/$slug"
           params={{ slug: packSlug }}
-          preload="intent"
           aria-label={`${t('courses.openPack')} ${pack.materialName}`}
           className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
         >
@@ -180,7 +176,6 @@ export default function ActivitySection({ recentItems, activeUniversities }: Act
                     key={university.id}
                     to={university.examCount > 0 ? '/exams' : '/courses'}
                     search={{ universityId: university.id }}
-                    preload="intent"
                     className="group/uni min-h-11 px-4 py-3 flex items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
                   >
                     <span className="text-sm font-medium text-foreground min-w-0 truncate">

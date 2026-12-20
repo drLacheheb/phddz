@@ -104,7 +104,6 @@ function HeroPrimaryCtas() {
     <div className="w-full sm:w-auto flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 pt-1">
       <Link
         to="/exams"
-        preload="intent"
         className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full sm:w-auto px-4')}
       >
         <span>{t('home.hero.browseExams')}</span>
@@ -112,7 +111,6 @@ function HeroPrimaryCtas() {
       </Link>
       <Link
         to="/courses"
-        preload="intent"
         className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full sm:w-auto px-4')}
       >
         <span>{t('home.hero.browseCourses')}</span>

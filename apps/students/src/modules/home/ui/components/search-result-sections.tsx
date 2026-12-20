@@ -68,18 +68,10 @@ export function SearchEmptyResults({ onClearSearch }: { onClearSearch: () => voi
         <Button type="button" variant="default" size="default" onClick={onClearSearch}>
           {t('common.clearSearch')}
         </Button>
-        <Link
-          to="/exams"
-          preload="intent"
-          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
-        >
+        <Link to="/exams" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
           {t('home.hero.browseExams')}
         </Link>
-        <Link
-          to="/courses"
-          preload="intent"
-          className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
-        >
+        <Link to="/courses" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
           {t('home.hero.browseCourses')}
         </Link>
       </EmptyContent>
@@ -105,7 +97,7 @@ export function MatchingMaterialsRow({
         <Badge
           key={material.id}
           variant="secondary"
-          render={<Link to="/materials/$slug" params={{ slug: material.slug }} preload="intent" />}
+          render={<Link to="/materials/$slug" params={{ slug: material.slug }} />}
         >
           {material.name}
         </Badge>

@@ -51,11 +51,7 @@ export function MissingExamView() {
           <EmptyDescription>{t('preview.notFoundDescription')}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Link
-            to="/exams"
-            preload="intent"
-            className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
-          >
+          <Link to="/exams" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
             <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
             <span>{t('preview.backToExams')}</span>
           </Link>
@@ -78,9 +74,7 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
-              render={
-                <Link to="/exams" preload="intent" className="inline-flex items-center gap-1.5" />
-              }
+              render={<Link to="/exams" className="inline-flex items-center gap-1.5" />}
             >
               <ArrowLeft className="size-3.5 rtl:rotate-180" aria-hidden="true" />
               <span>{t('preview.backToExams')}</span>
@@ -117,13 +111,7 @@ function ExamPreviewContent({ detail }: { detail: PublicExamDetailResponseDto })
               <Badge
                 key={material.id}
                 variant="secondary"
-                render={
-                  <Link
-                    to="/materials/$slug"
-                    params={{ slug: getMaterialSlug(material) }}
-                    preload="intent"
-                  />
-                }
+                render={<Link to="/materials/$slug" params={{ slug: getMaterialSlug(material) }} />}
               >
                 {material.name}
               </Badge>

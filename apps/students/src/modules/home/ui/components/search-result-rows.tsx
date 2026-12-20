@@ -38,7 +38,6 @@ export function ExamSearchRow({
               <Link
                 to="/exams/$slug"
                 params={{ slug: examSlug }}
-                preload="intent"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {exam.specialtyName}
@@ -59,7 +58,6 @@ export function ExamSearchRow({
                 <Link
                   to="/materials/$slug"
                   params={{ slug: getMaterialSlug(material) }}
-                  preload="intent"
                   title={material.name}
                 />
               }
@@ -111,7 +109,6 @@ export function CoursePackSearchRow({ pack }: { pack: CoursePackDto }) {
               <Link
                 to="/courses/$slug"
                 params={{ slug: packSlug }}
-                preload="intent"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {pack.materialName}
@@ -149,7 +146,6 @@ export function CoursePackSearchRow({ pack }: { pack: CoursePackDto }) {
         <Link
           to="/courses/$slug"
           params={{ slug: packSlug }}
-          preload="intent"
           className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
         >
           <span>{t('courses.openPack')}</span>

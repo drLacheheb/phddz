@@ -41,7 +41,6 @@ export default function CompanionPaperStrip({ companion }: CompanionPaperStripPr
         <Link
           to="/exams/$slug"
           params={{ slug: companionSlug }}
-          preload="intent"
           className={cn(buttonVariants({ variant: 'outline', size: 'default' }), 'shrink-0')}
         >
           <span className="tabular-nums">

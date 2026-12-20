@@ -34,7 +34,6 @@ function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
               <Link
                 to="/courses/$slug"
                 params={{ slug: packSlug }}
-                preload="intent"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {pack.universityName}
@@ -73,7 +72,6 @@ function HubCoursePackRow({ pack }: { pack: CoursePackDto }) {
         <Link
           to="/courses/$slug"
           params={{ slug: packSlug }}
-          preload="intent"
           className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
         >
           <span>{t('courses.openPack')}</span>
@@ -117,7 +115,6 @@ export default function HubCoursesSection({
         <Link
           to="/courses"
           search={{ materialId }}
-          preload="intent"
           className="min-h-7 sm:min-h-0 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
         >
           <span>{t('materials.hub.browseCourses')}</span>

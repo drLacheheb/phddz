@@ -29,7 +29,6 @@ function MaterialCard({ material }: { material: PublicMaterialSummaryDto }) {
       <Link
         to="/materials/$slug"
         params={{ slug: material.slug }}
-        preload="intent"
         className="group/material block w-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <Card className="h-full justify-between transition-colors duration-100 group-hover/material:bg-muted/50">
@@ -90,7 +89,6 @@ function MaterialEmptyState({
         ) : (
           <Link
             to="/contribute"
-            preload="intent"
             className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
           >
             {t('home.community.cta')}

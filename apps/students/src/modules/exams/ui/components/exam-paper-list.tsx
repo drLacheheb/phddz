@@ -84,7 +84,6 @@ function ExamPaperRow({ exam, selectedMaterialIds, onPreview }: ExamPaperRowProp
               <Link
                 to="/exams/$slug"
                 params={{ slug: examSlug }}
-                preload="intent"
                 className="inline-flex items-center min-h-7 sm:min-h-0 hover:underline underline-offset-4"
               >
                 {exam.specialtyName}
@@ -107,13 +106,7 @@ function ExamPaperRow({ exam, selectedMaterialIds, onPreview }: ExamPaperRowProp
               <Badge
                 key={material.id}
                 variant={isSelected ? 'default' : 'secondary'}
-                render={
-                  <Link
-                    to="/materials/$slug"
-                    params={{ slug: getMaterialSlug(material) }}
-                    preload="intent"
-                  />
-                }
+                render={<Link to="/materials/$slug" params={{ slug: getMaterialSlug(material) }} />}
               >
                 {material.name}
               </Badge>
@@ -217,7 +210,6 @@ export default function ExamPaperList({
           ) : (
             <Link
               to="/contribute"
-              preload="intent"
               className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
             >
               {t('home.community.cta')}

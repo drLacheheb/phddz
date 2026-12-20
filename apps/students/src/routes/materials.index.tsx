@@ -1,11 +1,6 @@
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
-import {
-  DEFAULT_MATERIALS_SEARCH,
-  parseMaterialsSearch,
-  stringifySearchParams,
-  stripDefaultSearchValues
-} from '@/lib/route-search'
+import { DEFAULT_MATERIALS_SEARCH, parseMaterialsSearch } from '@/lib/route-search'
 import { materialsListQueryOptions } from '@/modules/materials/lib/materials-queries'
 import MaterialsDirectoryView from '@/modules/materials/ui/views/materials-directory-view'
 import { buildMaterialsDirectorySeo } from '@/modules/seo/lib/seo-archive-pages'
@@ -26,9 +21,7 @@ export const Route = createFileRoute('/materials/')({
     }
     const { siteUrl, initialLanguage } = match.context
     const materials = loaderData?.data.items ?? []
-    const isFilteredView = Boolean(
-      stringifySearchParams(stripDefaultSearchValues(match.search, DEFAULT_MATERIALS_SEARCH))
-    )
+    const isFilteredView = Boolean(match.search.query || match.search.only || match.search.page > 1)
     const seo = buildMaterialsDirectorySeo(siteUrl, initialLanguage, materials)
     return buildRouteHead({
       siteUrl,

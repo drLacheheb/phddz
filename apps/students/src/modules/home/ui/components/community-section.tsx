@@ -42,11 +42,7 @@ export default function CommunitySection() {
           ))}
         </ul>
 
-        <Link
-          to="/contribute"
-          preload="intent"
-          className={cn(buttonVariants({ size: 'lg' }), 'gap-1.5')}
-        >
+        <Link to="/contribute" className={cn(buttonVariants({ size: 'lg' }), 'gap-1.5')}>
           <span>{t('home.community.cta')}</span>
           <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
         </Link>

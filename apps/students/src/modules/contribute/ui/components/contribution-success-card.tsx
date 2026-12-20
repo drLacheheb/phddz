@@ -98,7 +98,6 @@ export default function ContributionSuccessCard({
         </Button>
         <Link
           to="/exams"
-          preload="intent"
           className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'gap-1.5')}
         >
           <span>{t('contribute.success.browseArchive')}</span>

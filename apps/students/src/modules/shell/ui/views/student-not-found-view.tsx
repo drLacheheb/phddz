@@ -33,24 +33,18 @@ export default function StudentNotFoundView() {
         </EmptyHeader>
         <EmptyContent>
           <div className="w-full flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2">
-            <Link
-              to="/"
-              preload="intent"
-              className={cn(buttonVariants({ variant: 'default', size: 'default' }))}
-            >
+            <Link to="/" className={cn(buttonVariants({ variant: 'default', size: 'default' }))}>
               <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
               <span>{t('notFound.goHome')}</span>
             </Link>
             <Link
               to="/exams"
-              preload="intent"
               className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
             >
               {t('notFound.browseExams')}
             </Link>
             <Link
               to="/courses"
-              preload="intent"
               className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
             >
               {t('notFound.browseCourses')}

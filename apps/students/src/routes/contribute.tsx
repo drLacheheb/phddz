@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { parseContributeSearch, stringifySearchParams } from '@/lib/route-search'
+import { parseContributeSearch } from '@/lib/route-search'
 import ContributeView from '@/modules/contribute/ui/views/contribute-view'
 import { buildContributeSeo } from '@/modules/seo/lib/seo-archive-pages'
 import { buildRouteHead } from '@/modules/seo/lib/seo-head'
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/contribute')({
       language: initialLanguage,
       seo,
       canonicalPath: '/contribute',
-      robots: stringifySearchParams(match.search) ? 'noindex-follow' : 'index'
+      robots: match.search.mode ? 'noindex-follow' : 'index'
     })
   },
   component: ContributeView

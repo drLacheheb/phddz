@@ -1,11 +1,6 @@
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
-import {
-  DEFAULT_HOME_SEARCH,
-  parseHomeSearch,
-  stringifySearchParams,
-  stripDefaultSearchValues
-} from '@/lib/route-search'
+import { DEFAULT_HOME_SEARCH, parseHomeSearch } from '@/lib/route-search'
 import { homeDiscoveryQueryOptions, homeSearchQueryOptions } from '@/modules/home/lib/home-queries'
 import LandingHubView from '@/modules/home/ui/views/landing-hub-view'
 import { buildHomeSeo } from '@/modules/seo/lib/seo-archive-pages'
@@ -30,15 +25,12 @@ export const Route = createFileRoute('/')({
     }
     const { siteUrl, initialLanguage } = match.context
     const seo = buildHomeSeo(siteUrl, initialLanguage, loaderData?.discovery.totals)
-    const nonDefaultSearch = stringifySearchParams(
-      stripDefaultSearchValues(match.search, DEFAULT_HOME_SEARCH)
-    )
     return buildRouteHead({
       siteUrl,
       language: initialLanguage,
       seo,
       canonicalPath: '/',
-      robots: nonDefaultSearch ? 'noindex-follow' : 'index'
+      robots: match.search.q ? 'noindex-follow' : 'index'
     })
   },
   component: LandingHubView

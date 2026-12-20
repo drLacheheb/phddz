@@ -140,7 +140,6 @@ function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
             <Link
               key={item.to}
               to={item.to}
-              preload="intent"
               aria-current={item.active ? 'page' : undefined}
               onClick={() => {
                 setOpen(false)
@@ -183,7 +182,6 @@ export default function StudentHeader() {
         <div className="flex items-center gap-6 min-w-0">
           <Link
             to="/"
-            preload="intent"
             className="min-h-11 sm:min-h-0 flex items-center gap-2 text-foreground shrink-0"
           >
             <Logo className="size-5 shrink-0" />
@@ -195,7 +193,6 @@ export default function StudentHeader() {
               <Link
                 key={item.to}
                 to={item.to}
-                preload="intent"
                 aria-current={item.active ? 'page' : undefined}
                 className={cn(
                   buttonVariants({

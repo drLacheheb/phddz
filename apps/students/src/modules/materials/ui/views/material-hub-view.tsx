@@ -46,7 +46,6 @@ export function MissingMaterialView() {
         <EmptyContent>
           <Link
             to="/materials"
-            preload="intent"
             className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}
           >
             <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
@@ -70,13 +69,7 @@ function MaterialHubContent({ hub }: { hub: PublicMaterialHubResponseDto }) {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink
-                render={
-                  <Link
-                    to="/materials"
-                    preload="intent"
-                    className="inline-flex items-center gap-1.5"
-                  />
-                }
+                render={<Link to="/materials" className="inline-flex items-center gap-1.5" />}
               >
                 <ArrowLeft className="size-3.5 rtl:rotate-180" aria-hidden="true" />
                 <span>{t('materials.hub.backToMaterials')}</span>
