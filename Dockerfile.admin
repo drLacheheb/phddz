@@ -11,9 +11,7 @@ RUN npm install -g pnpm@12.28.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/api/package.json ./apps/api/
 COPY apps/admin/package.json ./apps/admin/
-COPY apps/student/package.json ./apps/student/
-COPY apps/students-tanstack/package.json ./apps/students-tanstack/
-COPY packages/astro-compress/package.json ./packages/astro-compress/
+COPY apps/students/package.json ./apps/students/
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/i18n/package.json ./packages/i18n/
 COPY packages/ui/package.json ./packages/ui/
