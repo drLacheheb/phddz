@@ -41,6 +41,12 @@ test('accepts Origin-only forms and rejects cross-origin and encoded submissions
   const post = (origin: string) =>
     request.post(url, { headers: { ...headers, Origin: origin }, multipart: data })
   expect((await post(forged)).status()).toBe(403)
+  const crossSite = await request.post(url, {
+    headers: { 'Sec-Fetch-Site': 'cross-site' },
+    multipart: data
+  })
+  expect(crossSite.status()).toBe(403)
+  expect((await post('null')).status()).toBe(403)
   expect((await post(STUDENT_URL)).status()).toBe(201)
   const encoded = await request.post(url, {
     headers: { 'Content-Encoding': 'gzip', 'Content-Type': 'application/json' },

@@ -6,6 +6,7 @@ import {
   SAMPLE_ZIP_BUFFER,
   STUDENT_URL
 } from '../../fixtures/constants'
+import { tanstack } from '../../fixtures/runtime'
 import { test } from '../../fixtures/test'
 import { expectAccessibleInBothThemes } from '../../helpers/a11y'
 import { expectSsrHtmlContains } from '../../helpers/seo'
@@ -128,7 +129,7 @@ test('keeps the note across navigation and invalid uploads until submission', as
   const noteInput = page.getByLabel('Notes, links, or request')
 
   await page.getByRole('button', { name: /Text or link/i }).click()
-  await expect(page).toHaveURL(`${STUDENT_URL}/contribute#note`)
+  await expect(page).toHaveURL(`${STUDENT_URL}/contribute${tanstack ? '?mode=note' : '#note'}`)
   await noteInput.fill('Keep this note safe while testing invalid files')
   await page.goBack()
   await expect(page).toHaveURL(`${STUDENT_URL}/contribute`)

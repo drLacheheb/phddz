@@ -77,6 +77,7 @@ async function waitForLayoutReady(page: Page): Promise<void> {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const finiteAnimations = document
       .getAnimations()
+      .filter((animation) => animation.timeline === document.timeline)
       .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
     await Promise.all(
       finiteAnimations.map((animation) => animation.finished.catch(() => undefined))

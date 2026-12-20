@@ -8,6 +8,8 @@ import process from 'node:process'
 
 import { expect } from '@playwright/test'
 
+import { tanstack } from './runtime'
+
 interface Origins {
   admin: string
   student: string
@@ -29,14 +31,14 @@ async function requireFreePort(port: string) {
   )
 }
 
-async function waitForApi(server: ChildProcess, port: string) {
+async function waitForServer(server: ChildProcess, url: string) {
   await expect
     .poll(
       async () => {
         if (server.exitCode !== null || server.signalCode) {
-          throw new Error(`Test API exited before listening on port ${port}`)
+          throw new Error(`Test server exited before serving ${url}`)
         }
-        const response = await fetch(`http://127.0.0.1:${port}/api/health`).catch(() => null)
+        const response = await fetch(url).catch(() => null)
         return response?.ok
       },
       { timeout: 15000, intervals: [100, 250] }
@@ -44,8 +46,35 @@ async function waitForApi(server: ChildProcess, port: string) {
     .toBe(true)
 }
 
-// The preview servers proxy to a fixed port. Each mutable scenario gets a
-// new API process so its data, caches and rate limits cannot leak across tests.
+async function stopServer(server: ChildProcess) {
+  if (server.exitCode === null && server.signalCode === null) {
+    const exited = once(server, 'exit')
+    server.kill('SIGTERM')
+    await exited
+  }
+}
+
+export async function withNitro(student: URL, apiUrl: string, run: () => Promise<void>) {
+  await requireFreePort(student.port)
+  const nitro = spawn(process.execPath, ['apps/students-tanstack/.output/server/index.mjs'], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: {
+      ...process.env,
+      NITRO_HOST: student.hostname,
+      NITRO_PORT: student.port,
+      API_INTERNAL_URL: apiUrl,
+      PUBLIC_SITE_URL: student.origin
+    }
+  })
+  try {
+    await waitForServer(nitro, `${student.origin}/favicon.svg`)
+    await run()
+  } finally {
+    await stopServer(nitro)
+  }
+}
+
+// Each mutable scenario gets a fresh API and caches so data cannot leak across tests.
 export async function withTestApi(origins: Origins, run: () => Promise<void>) {
   await requireFreePort(origins.port)
   const storage = await mkdtemp(join(tmpdir(), 'phddz-e2e-'))
@@ -64,15 +93,16 @@ export async function withTestApi(origins: Origins, run: () => Promise<void>) {
       BETTER_AUTH_SECRET: 'e2e_test_secret_key_must_be_at_least_32_characters_long'
     }
   })
+  const apiUrl = `http://127.0.0.1:${origins.port}`
   try {
-    await waitForApi(server, origins.port)
-    await run()
-  } finally {
-    if (server.exitCode === null && !server.signalCode) {
-      const exited = once(server, 'exit')
-      server.kill('SIGTERM')
-      await exited
+    await waitForServer(server, `${apiUrl}/api/health`)
+    if (tanstack) {
+      await withNitro(new URL(origins.student), apiUrl, run)
+    } else {
+      await run()
     }
+  } finally {
+    await stopServer(server)
     await rm(storage, { recursive: true, force: true })
   }
 }

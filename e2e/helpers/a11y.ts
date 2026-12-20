@@ -15,6 +15,8 @@ async function waitForTransitionsToSettle(page: Page): Promise<void> {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const finiteAnimations = document
       .getAnimations()
+      // Scroll-driven animations only finish when their target leaves the viewport.
+      .filter((animation) => animation.timeline === document.timeline)
       .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
     await Promise.all(
       finiteAnimations.map((animation) => animation.finished.catch(() => undefined))

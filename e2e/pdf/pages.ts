@@ -15,7 +15,12 @@ export async function readPage(page: Page, number: number) {
 export async function openScan(page: Page, app: string, id: string) {
   const assets: string[] = []
   page.on('request', (req) => {
-    if (/\/pdfjs\/|\/pdf[.-](worker|[\w-]+\.js)/.test(req.url())) {
+    // The React modal shell is separate from the PDF.js runtime and document.
+    if (
+      /\/pdfjs\/|\/pdf[.-](?!preview-modal-)(worker|[\w-]+\.js)|\/files\/|\/api\/.*\/file$/.test(
+        new URL(req.url()).pathname
+      )
+    ) {
       assets.push(req.url())
     }
   })

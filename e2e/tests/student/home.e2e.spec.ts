@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
 import { STUDENT_URL } from '../../fixtures/constants'
+import { tanstack } from '../../fixtures/runtime'
 import { test } from '../../fixtures/test'
 import { expectAccessibleInBothThemes } from '../../helpers/a11y'
 import { expectSsrHtmlContains } from '../../helpers/seo'
@@ -64,61 +65,80 @@ async function expectStudyLibrariesAtHeader(page: Page) {
   )
 }
 
-test('aligns wheel and rail navigation below the sticky header', async ({
-  page,
-  archive: _archive
-}) => {
-  await page.goto(`${STUDENT_URL}/`)
+if (tanstack) {
+  test('scrolls the homepage normally without a section rail', async ({
+    page,
+    archive: _archive
+  }) => {
+    await page.goto(`${STUDENT_URL}/`)
+    await expect(page.getByRole('navigation', { name: 'Landing page sections' })).toHaveCount(0)
+    await page.getByRole('heading', { level: 1 }).hover()
+    await page.mouse.wheel(0, 60)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(60)
+  })
+} else {
+  test('aligns wheel and rail navigation below the sticky header', async ({
+    page,
+    archive: _archive
+  }) => {
+    await page.goto(`${STUDENT_URL}/`)
 
-  const scrollPaddingTop = await page.evaluate(
-    () => getComputedStyle(document.documentElement).scrollPaddingTop
-  )
-  expect(scrollPaddingTop).toBe('56px')
+    const scrollPaddingTop = await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollPaddingTop
+    )
+    expect(scrollPaddingTop).toBe('56px')
 
-  const wayfindingNav = page.getByRole('navigation', { name: 'Landing page sections' })
-  await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
-    'aria-current',
-    'location'
-  )
+    const wayfindingNav = page.getByRole('navigation', { name: 'Landing page sections' })
+    await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
 
-  // The initial active link is already in the SSR response. Wait for the
-  // landing island to hydrate before sending the single wheel gesture.
-  await expect(
-    page.locator('astro-island:not([ssr])').filter({ has: wayfindingNav })
-  ).toBeAttached()
-  await page.getByRole('heading', { level: 1 }).hover()
-  await page.mouse.wheel(0, 60)
-  await expectStudyLibrariesAtHeader(page)
+    // The initial active link is already in the SSR response. Wait for the
+    // landing island to hydrate before sending the single wheel gesture.
+    await expect(
+      page.locator('astro-island:not([ssr])').filter({ has: wayfindingNav })
+    ).toBeAttached()
+    await page.getByRole('heading', { level: 1 }).hover()
+    await page.mouse.wheel(0, 60)
+    await expectStudyLibrariesAtHeader(page)
 
-  await page.mouse.wheel(0, -60)
-  await expect.poll(async () => page.evaluate(() => Math.round(window.scrollY))).toBe(0)
-  await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
-    'aria-current',
-    'location'
-  )
+    await page.mouse.wheel(0, -60)
+    await expect.poll(async () => page.evaluate(() => Math.round(window.scrollY))).toBe(0)
+    await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
 
-  // Wayfinding rail dot click uses the same fast aligned scroll
-  await wayfindingNav.getByRole('link', { name: 'Study Libraries' }).click()
-  await expectStudyLibrariesAtHeader(page)
-  const stickyHeaderTop = await page
-    .locator('header')
-    .evaluate((el) => Math.round(el.getBoundingClientRect().top))
-  expect(stickyHeaderTop).toBe(0)
-})
+    // Wayfinding rail dot click uses the same fast aligned scroll
+    await wayfindingNav.getByRole('link', { name: 'Study Libraries' }).click()
+    await expectStudyLibrariesAtHeader(page)
+    const stickyHeaderTop = await page
+      .locator('header')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    expect(stickyHeaderTop).toBe(0)
+  })
+}
+
+async function openSemester(page: Page) {
+  const semester = page.getByRole('link', { name: 'Browse S5 course packs' })
+  await semester.scrollIntoViewIfNeeded()
+  await expect(semester).toBeInViewport()
+  await semester.click()
+  await expect(page).toHaveURL(`${STUDENT_URL}/courses?semester=S5`)
+  await expect(page.getByRole('heading', { name: 'Course Packs', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Compilation' })).toBeVisible()
+}
 
 test('opens a semester and searches the archive by alias in both languages', async ({
   page,
   archive: _archive
 }) => {
   await page.goto(`${STUDENT_URL}/`)
-
-  // Role workflow quick-jump: clicking S5 semester pill opens /courses?semester=S5 directly
-  await page.getByRole('link', { name: 'Browse S5 course packs' }).click()
-  await expect(page).toHaveURL(`${STUDENT_URL}/courses?semester=S5`)
-  await expect(page.getByRole('heading', { name: 'Compilation' })).toBeVisible()
+  await openSemester(page)
 
   // Return to / via logo link and verify instant multi-term search + normal scroll behavior
-  await page.getByRole('link', { name: 'PhDDZ' }).click()
+  await page.getByRole('link', { name: 'PhDDZ', exact: true }).click()
   await expect(page).toHaveURL(`${STUDENT_URL}/`)
   await page.getByRole('button', { name: 'Compilation S5', exact: true }).click()
   await expect(page).toHaveURL(/\/\?q=Compilation/)

@@ -81,6 +81,20 @@ pnpm test:pdf --project=webkit --grep 'retries one failed page'
 - `e2e/pdf/test.ts` publishes one read-only PDF per worker. Simulate network and canvas failures within a single page. Preserve checks for painted pixels, bounded canvas memory, intermediate dismissal frames, scrollbar compensation, and reduced motion. `pnpm test:pdf` covers Chromium, Firefox, and WebKit. `pnpm test:production` also checks headers and assets against the container images and PostgreSQL.
 - `e2e/helpers/mobile/` and `e2e/helpers/ux/` contain browser-side DOM checks. `browser-audit.ts` bundles their imports with esbuild once per worker so each audit observes a single layout. Keep Node and Playwright dependencies outside those modules.
 
+### Testing the TanStack Student app
+
+Astro remains the default Student runtime. After `pnpm build`, use the same Playwright suites with the Nitro build:
+
+```bash
+pnpm --filter students-tanstack test
+STUDENT_RUNTIME=tanstack pnpm test:e2e
+STUDENT_RUNTIME=tanstack pnpm test:pdf
+```
+
+The browser fixtures start a fresh Nitro server alongside each disposable API to isolate the sitemap cache. The TanStack E2E suite uses ports 4101, 4174 and 4323. Both runtimes share the PDF suite's ports, so run the PDF commands separately. The Nitro tests cover sitemap failures and recovery, query freshness after navigation, and delivery of compressed HTML while the source is still open.
+
+Set `PUBLIC_SITE_URL` to the browser origin when running the app manually (default `http://localhost:5175` for development). Set `API_INTERNAL_URL` for the API and configure `STUDENT_TRUSTED_PROXY` only when using a trusted reverse proxy.
+
 ## 5. Production verification
 
 `pnpm test:automation` runs the `node:test` cases in `e2e/production/` and `scripts/release/` without a container engine. `pnpm test` includes these checks. The tests exercise process cancellation, HTTP readiness, project isolation, cleanup, release eligibility and image identity. Lighthouse shares the command and readiness helpers in `e2e/helpers/`.
