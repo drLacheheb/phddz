@@ -123,7 +123,7 @@ test('sets canonical metadata for material hubs and contribution modes', async (
     expectedSchemaTypes: ['WebSite', 'WebPage']
   })
 
-  await page.goto(`${STUDENT_URL}/contribute?mode=file`)
+  await page.goto(`${STUDENT_URL}/contribute?mode=files`)
   await expectValidSeoPage(page, {
     canonicalUrl: `${STUDENT_URL}/contribute`,
     ogType: 'website',
