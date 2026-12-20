@@ -1,5 +1,7 @@
 import type { AnyRouteMatch } from '@tanstack/react-router'
+import { PRIMARY_FONT_PRELOAD_URLS } from 'ui/fonts'
 
+import { NO_STORE_CACHE_CONTROL, PUBLIC_CATALOG_CACHE_CONTROL } from '@/lib/cache-control'
 import type { RootSsrContext } from '@/lib/ssr-context'
 import { buildRouteHead } from '@/modules/seo/lib/seo-head'
 import appCss from '@/styles.css?url'
@@ -20,9 +22,7 @@ export function getRootResponseHeaders(matches: readonly AnyRouteMatch[]): Recor
   )
   return {
     Vary: 'Cookie',
-    'Cache-Control': isError
-      ? 'no-store'
-      : 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600'
+    'Cache-Control': isError ? NO_STORE_CACHE_CONTROL : PUBLIC_CATALOG_CACHE_CONTROL
   }
 }
 
@@ -42,10 +42,34 @@ function resolveNotFoundMeta(context: RootSsrContext) {
   }).meta
 }
 
+function buildFontPreloadLinks(language: RootSsrContext['initialLanguage'] | undefined) {
+  return [
+    {
+      rel: 'preload',
+      href: PRIMARY_FONT_PRELOAD_URLS.en,
+      as: 'font',
+      type: 'font/woff2',
+      crossOrigin: 'anonymous' as const
+    },
+    ...(language === 'ar'
+      ? [
+          {
+            rel: 'preload',
+            href: PRIMARY_FONT_PRELOAD_URLS.ar,
+            as: 'font',
+            type: 'font/woff2',
+            crossOrigin: 'anonymous' as const
+          }
+        ]
+      : [])
+  ]
+}
+
 export function getRootHead(ctx: {
   match: { _notFound?: unknown; context?: RootSsrContext | undefined }
 }) {
   const isGlobalNotFound = Boolean(ctx.match._notFound)
+  const language = ctx.match.context?.initialLanguage
 
   return {
     meta: [
@@ -57,12 +81,13 @@ export function getRootHead(ctx: {
         : [{ title: 'Algerian PhD Exams & Course Packs | PhDDZ' }])
     ],
     links: [
+      { rel: 'stylesheet', href: appCss },
+      ...buildFontPreloadLinks(language),
       { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
       { rel: 'icon', href: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png', sizes: '180x180' },
-      { rel: 'manifest', href: '/site.webmanifest' },
-      { rel: 'stylesheet', href: appCss }
+      { rel: 'manifest', href: '/site.webmanifest' }
     ]
   }
 }

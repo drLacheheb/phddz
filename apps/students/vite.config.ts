@@ -43,6 +43,28 @@ export default defineConfig(({ command }) => ({
   environments:
     command === 'build'
       ? {
+          client: {
+            build: {
+              rolldownOptions: {
+                output: {
+                  codeSplitting: {
+                    groups: [
+                      {
+                        name: 'react-vendor',
+                        test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                        priority: 30
+                      },
+                      {
+                        name: 'tanstack-vendor',
+                        test: /node_modules[\\/]@tanstack[\\/]/,
+                        priority: 20
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
           ssr: {
             resolve: {
               noExternal: true
