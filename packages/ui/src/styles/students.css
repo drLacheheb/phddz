@@ -1,0 +1,13 @@
+@import './tokens.css';
+
+@source '..';
+@source not '../hooks/use-mobile.ts';
+@source not '../components/alert-dialog.tsx';
+@source not '../components/attachment.tsx';
+@source not '../components/combobox.tsx';
+@source not '../components/field.tsx';
+@source not '../components/kbd.tsx';
+@source not '../components/sidebar.tsx';
+@source not '../components/table.tsx';
+@source not '../components/tabs.tsx';
+@source not '../components/toast.tsx';
