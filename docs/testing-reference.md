@@ -81,19 +81,19 @@ pnpm test:pdf --project=webkit --grep 'retries one failed page'
 - `e2e/pdf/test.ts` publishes one read-only PDF per worker. Simulate network and canvas failures within a single page. Preserve checks for painted pixels, bounded canvas memory, intermediate dismissal frames, scrollbar compensation, and reduced motion. `pnpm test:pdf` covers Chromium, Firefox, and WebKit. `pnpm test:production` also checks headers and assets against the container images and PostgreSQL.
 - `e2e/helpers/mobile/` and `e2e/helpers/ux/` contain browser-side DOM checks. `browser-audit.ts` bundles their imports with esbuild once per worker so each audit observes a single layout. Keep Node and Playwright dependencies outside those modules.
 
-### Testing the TanStack Student app
+### Student runtime tests (TanStack Start + Nitro)
 
-Astro remains the default Student runtime. After `pnpm build`, use the same Playwright suites with the Nitro build:
+After `pnpm build`, the Playwright E2E and PDF suites launch the Nitro build (`apps/students/.output/server/index.mjs`):
 
 ```bash
-pnpm --filter students-tanstack test
-STUDENT_RUNTIME=tanstack pnpm test:e2e
-STUDENT_RUNTIME=tanstack pnpm test:pdf
+pnpm --filter students test
+pnpm test:e2e
+pnpm test:pdf
 ```
 
-The browser fixtures start a fresh Nitro server alongside each disposable API to isolate the sitemap cache. The TanStack E2E suite uses ports 4101, 4174 and 4323. Both runtimes share the PDF suite's ports, so run the PDF commands separately. The Nitro tests cover sitemap failures and recovery, query freshness after navigation, and delivery of compressed HTML while the source is still open.
+The browser fixtures start a fresh Nitro server alongside each disposable API to isolate the sitemap cache on ports 4100, 4173 and 4322. Both the main E2E and PDF suites start Nitro through the API fixture, so run `test:e2e` and `test:pdf` separately. The Nitro tests cover sitemap failures and recovery, query freshness after navigation, and delivery of compressed HTML while the source is still open.
 
-Set `PUBLIC_SITE_URL` to the browser origin when running the app manually (default `http://localhost:5175` for development). Set `API_INTERNAL_URL` for the API and configure `STUDENT_TRUSTED_PROXY` only when using a trusted reverse proxy.
+Set `PUBLIC_SITE_URL` to the browser origin when running the app manually (default `http://localhost:5174` for development). Set `API_INTERNAL_URL` for the API and configure `STUDENT_TRUSTED_PROXY` only when using a trusted reverse proxy.
 
 ## 5. Production verification
 
@@ -114,27 +114,12 @@ CONTAINER_ENGINE=podman pnpm test:production
 
 Both projects use Compose health checks, `nginx -t`, Admin's `/api/health` and Student's `/robots.txt`. Chromium runs `rendering.spec.ts` and `production.spec.ts` against each stack to verify Brotli and gzip negotiation, conditional requests, PDF rendering, byte ranges, worker assets and caching. A multipart test sends two 25 MiB files with the public Origin and checks their recorded sizes. The regular cross-browser PDF suite also covers transitions, recovery and virtualization.
 
-### Student adapter upgrade checks
+### Student runtime upgrade checks
 
-- Run `pnpm --filter astro-compress test` after updating Astro, Fastify or its plugins. The streaming tests withhold the last HTML chunk until the client receives the shell. Keep the request abort listener attached until the response finishes or disconnects.
-- Run `pnpm build`, then `pnpm test:e2e e2e/tests/student`. Test the built entrypoint as well as `pnpm --filter student preview`. Verify that a single preview app initializes on demand and the standalone process shuts down on `SIGTERM`. Check both language cookies, `Vary: Cookie, Accept-Encoding`, static validators, origin-only forms and a rejected foreign origin.
+- Run `pnpm --filter students test` after updating TanStack Start, Nitro or its compression middleware. The streaming tests withhold the last HTML chunk until the client receives the shell and verify abort/error propagation.
+- Run `pnpm build`, then `pnpm test:e2e e2e/tests/student`. Test the built Nitro entrypoint (`.output/server/index.mjs`) as well as `pnpm --filter students preview`. Verify both language cookies, `Vary: Cookie, Accept-Encoding`, static validators, origin-only forms and a rejected foreign origin.
 - When changing the proxy or scaling, verify address handling through the actual ingress. Submit from two separate clients and confirm they have independent quotas. Direct requests carrying different forwarded addresses must still share the socket peer's limit. Replace one replica at a time, repeat the check, and verify a catalog mutation is visible through both replicas.
-- For performance comparisons use the same seeded archive, CPU and memory limits, browser build and cache state. Compare at least three cold and warm Chromium runs per profile: unrestricted, 20 Mbps/30 ms, 5 Mbps/80 ms and 1.6 Mbps/100 ms. Record median TTFB, FCP, LCP, transferred bytes and click-to-`astro:page-load` time. Include proxy resource use when measuring a proxied baseline. Run load and large-upload tests separately from browser timing.
-
-### Local comparison, 19 December 2026
-
-Three-run Chromium medians in milliseconds, **Astro + Nginx / Astro + Fastify**. The comparison used the previous Student image (`c1725a19f4b7`) with a reconstructed Nginx configuration (two workers, gzip level 5, buffering off) and the Fastify build with Brotli. Both used the same seeded PostgreSQL archive, Redis, RustFS and two API replicas. Each Student container had a 512 MiB limit; the baseline proxy had 64 MiB. Requests used loopback HTTP without Traefik. Each fresh browser context loaded the homepage, followed the exams link without hovering and repeated the sequence with a warm cache.
-
-| Network          | Cold TTFB | Cold FCP and LCP | Cold navigation |  Warm FCP |  Warm LCP | Warm navigation |
-| ---------------- | --------: | ---------------: | --------------: | --------: | --------: | --------------: |
-| Local            |   11 / 14 |          64 / 60 |         35 / 47 |   44 / 44 |   44 / 44 |         28 / 21 |
-| 20 Mbps, 30 ms   |   31 / 31 |        144 / 136 |         74 / 59 |   64 / 68 |   64 / 68 |         24 / 24 |
-| 5 Mbps, 80 ms    |   81 / 81 |        316 / 292 |       124 / 125 | 112 / 104 | 136 / 136 |         18 / 27 |
-| 1.6 Mbps, 100 ms | 101 / 101 |        556 / 492 |       198 / 188 | 172 / 152 | 196 / 172 |         22 / 26 |
-
-Cold homepage transfer fell from about 360 kB to 313 kB. HTML and CSS alone fell from 347,524 uncompressed bytes to 47,860 with Brotli (86.2% reduction). Median local PDF opening time was 446 / 390 ms. Navigation results varied by profile. Warm FCP at 20 Mbps increased by 4 ms (6.25%), exceeding the 5% regression target.
-
-A separate local sample of 240 homepage requests with eight concurrent clients measured 152 / 122 requests per second and 10.1 / 16.4 CPU ms per request. Container memory after the run was 80.6 / 80.1 MiB; recorded peaks were 89.7 / 102.9 MiB (baseline includes the proxy, with peaks summed). Student image size was 203 / 229 MB. Use these samples to guide load testing on the target hardware; throughput and timing depend on the data, compression settings and host.
+- For performance comparisons use the same seeded archive, CPU and memory limits, browser build and cache state. Compare at least three cold and warm Chromium runs per profile: unrestricted, 20 Mbps/30 ms, 5 Mbps/80 ms and 1.6 Mbps/100 ms. Record median TTFB, FCP, LCP, transferred bytes and client navigation time. Include proxy resource use when measuring a proxied baseline. Run load and large-upload tests separately from browser timing.
 
 ### CI and troubleshooting
 

@@ -51,7 +51,7 @@ Chapter by chapter summary of Robert C. Martin's _**Clean Architecture: A Crafts
 28. **Chapter 28: The Test Boundary.** Treat tests as part of the architecture; decouple tests from fragile frameworks so they stay fast and reliable.
 29. **Chapter 29: Clean Embedded Architecture.** Isolate hardware/environment details behind ports.
 30. **Chapter 30: The Database Is a Detail.** PostgreSQL (via PGlite locally and PostgreSQL in production) and Drizzle ORM are persistence details plugged behind repository ports.
-31. **Chapter 31: The Web Is a Detail.** HTTP, HTML, Astro, and React are delivery mechanisms plugged into the outside.
+31. **Chapter 31: The Web Is a Detail.** HTTP, HTML, TanStack Start, and React are delivery mechanisms plugged into the outside.
 32. **Chapter 32: Frameworks Are Details.** Keep Hono, Drizzle, and Better Auth on the outer edge; never let them invade `domain/` or `application/`.
 33. **Chapter 33: Case Study: Video Sales.** End to end walkthrough mapping actors, use cases, and components.
 34. **Chapter 34: The Missing Chapter (Simon Brown).** Compares _Package by Layer_, _Package by Feature_, _Ports & Adapters_, and _Package by Component_, emphasizing that folders alone do not enforce encapsulation without compiler or linter boundaries.

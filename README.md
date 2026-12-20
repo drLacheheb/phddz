@@ -4,11 +4,11 @@
 
 # PhDDZ
 
-**Open-source archive of Algerian PhD entrance exams (_Concours de Doctorat_) and university course packs built with Astro, Hono, React, and PostgreSQL.**
+**Open-source archive of Algerian PhD entrance exams (_Concours de Doctorat_) and university course packs built with TanStack Start, Hono, React, and PostgreSQL.**
 
-[![CI](https://github.com/drLacheheb/phddz/actions/workflows/ci.yml/badge.svg)](https://github.com/drLacheheb/phddz/actions/workflows/ci.yml)
+[![CI](https://github.com/drLacheheb/phddz/actions/workflows/ci.yml/badge.svg)](https://github.com/drlacheheb/phddz/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Astro](https://img.shields.io/badge/Astro-7.2-BC52EE?logo=astro&logoColor=white)](https://astro.build/)
+[![TanStack Start](https://img.shields.io/badge/TanStack_Start-1.170-0F766E)](https://tanstack.com/start)
 [![Hono](https://img.shields.io/badge/Hono-5.0-E36002?logo=hono&logoColor=white)](https://hono.dev/)
 [![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -17,7 +17,7 @@
 
 ---
 
-**PhDDZ** replaces broken Drive links, low-quality phone scans, and scattered posts with a fast, structured, permanent archive for Algerian students preparing for doctoral entrance exams. Public reading requires zero accounts or paywalls, runs in English and Arabic (RTL) with Light and Dark themes, and pairs a high-speed Astro SSR storefront with a private React curation studio and a Clean Architecture Hono API.
+**PhDDZ** replaces broken Drive links, low-quality phone scans, and scattered posts with a fast, structured, permanent archive for Algerian students preparing for doctoral entrance exams. Public reading requires zero accounts or paywalls, runs in English and Arabic (RTL) with Light and Dark themes, and pairs a high-speed TanStack Start SSR storefront (powered by Nitro) with a private React curation studio and a Clean Architecture Hono API.
 
 ## Screenshots
 
@@ -110,11 +110,11 @@
 
 ## Architecture
 
-PhDDZ is organized as a strict pnpm monorepo separating shared contracts, UI primitives, Astro SSR delivery, private Admin curation, and a Clean Architecture API:
+PhDDZ is organized as a strict pnpm monorepo separating shared contracts, UI primitives, TanStack Start SSR delivery, private Admin curation, and a Clean Architecture API:
 
 ```mermaid
 flowchart LR
-    user["Student Browser"] --> student["apps/student\nAstro SSR"]
+    user["Student Browser"] --> student["apps/students\nTanStack Start + Nitro SSR"]
     curator["Admin Browser"] --> admin["apps/admin\nReact SPA"]
     student --> api["apps/api\nHono Clean Architecture API"]
     admin --> api
@@ -126,7 +126,7 @@ flowchart LR
 | Workspace                                  | Responsibility                                                                                                                                                                                           |
 | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`apps/api`](apps/api)                     | Hono + Drizzle ORM + Better Auth backend organized into Domain, Application (use cases & ports), Infrastructure (PostgreSQL/PGlite, local/S3 storage, memory/Redis cache), and Presentation HTTP layers. |
-| [`apps/student`](apps/student)             | Astro SSR public archive built for sub-second reads, SEO metadata, clean `/files/...` PDF streaming, sharded sitemaps, and edge caching.                                                                 |
+| [`apps/students`](apps/students)           | TanStack Start + Nitro SSR public archive built for sub-second reads, SEO metadata, clean `/files/...` PDF streaming, sharded sitemaps, and edge caching.                                                |
 | [`apps/admin`](apps/admin)                 | React + TanStack Router + TanStack Query private curation studio with taxonomy, exam, course pack, and inbox management.                                                                                 |
 | [`packages/contracts`](packages/contracts) | Shared Zod validation schemas, pagination builders, slug generators, and TypeScript DTO contracts across all apps.                                                                                       |
 | [`packages/i18n`](packages/i18n)           | SSR-safe `i18next` setup, cookie/storage persistence, RTL direction helpers, and shared EN/AR dictionaries.                                                                                              |
@@ -137,7 +137,7 @@ flowchart LR
 
 - **Language & Monorepo:** TypeScript `6.0`, `pnpm` `12.x` workspaces, Node.js `26` in CI
 - **Backend API:** Hono `5.0`, Drizzle ORM `0.45`, Better Auth `1.7`, Zod `4.5`, `postgres.js` `4.2`, PGlite `0.6` (dev), `aws4fetch` (S3), pure-Node RESP2 Redis client
-- **Public Frontend:** Astro `7.2` (`@astrojs/node` standalone SSR), React `19.2`, Tailwind CSS `4.3`, `i18next` `27.2`
+- **Public Frontend:** TanStack Start `1.170` (Nitro node-server SSR), React `19.2`, TanStack Query `5.108`, Tailwind CSS `4.3`, `i18next` `27.2`
 - **Admin Studio:** React `19.2`, TanStack Router `1.167`, TanStack Query `5.102`, Vite `8.2`
 - **Testing & Quality:** Vitest `5.1`, Playwright `1.65`, `@axe-core/playwright`, ESLint `10` (`--max-warnings=0`), Prettier `3.10`
 
@@ -145,7 +145,7 @@ flowchart LR
 
 ### Prerequisites
 
-- **Node.js `26`** (same as CI) and **`pnpm` `12.x`**. On Node.js 22, use at least `22.23.4` for Astro and native TypeScript execution.
+- **Node.js `26`** (same as CI) and **`pnpm` `12.x`**.
 - No external databases or services are required for local development (PhDDZ runs with embedded **PGlite**, local filesystem storage, and an in-memory cache store out of the box).
 
 ### Setup & Run
@@ -212,8 +212,8 @@ Run one instance at a time.
 See [production verification](docs/testing-reference.md#5-production-verification) for startup checks and cleanup.
 
 Both apps use `ui/pdf-assets` to serve PDF.js resources from the installed package.
-The production builds place the versioned resources under `/assets/pdfjs/` (Admin)
-and `/_astro/pdfjs/` (Student). Keep these directories with their respective builds.
+The production builds place the versioned resources under `/assets/pdfjs/`.
+Keep these directories with their respective builds.
 The Admin image expands the Nginx resolver from the container network at startup.
 
 The benchmark compares streaming and byte-range strategies on a synthetic 50-page
