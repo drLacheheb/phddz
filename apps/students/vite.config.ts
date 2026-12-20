@@ -8,6 +8,27 @@ import { nitro } from 'nitro/vite'
 import { pdfAssets } from 'ui/pdf-assets'
 import { defineConfig } from 'vite'
 
+const PUBLIC_CACHE_HEADERS = {
+  headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' }
+}
+
+const PUBLIC_STATIC_FILES = [
+  '/apple-touch-icon.png',
+  '/favicon-48x48.png',
+  '/favicon.ico',
+  '/favicon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/logo.svg',
+  '/og-image-ar.png',
+  '/og-image.png',
+  '/site.webmanifest'
+]
+
+const publicFileRouteRules = Object.fromEntries(
+  PUBLIC_STATIC_FILES.map((filePath) => [filePath, PUBLIC_CACHE_HEADERS])
+)
+
 export default defineConfig(({ command }) => ({
   server: {
     port: 5174
@@ -45,7 +66,8 @@ export default defineConfig(({ command }) => ({
       routeRules: {
         '/assets/**': {
           headers: { 'cache-control': 'public, max-age=31536000, immutable' }
-        }
+        },
+        ...publicFileRouteRules
       }
     }),
     tailwindcss(),
