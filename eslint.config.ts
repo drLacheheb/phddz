@@ -2,7 +2,6 @@ import js from '@eslint/js'
 import tanstackQuery from '@tanstack/eslint-plugin-query'
 import vitest from '@vitest/eslint-plugin'
 import { defineConfig, globalIgnores } from 'eslint/config'
-import eslintPluginAstro from 'eslint-plugin-astro'
 import playwright from 'eslint-plugin-playwright'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
@@ -30,7 +29,6 @@ export default defineConfig(
   globalIgnores([
     '**/dist/**',
     '**/build/**',
-    '**/.astro/**',
     '**/.nitro/**',
     '**/.output/**',
     '**/.tanstack/**',
@@ -43,9 +41,8 @@ export default defineConfig(
   ]),
   js.configs.recommended,
   ...typeCheckedConfigs,
-  ...eslintPluginAstro.configs.recommended,
   {
-    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.mjs', '**/*.astro'],
+    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.mjs'],
     plugins: {
       'simple-import-sort': simpleImportSort
     },
@@ -107,7 +104,6 @@ export default defineConfig(
       'apps/**/*.{ts,tsx}',
       'e2e/**/*.ts',
       'scripts/release/**/*.ts',
-      'packages/astro-compress/**/*.ts',
       'packages/contracts/**/*.{ts,tsx}',
       'packages/i18n/**/*.{ts,tsx}'
     ],
@@ -188,9 +184,7 @@ export default defineConfig(
     files: [
       'apps/api/src/**/*.ts',
       'apps/admin/src/**/*.ts',
-      'apps/student/src/**/*.ts',
-      'apps/students-tanstack/src/**/*.ts',
-      'packages/astro-compress/src/**/*.ts',
+      'apps/students/src/**/*.ts',
       'packages/contracts/src/**/*.ts',
       'packages/i18n/src/**/*.ts'
     ],
@@ -200,19 +194,8 @@ export default defineConfig(
     }
   },
   {
-    // Clean Code file length cap for Astro pages and layouts
-    files: ['apps/student/src/**/*.astro'],
-    rules: {
-      'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }]
-    }
-  },
-  {
     // Clean Code component length cap for React TSX files
-    files: [
-      'apps/admin/src/**/*.tsx',
-      'apps/student/src/**/*.tsx',
-      'apps/students-tanstack/src/**/*.tsx'
-    ],
+    files: ['apps/admin/src/**/*.tsx', 'apps/students/src/**/*.tsx'],
     rules: {
       'max-lines-per-function': ['error', { max: 120, skipBlankLines: true, skipComments: true }]
     }
@@ -228,11 +211,7 @@ export default defineConfig(
     }
   },
   {
-    files: [
-      'apps/admin/src/**/*.{ts,tsx}',
-      'apps/student/src/**/*.tsx',
-      'apps/students-tanstack/src/**/*.{ts,tsx}'
-    ],
+    files: ['apps/admin/src/**/*.{ts,tsx}', 'apps/students/src/**/*.{ts,tsx}'],
     extends: [tanstackQuery.configs['flat/recommended']],
     plugins: {
       'react-hooks': reactHooksPlugin,
@@ -245,7 +224,7 @@ export default defineConfig(
   },
   {
     // TanStack Router route files export `Route` and throw typed `Redirect` / `NotFoundError` objects
-    files: ['apps/admin/src/routes/**/*.tsx', 'apps/students-tanstack/src/routes/**/*.{ts,tsx}'],
+    files: ['apps/admin/src/routes/**/*.tsx', 'apps/students/src/routes/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
       '@typescript-eslint/only-throw-error': [
@@ -328,76 +307,6 @@ export default defineConfig(
     }
   },
   {
-    // Clean Architecture boundary: astro-compress policies remain pure and framework-free
-    files: ['packages/astro-compress/src/policy/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [
-                'node:*',
-                'fastify',
-                'fastify/*',
-                '@fastify/*',
-                'astro',
-                'astro/*',
-                '**/node/**',
-                '**/fastify/**',
-                '**/astro/**'
-              ],
-              message: 'Policy layer must stay pure and independent of Node I/O and frameworks.'
-            }
-          ]
-        }
-      ]
-    }
-  },
-  {
-    // Clean Architecture boundary: astro-compress Node adapters must not import frameworks
-    files: ['packages/astro-compress/src/node/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [
-                'fastify',
-                'fastify/*',
-                '@fastify/*',
-                'astro',
-                'astro/*',
-                '**/fastify/**',
-                '**/astro/**'
-              ],
-              message: 'Node layer must depend only on policy and Node built-ins.'
-            }
-          ]
-        }
-      ]
-    }
-  },
-  {
-    // Clean Architecture boundary: astro-compress Fastify transport must not depend on Astro or FS
-    files: ['packages/astro-compress/src/fastify/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['astro', 'astro/*', '**/astro/**', 'node:fs', 'node:fs/promises'],
-              message:
-                'Fastify transport layer must depend on ports and policy, not Astro or filesystem I/O.'
-            }
-          ]
-        }
-      ]
-    }
-  },
-  {
     // Non-src config files & ambient .d.ts files (linted for syntax, eqeqeq, imports without TS projectService)
     files: ['**/*.config.*', '**/*.d.ts'],
     ...tseslint.configs.disableTypeChecked,
@@ -410,9 +319,5 @@ export default defineConfig(
     rules: {
       'no-unused-vars': 'off'
     }
-  },
-  {
-    files: ['**/*.astro', '**/*.astro/*.ts', '**/*.astro/*.js'],
-    ...tseslint.configs.disableTypeChecked
   }
 )
