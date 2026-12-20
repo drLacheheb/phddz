@@ -3,6 +3,7 @@ import { assertMethod, getRouterParams } from 'nitro/h3'
 
 import { getSiteBaseUrl } from '@/lib/api'
 import { getApiBaseUrl } from '@/lib/api.server'
+import { notFoundApiJson } from '@/lib/json-proxy.server'
 
 const FORWARDED_REQUEST_HEADERS = [
   'range',
@@ -168,5 +169,33 @@ export function handleCanonicalCourseFileEvent(event: H3Event): Promise<Response
     id: params.id,
     sheetId: params.sheetId,
     filename: params.filename
+  })
+}
+
+export function handlePublicExamApiFileEvent(event: H3Event): Promise<Response> | Response {
+  assertMethod(event, 'GET', true)
+  const params = readDecodedParams(event)
+  if (!params?.id) {
+    return notFoundApiJson()
+  }
+  return proxyPublicPdfFile({
+    request: event.req,
+    url: event.url,
+    upstreamPath: `/api/exams/${encodeURIComponent(params.id)}/file`
+  })
+}
+
+export function handlePublicCourseApiFileEvent(event: H3Event): Promise<Response> | Response {
+  assertMethod(event, 'GET', true)
+  const params = readDecodedParams(event)
+  if (!params?.id || !params.sheetId) {
+    return notFoundApiJson()
+  }
+  const encodedCourseId = encodeURIComponent(params.id)
+  const encodedSheetId = encodeURIComponent(params.sheetId)
+  return proxyPublicPdfFile({
+    request: event.req,
+    url: event.url,
+    upstreamPath: `/api/courses/${encodedCourseId}/sheets/${encodedSheetId}/file`
   })
 }
