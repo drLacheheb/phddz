@@ -9,8 +9,8 @@ import { chromium } from '@playwright/test'
 import { runCommand } from './helpers/run-command.ts'
 import { waitForUrl } from './helpers/wait-for-url.ts'
 
-const API_PORT = '4101'
-const STUDENT_PORT = '4323'
+const API_PORT = '4100'
+const STUDENT_PORT = '4322'
 const API_URL = `http://127.0.0.1:${API_PORT}`
 const STUDENT_URL = `http://127.0.0.1:${STUDENT_PORT}`
 const TMP_DIR = '/tmp/phddz-lhci'
