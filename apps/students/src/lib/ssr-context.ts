@@ -4,7 +4,8 @@ import {
   getLanguageDirection,
   LANGUAGE_STORAGE_KEY,
   type LanguageCode,
-  parseLanguageCookie
+  parseLanguageCookie,
+  readDocumentCookie
 } from 'i18n'
 import { parseViewportTierCookie, VIEWPORT_TIER_COOKIE_KEY, type ViewportTier } from 'ui'
 
@@ -15,17 +16,6 @@ export interface RootSsrContext {
   initialDirection: 'ltr' | 'rtl'
   initialViewportTier: ViewportTier
   siteUrl: string
-}
-
-function readBrowserCookie(name: string): string | undefined {
-  const prefix = `${name}=`
-  for (const part of document.cookie.split(';')) {
-    const trimmed = part.trim()
-    if (trimmed.startsWith(prefix)) {
-      return decodeURIComponent(trimmed.slice(prefix.length))
-    }
-  }
-  return undefined
 }
 
 export const getRootSsrContext = createIsomorphicFn()
@@ -39,11 +29,11 @@ export const getRootSsrContext = createIsomorphicFn()
     }
   })
   .client((): RootSsrContext => {
-    const initialLanguage = parseLanguageCookie(readBrowserCookie(LANGUAGE_STORAGE_KEY))
+    const initialLanguage = parseLanguageCookie(readDocumentCookie(LANGUAGE_STORAGE_KEY))
     return {
       initialLanguage,
       initialDirection: getLanguageDirection(initialLanguage),
-      initialViewportTier: parseViewportTierCookie(readBrowserCookie(VIEWPORT_TIER_COOKIE_KEY)),
+      initialViewportTier: parseViewportTierCookie(readDocumentCookie(VIEWPORT_TIER_COOKIE_KEY)),
       siteUrl: getSiteBaseUrl()
     }
   })

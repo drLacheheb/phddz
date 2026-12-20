@@ -19,8 +19,8 @@ export function useLocale(): {
   const direction = getLanguageDirection(language)
 
   async function setLanguage(nextLanguage: LanguageCode): Promise<void> {
-    broadcastLanguageChange(nextLanguage)
     await i18n.changeLanguage(nextLanguage)
+    broadcastLanguageChange(nextLanguage)
   }
 
   return {

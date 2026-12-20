@@ -32,17 +32,29 @@ export function getLanguageDirection(language: LanguageCode): TextDirection {
   return entry?.dir ?? 'ltr'
 }
 
-export function readCookieLanguage(): LanguageCode | null {
+export function readDocumentCookie(name: string): string | undefined {
   if (typeof document === 'undefined') {
-    return null
+    return undefined
   }
-  for (const entry of document.cookie.split(';')) {
-    const [rawName, rawValue] = entry.trim().split('=')
-    if (rawName === LANGUAGE_STORAGE_KEY && isSupportedLanguage(rawValue)) {
-      return rawValue
+  const prefix = `${name}=`
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim()
+    if (!trimmed.startsWith(prefix)) {
+      continue
+    }
+    const raw = trimmed.slice(prefix.length)
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return raw
     }
   }
-  return null
+  return undefined
+}
+
+export function readCookieLanguage(): LanguageCode | null {
+  const value = readDocumentCookie(LANGUAGE_STORAGE_KEY)
+  return isSupportedLanguage(value) ? value : null
 }
 
 export function writeLanguageCookie(language: LanguageCode): void {

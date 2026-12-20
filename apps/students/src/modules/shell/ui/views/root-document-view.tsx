@@ -15,7 +15,7 @@ import {
   VIEWPORT_TIER_COOKIE_KEY
 } from 'ui'
 
-import { studentI18nResources } from '@/lib/i18n'
+import { getStudentLocaleResources, loadStudentLocale } from '@/lib/i18n'
 import { THEME_INIT_SCRIPT } from '@/modules/shell/lib/root-head'
 
 import StudentFooter from '../components/student-footer'
@@ -81,7 +81,11 @@ export default function RootDocumentView({ children }: { children: ReactNode }) 
       </head>
       <body className="min-h-svh flex flex-col">
         <ScriptOnce>{THEME_INIT_SCRIPT}</ScriptOnce>
-        <I18nProvider initialLanguage={initialLanguage} resources={studentI18nResources}>
+        <I18nProvider
+          initialLanguage={initialLanguage}
+          resources={getStudentLocaleResources(initialLanguage)}
+          loadResource={loadStudentLocale}
+        >
           <RootShell>{children}</RootShell>
         </I18nProvider>
         {LazyDevtools && (

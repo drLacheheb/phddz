@@ -8,7 +8,12 @@ export {
   sharedPdfPreviewAr,
   sharedPdfPreviewEn
 } from './common-locales'
-export { broadcastLanguageChange, createI18nInstance, type CreateI18nOptions } from './create-i18n'
+export {
+  broadcastLanguageChange,
+  createI18nInstance,
+  type CreateI18nOptions,
+  type LocaleResourceLoader
+} from './create-i18n'
 export {
   applyLanguageToDocument,
   DEFAULT_LANGUAGE,
@@ -21,6 +26,7 @@ export {
   parseLanguageCookie,
   persistLanguage,
   readCookieLanguage,
+  readDocumentCookie,
   readStoredLanguage,
   SUPPORTED_LANGUAGES,
   type TextDirection,
