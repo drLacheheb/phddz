@@ -74,6 +74,21 @@ export function examPdf(pages = 4, paddingPerPage = 0) {
   return pdf(objects)
 }
 
+// Minimal Type 1 Helvetica text PDF so font/Bidi canvas regressions are covered.
+function escapePdfLiteral(text: string) {
+  return text.replaceAll('\\', '\\\\').replaceAll('(', '\\(').replaceAll(')', '\\)')
+}
+
+export function textPdf(line = 'CONCOURS (LMD) 2024: Sidi Bel Abbes') {
+  return pdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    stream(`BT /F1 24 Tf 48 450 Td (${escapePdfLiteral(line)}) Tj ET`),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+  ])
+}
+
 // Standard encrypted trailer, enough for the reader to request a password.
 export function lockedPdf() {
   const hash = 'ab'.repeat(32)

@@ -1,5 +1,6 @@
 import { expect, type Locator } from '@playwright/test'
 
+import { textPdf } from './fixtures'
 import { openScan, readPage } from './pages'
 import { admin, student } from './seed'
 import { test } from './test'
@@ -64,3 +65,25 @@ for (const app of [student, admin]) {
     expect(partial.headers()['cache-control']).toBe(expectedCache)
   })
 }
+
+test('renders text PDFs identically in Arabic RTL and English LTR', async ({ page, pdf }) => {
+  await page.route('**/files/exams/**', (route) =>
+    route.fulfill({ body: textPdf(), contentType: 'application/pdf' })
+  )
+
+  await page.goto(`${student}/exams/${pdf.id}`)
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const ltrCanvas = await readPage(page, 1)
+  expect(await inkCoverage(ltrCanvas)).toBeGreaterThan(0.001)
+  const ltrPixels = await ltrCanvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())
+
+  await page.context().addCookies([{ name: 'phddz-lang', value: 'ar', url: student }])
+  await page.goto(`${student}/exams/${pdf.id}`)
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await page.getByRole('button', { name: 'معاينة', exact: true }).click()
+  const rtlCanvas = await readPage(page, 1)
+  await expect(rtlCanvas).toHaveCSS('direction', 'ltr')
+  const rtlPixels = await rtlCanvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())
+  expect(rtlPixels === ltrPixels, 'RTL PDF canvas pixels should match LTR rendering').toBe(true)
+})

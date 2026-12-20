@@ -73,8 +73,11 @@ export function PdfCanvasPage({
   return (
     <>
       {!painted && <Skeleton className="absolute inset-0 rounded-none bg-white after:via-black/5" />}
+      {/* PDF.js leaves Canvas 2D direction at "inherit" and textAlign at "start";
+          force LTR so Arabic pages (dir="rtl") do not draw glyphs leftward or mirror punctuation. */}
       <canvas
         ref={canvasRef}
+        dir="ltr"
         aria-label={labels.pageAria(index + 1)}
         className={cn(
           'block size-full transition-opacity duration-150 motion-reduce:transition-none',
