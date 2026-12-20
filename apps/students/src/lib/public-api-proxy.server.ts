@@ -13,13 +13,6 @@ function notFoundJson(): Response {
   })
 }
 
-export function methodNotAllowedGetHead(): Response {
-  return new Response(null, {
-    status: 405,
-    headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' }
-  })
-}
-
 function decodeSegment(raw: string): string | null {
   try {
     return decodeURIComponent(raw)

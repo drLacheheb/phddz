@@ -1,3 +1,6 @@
+import type { H3Event } from 'nitro'
+import { assertMethod, getRouterParams } from 'nitro/h3'
+
 import { getSiteBaseUrl } from '@/lib/api'
 import { getApiBaseUrl } from '@/lib/api.server'
 
@@ -128,5 +131,42 @@ export function proxyCanonicalCourseSheetFile(input: {
     upstreamPath: `/api/courses/${encodedId}/sheets/${encodedSheetId}/file`,
     requestedFilename: input.filename,
     canonicalFileBasePath: `/files/courses/${encodedId}/${encodedSheetId}`
+  })
+}
+
+function readDecodedParams(event: H3Event): Record<string, string | undefined> | null {
+  try {
+    return getRouterParams(event, { decode: true })
+  } catch {
+    return null
+  }
+}
+
+export function handleCanonicalExamFileEvent(event: H3Event): Promise<Response> | Response {
+  assertMethod(event, 'GET', true)
+  const params = readDecodedParams(event)
+  if (!params?.id || !params.filename) {
+    return new Response('Bad Request', { status: 400, headers: { 'Cache-Control': 'no-store' } })
+  }
+  return proxyCanonicalExamFile({
+    request: event.req,
+    url: event.url,
+    id: params.id,
+    filename: params.filename
+  })
+}
+
+export function handleCanonicalCourseFileEvent(event: H3Event): Promise<Response> | Response {
+  assertMethod(event, 'GET', true)
+  const params = readDecodedParams(event)
+  if (!params?.id || !params.sheetId || !params.filename) {
+    return new Response('Bad Request', { status: 400, headers: { 'Cache-Control': 'no-store' } })
+  }
+  return proxyCanonicalCourseSheetFile({
+    request: event.req,
+    url: event.url,
+    id: params.id,
+    sheetId: params.sheetId,
+    filename: params.filename
   })
 }

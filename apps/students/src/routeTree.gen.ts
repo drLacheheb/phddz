@@ -11,16 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContributeRouteImport } from './routes/contribute'
-import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
-import { Route as ApiSplatRouteImport } from './routes/api.$'
 import { Route as CoursesIndexRouteImport } from './routes/courses.index'
 import { Route as CoursesSlugRouteImport } from './routes/courses.$slug'
 import { Route as ExamsIndexRouteImport } from './routes/exams.index'
 import { Route as ExamsSlugRouteImport } from './routes/exams.$slug'
 import { Route as MaterialsIndexRouteImport } from './routes/materials.index'
 import { Route as MaterialsSlugRouteImport } from './routes/materials.$slug'
-import { Route as FilesExamsIdFilenameRouteImport } from './routes/files.exams.$id.$filename'
-import { Route as FilesCoursesIdSheetIdFilenameRouteImport } from './routes/files.courses.$id.$sheetId.$filename'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,16 +26,6 @@ const IndexRoute = IndexRouteImport.update({
 const ContributeRoute = ContributeRouteImport.update({
   id: '/contribute',
   path: '/contribute',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
-  id: '/robots.txt',
-  path: '/robots.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiSplatRoute = ApiSplatRouteImport.update({
-  id: '/api/$',
-  path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoursesIndexRoute = CoursesIndexRouteImport.update({
@@ -72,119 +58,80 @@ const MaterialsSlugRoute = MaterialsSlugRouteImport.update({
   path: '/materials/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FilesExamsIdFilenameRoute = FilesExamsIdFilenameRouteImport.update({
-  id: '/files/exams/$id/$filename',
-  path: '/files/exams/$id/$filename',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FilesCoursesIdSheetIdFilenameRoute =
-  FilesCoursesIdSheetIdFilenameRouteImport.update({
-    id: '/files/courses/$id/$sheetId/$filename',
-    path: '/files/courses/$id/$sheetId/$filename',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/contribute': typeof ContributeRoute
-  '/robots.txt': typeof RobotsDottxtRoute
-  '/api/$': typeof ApiSplatRoute
   '/courses/$slug': typeof CoursesSlugRoute
   '/exams/$slug': typeof ExamsSlugRoute
   '/materials/$slug': typeof MaterialsSlugRoute
   '/courses/': typeof CoursesIndexRoute
   '/exams/': typeof ExamsIndexRoute
   '/materials/': typeof MaterialsIndexRoute
-  '/files/exams/$id/$filename': typeof FilesExamsIdFilenameRoute
-  '/files/courses/$id/$sheetId/$filename': typeof FilesCoursesIdSheetIdFilenameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contribute': typeof ContributeRoute
-  '/robots.txt': typeof RobotsDottxtRoute
-  '/api/$': typeof ApiSplatRoute
   '/courses/$slug': typeof CoursesSlugRoute
   '/exams/$slug': typeof ExamsSlugRoute
   '/materials/$slug': typeof MaterialsSlugRoute
   '/courses': typeof CoursesIndexRoute
   '/exams': typeof ExamsIndexRoute
   '/materials': typeof MaterialsIndexRoute
-  '/files/exams/$id/$filename': typeof FilesExamsIdFilenameRoute
-  '/files/courses/$id/$sheetId/$filename': typeof FilesCoursesIdSheetIdFilenameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/contribute': typeof ContributeRoute
-  '/robots.txt': typeof RobotsDottxtRoute
-  '/api/$': typeof ApiSplatRoute
   '/courses/$slug': typeof CoursesSlugRoute
   '/exams/$slug': typeof ExamsSlugRoute
   '/materials/$slug': typeof MaterialsSlugRoute
   '/courses/': typeof CoursesIndexRoute
   '/exams/': typeof ExamsIndexRoute
   '/materials/': typeof MaterialsIndexRoute
-  '/files/exams/$id/$filename': typeof FilesExamsIdFilenameRoute
-  '/files/courses/$id/$sheetId/$filename': typeof FilesCoursesIdSheetIdFilenameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/contribute'
-    | '/robots.txt'
-    | '/api/$'
     | '/courses/$slug'
     | '/exams/$slug'
     | '/materials/$slug'
     | '/courses/'
     | '/exams/'
     | '/materials/'
-    | '/files/exams/$id/$filename'
-    | '/files/courses/$id/$sheetId/$filename'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/contribute'
-    | '/robots.txt'
-    | '/api/$'
     | '/courses/$slug'
     | '/exams/$slug'
     | '/materials/$slug'
     | '/courses'
     | '/exams'
     | '/materials'
-    | '/files/exams/$id/$filename'
-    | '/files/courses/$id/$sheetId/$filename'
   id:
     | '__root__'
     | '/'
     | '/contribute'
-    | '/robots.txt'
-    | '/api/$'
     | '/courses/$slug'
     | '/exams/$slug'
     | '/materials/$slug'
     | '/courses/'
     | '/exams/'
     | '/materials/'
-    | '/files/exams/$id/$filename'
-    | '/files/courses/$id/$sheetId/$filename'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ContributeRoute: typeof ContributeRoute
-  RobotsDottxtRoute: typeof RobotsDottxtRoute
-  ApiSplatRoute: typeof ApiSplatRoute
   CoursesSlugRoute: typeof CoursesSlugRoute
   ExamsSlugRoute: typeof ExamsSlugRoute
   MaterialsSlugRoute: typeof MaterialsSlugRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
   ExamsIndexRoute: typeof ExamsIndexRoute
   MaterialsIndexRoute: typeof MaterialsIndexRoute
-  FilesExamsIdFilenameRoute: typeof FilesExamsIdFilenameRoute
-  FilesCoursesIdSheetIdFilenameRoute: typeof FilesCoursesIdSheetIdFilenameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -201,20 +148,6 @@ declare module '@tanstack/react-router' {
       path: '/contribute'
       fullPath: '/contribute'
       preLoaderRoute: typeof ContributeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/robots.txt': {
-      id: '/robots.txt'
-      path: '/robots.txt'
-      fullPath: '/robots.txt'
-      preLoaderRoute: typeof RobotsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/$': {
-      id: '/api/$'
-      path: '/api/$'
-      fullPath: '/api/$'
-      preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/courses/': {
@@ -259,36 +192,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MaterialsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/files/exams/$id/$filename': {
-      id: '/files/exams/$id/$filename'
-      path: '/files/exams/$id/$filename'
-      fullPath: '/files/exams/$id/$filename'
-      preLoaderRoute: typeof FilesExamsIdFilenameRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/files/courses/$id/$sheetId/$filename': {
-      id: '/files/courses/$id/$sheetId/$filename'
-      path: '/files/courses/$id/$sheetId/$filename'
-      fullPath: '/files/courses/$id/$sheetId/$filename'
-      preLoaderRoute: typeof FilesCoursesIdSheetIdFilenameRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ContributeRoute: ContributeRoute,
-  RobotsDottxtRoute: RobotsDottxtRoute,
-  ApiSplatRoute: ApiSplatRoute,
   CoursesSlugRoute: CoursesSlugRoute,
   ExamsSlugRoute: ExamsSlugRoute,
   MaterialsSlugRoute: MaterialsSlugRoute,
   CoursesIndexRoute: CoursesIndexRoute,
   ExamsIndexRoute: ExamsIndexRoute,
   MaterialsIndexRoute: MaterialsIndexRoute,
-  FilesExamsIdFilenameRoute: FilesExamsIdFilenameRoute,
-  FilesCoursesIdSheetIdFilenameRoute: FilesCoursesIdSheetIdFilenameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
