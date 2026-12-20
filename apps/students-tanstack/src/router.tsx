@@ -2,6 +2,10 @@ import { QueryClient } from '@tanstack/react-query'
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
+import { parseSearchParams, stringifySearchParams } from '@/lib/route-search'
+import StudentErrorView from '@/modules/shell/ui/views/student-error-view'
+import StudentNotFoundView from '@/modules/shell/ui/views/student-not-found-view'
+
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
@@ -16,6 +20,10 @@ export function getRouter() {
   const router = createTanStackRouter({
     routeTree,
     context: { queryClient },
+    parseSearch: parseSearchParams,
+    stringifySearch: stringifySearchParams,
+    defaultNotFoundComponent: StudentNotFoundView,
+    defaultErrorComponent: StudentErrorView,
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0
