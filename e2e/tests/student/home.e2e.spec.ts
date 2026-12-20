@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
 import { STUDENT_URL } from '../../fixtures/constants'
-import { tanstack } from '../../fixtures/runtime'
 import { test } from '../../fixtures/test'
 import { expectAccessibleInBothThemes } from '../../helpers/a11y'
 import { expectSsrHtmlContains } from '../../helpers/seo'
@@ -53,72 +52,16 @@ test('shows only published content in accessible landing sections', async ({
   await expectVisibleKeyboardFocus(page, 'student / (Smart Landing Hub, English LTR)')
 })
 
-async function expectStudyLibrariesAtHeader(page: Page) {
-  const section = page.locator('section[aria-labelledby="workflows-title"]')
-  await expect
-    .poll(() => section.evaluate((el) => Math.round(el.getBoundingClientRect().top)))
-    .toBe(56)
-  const navigation = page.getByRole('navigation', { name: 'Landing page sections' })
-  await expect(navigation.getByRole('link', { name: 'Study Libraries' })).toHaveAttribute(
-    'aria-current',
-    'location'
-  )
-}
-
-if (tanstack) {
-  test('scrolls the homepage normally without a section rail', async ({
-    page,
-    archive: _archive
-  }) => {
-    await page.goto(`${STUDENT_URL}/`)
-    await expect(page.getByRole('navigation', { name: 'Landing page sections' })).toHaveCount(0)
-    await page.getByRole('heading', { level: 1 }).hover()
-    await page.mouse.wheel(0, 60)
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(60)
-  })
-} else {
-  test('aligns wheel and rail navigation below the sticky header', async ({
-    page,
-    archive: _archive
-  }) => {
-    await page.goto(`${STUDENT_URL}/`)
-
-    const scrollPaddingTop = await page.evaluate(
-      () => getComputedStyle(document.documentElement).scrollPaddingTop
-    )
-    expect(scrollPaddingTop).toBe('56px')
-
-    const wayfindingNav = page.getByRole('navigation', { name: 'Landing page sections' })
-    await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
-      'aria-current',
-      'location'
-    )
-
-    // The initial active link is already in the SSR response. Wait for the
-    // landing island to hydrate before sending the single wheel gesture.
-    await expect(
-      page.locator('astro-island:not([ssr])').filter({ has: wayfindingNav })
-    ).toBeAttached()
-    await page.getByRole('heading', { level: 1 }).hover()
-    await page.mouse.wheel(0, 60)
-    await expectStudyLibrariesAtHeader(page)
-
-    await page.mouse.wheel(0, -60)
-    await expect.poll(async () => page.evaluate(() => Math.round(window.scrollY))).toBe(0)
-    await expect(wayfindingNav.getByRole('link', { name: 'Search Archive' })).toHaveAttribute(
-      'aria-current',
-      'location'
-    )
-
-    // Wayfinding rail dot click uses the same fast aligned scroll
-    await wayfindingNav.getByRole('link', { name: 'Study Libraries' }).click()
-    await expectStudyLibrariesAtHeader(page)
-    const stickyHeaderTop = await page
-      .locator('header')
-      .evaluate((el) => Math.round(el.getBoundingClientRect().top))
-    expect(stickyHeaderTop).toBe(0)
-  })
-}
+test('scrolls the homepage normally without a section rail', async ({
+  page,
+  archive: _archive
+}) => {
+  await page.goto(`${STUDENT_URL}/`)
+  await expect(page.getByRole('navigation', { name: 'Landing page sections' })).toHaveCount(0)
+  await page.getByRole('heading', { level: 1 }).hover()
+  await page.mouse.wheel(0, 60)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(60)
+})
 
 async function openSemester(page: Page) {
   const semester = page.getByRole('link', { name: 'Browse S5 course packs' })

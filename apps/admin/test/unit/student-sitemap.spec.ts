@@ -7,7 +7,7 @@ import {
   renderSitemapIndexXml,
   renderUrlSetXml,
   shouldUseSitemapIndex
-} from '../../../student/src/lib/sitemap'
+} from '../../../students/src/modules/seo/lib/sitemap'
 
 describe('Student sharded sitemap builders', () => {
   it('stays in single urlset mode below threshold and switches to sitemapindex above threshold', () => {

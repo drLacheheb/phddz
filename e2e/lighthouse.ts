@@ -205,10 +205,9 @@ async function main(): Promise<void> {
 
   const studentEnv: NodeJS.ProcessEnv = {
     ...process.env,
-    HOST: '127.0.0.1',
-    PORT: STUDENT_PORT,
+    NITRO_HOST: '127.0.0.1',
+    NITRO_PORT: STUDENT_PORT,
     API_INTERNAL_URL: API_URL,
-    PUBLIC_API_URL: API_URL,
     PUBLIC_SITE_URL: STUDENT_URL
   }
 
@@ -222,7 +221,7 @@ async function main(): Promise<void> {
 
     const { examPath, coursePackPath } = await seedForLighthouse()
 
-    const studentServer = spawn('node', ['apps/student/dist/server/entry.mjs'], {
+    const studentServer = spawn('node', ['apps/students/.output/server/index.mjs'], {
       env: studentEnv,
       stdio: 'inherit'
     })

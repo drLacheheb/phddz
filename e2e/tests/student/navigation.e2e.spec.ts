@@ -1,7 +1,6 @@
 import { expect } from '@playwright/test'
 
 import { STUDENT_URL } from '../../fixtures/constants'
-import { tanstack } from '../../fixtures/runtime'
 import { test } from '../../fixtures/test'
 
 test('shows progress during navigation and avoids restarting a pending request', async ({
@@ -30,11 +29,9 @@ test('shows progress during navigation and avoids restarting a pending request',
     await link.click()
     await expect(main).toHaveAttribute('aria-busy', 'true')
     expect(await main.evaluate((el) => getComputedStyle(el, '::before').height)).toBe('3px')
-    // TanStack commits the URL at navigation start; Astro commits it at completion.
-    const pendingUrl = tanstack ? exams : `${STUDENT_URL}/`
-    await expect(page).toHaveURL(pendingUrl)
+    await expect(page).toHaveURL(exams)
     await link.click()
-    await expect(page).toHaveURL(pendingUrl)
+    await expect(page).toHaveURL(exams)
     await expect(main).toHaveAttribute('aria-busy', 'true')
   } finally {
     release?.()

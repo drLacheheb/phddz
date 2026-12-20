@@ -9,16 +9,16 @@ import {
   MAX_SEO_DESCRIPTION_LENGTH,
   MAX_SEO_TITLE_LENGTH,
   serializeJsonLd
-} from '../../../student/src/lib/seo'
+} from '../../../students/src/modules/seo/lib/seo'
 import {
   buildCoursesArchiveSeo,
   buildExamsArchiveSeo
-} from '../../../student/src/lib/seo-archive-pages'
+} from '../../../students/src/modules/seo/lib/seo-archive-pages'
 import {
   buildCourseDetailSeo,
   buildExamDetailSeo,
   buildMaterialHubSeo
-} from '../../../student/src/lib/seo-detail-pages'
+} from '../../../students/src/modules/seo/lib/seo-detail-pages'
 
 const LONG_EXAM_COEFF_3: ExamPaperDto = {
   id: 'exam-constantine-3',

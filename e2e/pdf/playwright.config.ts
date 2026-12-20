@@ -11,7 +11,7 @@ export default defineConfig({
   testDir: '.',
   testMatch: process.env.PDF_PRODUCTION ? /(?:rendering|production)\.spec\.ts$/ : specs,
   outputDir: './test-results',
-  webServer: process.env.PDF_PRODUCTION ? undefined : frontendServers('4102', '4175', '4324'),
+  webServer: process.env.PDF_PRODUCTION ? undefined : frontendServers('4102', '4175'),
   projects: [
     // Headless Chromium normally hides scrollbars, masking shifts on desktop.
     {

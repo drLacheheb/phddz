@@ -50,7 +50,7 @@ if (process.env.PDF_PRODUCTION) {
       expect(await compressed.text()).toBe(html)
     }
 
-    const css = /\/_astro\/[\w.-]+\.css/.exec(html)?.[0]
+    const css = /\/assets\/[\w.-]+\.css/.exec(html)?.[0]
     expect(css).toBeTruthy()
     const asset = await request.get(student + String(css))
     expect(asset.status()).toBe(200)

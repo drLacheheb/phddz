@@ -3,15 +3,15 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { ar as studentAr } from '../../../student/src/lib/i18n/locales/ar'
-import { en as studentEn } from '../../../student/src/lib/i18n/locales/en'
+import { ar as studentAr } from '../../../students/src/lib/i18n/locales/ar'
+import { en as studentEn } from '../../../students/src/lib/i18n/locales/en'
 import { ar as adminAr } from '../../src/lib/i18n/locales/ar'
 import { en as adminEn } from '../../src/lib/i18n/locales/en'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..')
 
 const APP_SOURCE_DIRS = [
-  path.join(REPO_ROOT, 'apps/student/src'),
+  path.join(REPO_ROOT, 'apps/students/src'),
   path.join(REPO_ROOT, 'apps/admin/src')
 ]
 
@@ -51,7 +51,7 @@ const ACTIVE_UI_PRIMITIVES = [
   'tooltip.tsx'
 ] as const
 
-const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.astro'])
+const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx'])
 
 // Every Layout + RTL: ban physical directional utilities in app source files
 const APP_PHYSICAL_DIRECTION_PATTERN =
@@ -89,10 +89,11 @@ const BANNED_GLOSSARY_PATTERNS: readonly { label: string; pattern: RegExp }[] = 
 ]
 
 const PUBLIC_BRANDING_FILES = [
-  'apps/student/src/lib/seo.ts',
-  'apps/student/src/lib/seo-archive-pages.ts',
-  'apps/student/src/lib/seo-detail-pages.ts',
-  'apps/student/src/layouts/Layout.astro',
+  'apps/students/src/modules/seo/lib/seo.ts',
+  'apps/students/src/modules/seo/lib/seo-archive-pages.ts',
+  'apps/students/src/modules/seo/lib/seo-detail-pages.ts',
+  'apps/students/src/modules/shell/lib/root-head.ts',
+  'apps/students/src/modules/shell/ui/views/root-document-view.tsx',
   'packages/ui/public/site.webmanifest'
 ] as const
 

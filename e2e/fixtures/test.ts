@@ -2,8 +2,14 @@ import { type APIRequestContext, expect, type Page, test as base } from '@playwr
 
 import { withTestApi } from './api'
 import { seedPublicArchive } from './archive'
-import { ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD, ADMIN_URL, STUDENT_URL } from './constants'
-import { apiPort } from './runtime'
+import {
+  ADMIN_EMAIL,
+  ADMIN_NAME,
+  ADMIN_PASSWORD,
+  ADMIN_URL,
+  API_PORT,
+  STUDENT_URL
+} from './constants'
 
 interface Fixtures {
   api: undefined
@@ -15,7 +21,7 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   api: [
     async ({ baseURL }, use) => {
-      await withTestApi({ admin: baseURL ?? ADMIN_URL, student: STUDENT_URL, port: apiPort }, () =>
+      await withTestApi({ admin: baseURL ?? ADMIN_URL, student: STUDENT_URL, port: API_PORT }, () =>
         use(undefined)
       )
     },

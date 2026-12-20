@@ -2,7 +2,7 @@ import process from 'node:process'
 
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test'
 
-import { adminPort, apiPort, studentPort, tanstack } from './e2e/fixtures/runtime'
+import { ADMIN_PORT, API_PORT } from './e2e/fixtures/constants'
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -13,7 +13,7 @@ export default defineConfig({
   failOnFlakyTests: Boolean(process.env.CI),
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://127.0.0.1:${adminPort}`,
+    baseURL: `http://127.0.0.1:${ADMIN_PORT}`,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure'
   },
@@ -34,48 +34,27 @@ export default defineConfig({
       }
     }
   ],
-  webServer: frontendServers(apiPort, adminPort, studentPort)
+  webServer: frontendServers(API_PORT, ADMIN_PORT)
 })
 
 export function frontendServers(
   apiPort: string,
-  adminPort: string,
-  studentPort: string
+  adminPort: string
 ): Extract<PlaywrightTestConfig['webServer'], unknown[]> {
   const apiUrl = `http://127.0.0.1:${apiPort}`
   const adminUrl = `http://127.0.0.1:${adminPort}`
-  const studentUrl = `http://127.0.0.1:${studentPort}`
-  const adminServer = {
-    cwd: process.cwd(),
-    // Read-only preview servers can share the build on separate test ports.
-    command: `pnpm --filter admin preview --host 127.0.0.1 --port ${adminPort} --strictPort --bypass-lock`,
-    url: adminUrl,
-    reuseExistingServer: false,
-    timeout: 30_000,
-    env: {
-      ...process.env,
-      VITE_API_PROXY_TARGET: apiUrl
-    }
-  }
   // Each disposable API gets a fresh Nitro process, including its in-memory sitemap cache.
-  if (tanstack) {
-    return [adminServer]
-  }
   return [
-    adminServer,
     {
       cwd: process.cwd(),
-      command: 'node apps/student/dist/server/entry.mjs',
-      url: `${studentUrl}/favicon.svg`,
+      // Read-only preview servers can share the build on separate test ports.
+      command: `pnpm --filter admin preview --host 127.0.0.1 --port ${adminPort} --strictPort --bypass-lock`,
+      url: adminUrl,
       reuseExistingServer: false,
       timeout: 30_000,
       env: {
         ...process.env,
-        HOST: '127.0.0.1',
-        PORT: studentPort,
-        API_INTERNAL_URL: apiUrl,
-        PUBLIC_API_URL: apiUrl,
-        PUBLIC_SITE_URL: studentUrl
+        VITE_API_PROXY_TARGET: apiUrl
       }
     }
   ]

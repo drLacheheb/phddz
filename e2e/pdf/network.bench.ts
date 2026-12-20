@@ -12,9 +12,9 @@ async function warmRuntime(page: Page, id: string) {
   const url = await page
     .getByRole('link', { name: 'Download PDF' })
     .evaluate((el) => new URL((el as HTMLAnchorElement).href).pathname)
-  const files = readdirSync('apps/student/dist/client/_astro')
-  const moduleUrl = `/_astro/${String(files.find((f) => /^pdf\.[\w-]+\.js$/.test(f)))}`
-  const worker = `/_astro/${String(files.find((f) => /^pdf\.worker.*\.mjs$/.test(f)))}`
+  const files = readdirSync('apps/students/.output/public/assets')
+  const moduleUrl = `/assets/${String(files.find((f) => !f.includes('preview-modal') && /^pdf[.-][\w-]+\.js$/.test(f)))}`
+  const worker = `/assets/${String(files.find((f) => /^pdf\.worker.*\.mjs$/.test(f)))}`
   await page.evaluate(
     async ({ entry, workerPath, fileUrl }) => {
       const pdf = (await import(entry)) as PdfRuntime
@@ -43,7 +43,7 @@ async function paintFirstPage(
         disableAutoFetch: onDemand,
         disableStream: onDemand,
         rangeChunkSize: strategy === 'adaptive' && large ? 131072 : 65536,
-        wasmUrl: new URL(`/_astro/pdfjs/${pdf.version}/wasm/`, location.origin).href
+        wasmUrl: new URL(`/assets/pdfjs/${pdf.version}/wasm/`, location.origin).href
       })
       const doc = await task.promise
       async function paint(number: number) {

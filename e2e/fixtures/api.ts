@@ -8,8 +8,6 @@ import process from 'node:process'
 
 import { expect } from '@playwright/test'
 
-import { tanstack } from './runtime'
-
 interface Origins {
   admin: string
   student: string
@@ -56,7 +54,7 @@ async function stopServer(server: ChildProcess) {
 
 export async function withNitro(student: URL, apiUrl: string, run: () => Promise<void>) {
   await requireFreePort(student.port)
-  const nitro = spawn(process.execPath, ['apps/students-tanstack/.output/server/index.mjs'], {
+  const nitro = spawn(process.execPath, ['apps/students/.output/server/index.mjs'], {
     stdio: ['ignore', 'ignore', 'inherit'],
     env: {
       ...process.env,
@@ -96,11 +94,7 @@ export async function withTestApi(origins: Origins, run: () => Promise<void>) {
   const apiUrl = `http://127.0.0.1:${origins.port}`
   try {
     await waitForServer(server, `${apiUrl}/api/health`)
-    if (tanstack) {
-      await withNitro(new URL(origins.student), apiUrl, run)
-    } else {
-      await run()
-    }
+    await withNitro(new URL(origins.student), apiUrl, run)
   } finally {
     await stopServer(server)
     await rm(storage, { recursive: true, force: true })

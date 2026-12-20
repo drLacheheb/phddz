@@ -1,9 +1,12 @@
 import { createSamplePdfBuffer } from '../helpers/sample-pdf'
-import { adminPort, studentPort } from './runtime'
+
+export const API_PORT = '4100'
+export const ADMIN_PORT = '4173'
+export const STUDENT_PORT = '4322'
 
 export const ADMIN_NAME = 'PhDDZ Curator'
-export const ADMIN_URL = `http://127.0.0.1:${adminPort}`
-export const STUDENT_URL = `http://127.0.0.1:${studentPort}`
+export const ADMIN_URL = `http://127.0.0.1:${ADMIN_PORT}`
+export const STUDENT_URL = `http://127.0.0.1:${STUDENT_PORT}`
 export const ADMIN_EMAIL = 'curator@phddz.org'
 export const ADMIN_PASSWORD = 'strongpassword123'
 export const SAMPLE_PDF_BUFFER = createSamplePdfBuffer()

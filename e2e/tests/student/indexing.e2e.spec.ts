@@ -1,15 +1,12 @@
 import { expect } from '@playwright/test'
 
 import { STUDENT_URL } from '../../fixtures/constants'
-import { tanstack } from '../../fixtures/runtime'
 import { test } from '../../fixtures/test'
 import { expectSsrHtmlContains } from '../../helpers/seo'
 
 // TanStack serializes the request time for router and query freshness on each render.
 function stableHtml(html: string) {
-  return tanstack
-    ? html.replace(/\b(u|dehydratedAt|dataUpdatedAt):\d{13}\b/g, '$1:timestamp')
-    : html
+  return html.replace(/\b(u|dehydratedAt|dataUpdatedAt):\d{13}\b/g, '$1:timestamp')
 }
 
 test('serves discovery and archive markup without JavaScript', async ({
@@ -172,7 +169,7 @@ test('negotiates Brotli and gzip on SSR HTML, JSON, sitemap, and static assets w
     expect(stableHtml(await encodedHome.text())).toBe(stableHtml(plainHtml))
   }
 
-  const cssPath = /\/(?:_astro|assets)\/[\w.-]+\.css/.exec(plainHtml)?.[0]
+  const cssPath = /\/assets\/[\w.-]+\.css/.exec(plainHtml)?.[0]
   expect(cssPath).toBeTruthy()
   const cssBr = await fetch(`${STUDENT_URL}${String(cssPath)}`, {
     headers: { 'Accept-Encoding': 'gzip, br' }
