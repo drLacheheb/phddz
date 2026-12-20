@@ -4,6 +4,7 @@ import { DOCUMENT_LANGUAGES } from 'contracts/client'
 import { z } from 'zod'
 
 import { loadPublicExamDetailServer, loadPublicExamsServer } from '@/lib/api.server'
+import { withPublicServerFnCache } from '@/lib/server-fn-cache.server'
 import { normalizeExamsQueryInput, type PublicExamsQueryInput } from '@/modules/exams/lib/exams'
 
 const MAX_QUERY_PAGE_SIZE = 100
@@ -46,9 +47,15 @@ function parseExamsQueryInputServer(input: PublicExamsQueryInput): PublicExamsQu
 /** Fetches filtered published exam papers and facets via the server. */
 export const getPublicExamsFn = createServerFn({ method: 'GET' })
   .validator((input: PublicExamsQueryInput) => parseExamsQueryInputServer(input))
-  .handler(({ data }) => loadPublicExamsServer(data.filters, data.pageSize, getRequest().signal))
+  .handler(({ data }) =>
+    withPublicServerFnCache(() =>
+      loadPublicExamsServer(data.filters, data.pageSize, getRequest().signal)
+    )
+  )
 
 /** Fetches a single published exam detail + companion via the server (null on 404). */
 export const getPublicExamDetailFn = createServerFn({ method: 'GET' })
   .validator((input: { id: string }) => detailIdSchema.parse(input))
-  .handler(({ data }) => loadPublicExamDetailServer(data.id, getRequest().signal))
+  .handler(({ data }) =>
+    withPublicServerFnCache(() => loadPublicExamDetailServer(data.id, getRequest().signal))
+  )

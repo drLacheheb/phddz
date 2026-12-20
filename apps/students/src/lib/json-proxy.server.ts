@@ -1,10 +1,11 @@
 import { getApiBaseUrl } from '@/lib/api.server'
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_CATALOG_CACHE_CONTROL,
+  PUBLIC_SEARCH_CACHE_CONTROL
+} from '@/lib/cache-control'
 
-const PUBLIC_CATALOG_PROXY_CACHE_CONTROL =
-  'public, max-age=0, s-maxage=300, stale-while-revalidate=3600'
-
-export const PUBLIC_SEARCH_PROXY_CACHE_CONTROL =
-  'public, max-age=0, s-maxage=120, stale-while-revalidate=600'
+export { PUBLIC_SEARCH_CACHE_CONTROL as PUBLIC_SEARCH_PROXY_CACHE_CONTROL }
 
 const FORWARDED_JSON_REQUEST_HEADERS = ['accept', 'if-none-match', 'if-modified-since'] as const
 
@@ -37,7 +38,7 @@ function buildJsonResponseHeaders(upstream: Response, fallbackCacheControl: stri
     }
   }
   if (upstream.status >= 400) {
-    headers.set('cache-control', 'no-store')
+    headers.set('cache-control', NO_STORE_CACHE_CONTROL)
   } else if (upstream.status !== 304 && !headers.has('cache-control')) {
     headers.set('cache-control', fallbackCacheControl)
   }
@@ -47,7 +48,7 @@ function buildJsonResponseHeaders(upstream: Response, fallbackCacheControl: stri
 export async function proxyPublicJson(
   request: Request,
   upstreamPath: string,
-  fallbackCacheControl = PUBLIC_CATALOG_PROXY_CACHE_CONTROL
+  fallbackCacheControl = PUBLIC_CATALOG_CACHE_CONTROL
 ): Promise<Response> {
   const method = request.method.toUpperCase() === 'HEAD' ? 'HEAD' : 'GET'
   try {
@@ -70,7 +71,7 @@ export async function proxyPublicJson(
       status: 502,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store'
+        'Cache-Control': NO_STORE_CACHE_CONTROL
       }
     })
   }

@@ -4,6 +4,7 @@ import { COURSE_SHEET_CATEGORIES, DOCUMENT_LANGUAGES, SEMESTER_CODES } from 'con
 import { z } from 'zod'
 
 import { loadPublicCourseDetailServer, loadPublicCoursesServer } from '@/lib/api.server'
+import { withPublicServerFnCache } from '@/lib/server-fn-cache.server'
 import {
   normalizeCoursesQueryInput,
   type PublicCoursesQueryInput
@@ -54,9 +55,15 @@ function parseCoursesQueryInputServer(input: PublicCoursesQueryInput): PublicCou
 /** Fetches filtered published course packs and facets via the server. */
 export const getPublicCoursesFn = createServerFn({ method: 'GET' })
   .validator((input: PublicCoursesQueryInput) => parseCoursesQueryInputServer(input))
-  .handler(({ data }) => loadPublicCoursesServer(data.filters, data.pageSize, getRequest().signal))
+  .handler(({ data }) =>
+    withPublicServerFnCache(() =>
+      loadPublicCoursesServer(data.filters, data.pageSize, getRequest().signal)
+    )
+  )
 
 /** Fetches a single published course pack detail via the server (null on 404). */
 export const getPublicCourseDetailFn = createServerFn({ method: 'GET' })
   .validator((input: { id: string }) => detailIdSchema.parse(input))
-  .handler(({ data }) => loadPublicCourseDetailServer(data.id, getRequest().signal))
+  .handler(({ data }) =>
+    withPublicServerFnCache(() => loadPublicCourseDetailServer(data.id, getRequest().signal))
+  )
