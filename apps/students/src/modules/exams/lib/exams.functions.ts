@@ -26,30 +26,29 @@ const examsFiltersSchema = z.object({
   page: z.number().int().min(1).catch(1)
 })
 
-const examsQuerySchema = z.object({
-  filters: examsFiltersSchema,
-  pageSize: z.number().int().min(1).max(MAX_QUERY_PAGE_SIZE).optional().catch(undefined)
-})
+const examsQuerySchema = z
+  .object({
+    filters: examsFiltersSchema,
+    pageSize: z.number().int().min(1).max(MAX_QUERY_PAGE_SIZE).optional().catch(undefined)
+  })
+  .transform((parsed): PublicExamsQueryInput =>
+    normalizeExamsQueryInput(
+      parsed.pageSize === undefined
+        ? { filters: parsed.filters }
+        : { filters: parsed.filters, pageSize: parsed.pageSize }
+    )
+  )
 
 const detailIdSchema = z.object({
   id: z.string().transform((value) => value.trim())
 })
 
-function parseExamsQueryInputServer(input: PublicExamsQueryInput): PublicExamsQueryInput {
-  const parsed = examsQuerySchema.parse(input)
-  return normalizeExamsQueryInput(
-    parsed.pageSize === undefined
-      ? { filters: parsed.filters }
-      : { filters: parsed.filters, pageSize: parsed.pageSize }
-  )
-}
-
 export const getPublicExamsFn = createServerFn({ method: 'GET' })
   .middleware([publicCatalogCacheMiddleware])
-  .validator((input: PublicExamsQueryInput) => parseExamsQueryInputServer(input))
+  .validator(examsQuerySchema)
   .handler(({ data }) => loadPublicExamsServer(data.filters, data.pageSize, getRequest().signal))
 
 export const getPublicExamDetailFn = createServerFn({ method: 'GET' })
   .middleware([publicCatalogCacheMiddleware])
-  .validator((input: { id: string }) => detailIdSchema.parse(input))
+  .validator(detailIdSchema)
   .handler(({ data }) => loadPublicExamDetailServer(data.id, getRequest().signal))

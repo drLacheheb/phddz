@@ -15,5 +15,5 @@ export const getPublicMaterialsFn = createServerFn({ method: 'GET' })
 
 export const getPublicMaterialHubFn = createServerFn({ method: 'GET' })
   .middleware([publicCatalogCacheMiddleware])
-  .validator((input: { slug: string }) => slugInputSchema.parse(input))
+  .validator(slugInputSchema)
   .handler(({ data }) => loadPublicMaterialHubServer(data.slug, getRequest().signal))

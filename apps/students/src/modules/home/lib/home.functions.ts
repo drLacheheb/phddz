@@ -15,5 +15,5 @@ export const getPublicDiscoveryFn = createServerFn({ method: 'GET' })
 
 export const getPublicSearchFn = createServerFn({ method: 'GET' })
   .middleware([publicSearchCacheMiddleware])
-  .validator((input: { query: string }) => searchInputSchema.parse(input))
+  .validator(searchInputSchema)
   .handler(({ data }) => loadPublicSearchServer(data.query, getRequest().signal))

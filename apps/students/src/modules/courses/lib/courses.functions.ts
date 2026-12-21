@@ -34,30 +34,29 @@ const coursesFiltersSchema = z.object({
   page: z.number().int().min(1).catch(1)
 })
 
-const coursesQuerySchema = z.object({
-  filters: coursesFiltersSchema,
-  pageSize: z.number().int().min(1).max(MAX_QUERY_PAGE_SIZE).optional().catch(undefined)
-})
+const coursesQuerySchema = z
+  .object({
+    filters: coursesFiltersSchema,
+    pageSize: z.number().int().min(1).max(MAX_QUERY_PAGE_SIZE).optional().catch(undefined)
+  })
+  .transform((parsed): PublicCoursesQueryInput =>
+    normalizeCoursesQueryInput(
+      parsed.pageSize === undefined
+        ? { filters: parsed.filters }
+        : { filters: parsed.filters, pageSize: parsed.pageSize }
+    )
+  )
 
 const detailIdSchema = z.object({
   id: z.string().transform((value) => value.trim())
 })
 
-function parseCoursesQueryInputServer(input: PublicCoursesQueryInput): PublicCoursesQueryInput {
-  const parsed = coursesQuerySchema.parse(input)
-  return normalizeCoursesQueryInput(
-    parsed.pageSize === undefined
-      ? { filters: parsed.filters }
-      : { filters: parsed.filters, pageSize: parsed.pageSize }
-  )
-}
-
 export const getPublicCoursesFn = createServerFn({ method: 'GET' })
   .middleware([publicCatalogCacheMiddleware])
-  .validator((input: PublicCoursesQueryInput) => parseCoursesQueryInputServer(input))
+  .validator(coursesQuerySchema)
   .handler(({ data }) => loadPublicCoursesServer(data.filters, data.pageSize, getRequest().signal))
 
 export const getPublicCourseDetailFn = createServerFn({ method: 'GET' })
   .middleware([publicCatalogCacheMiddleware])
-  .validator((input: { id: string }) => detailIdSchema.parse(input))
+  .validator(detailIdSchema)
   .handler(({ data }) => loadPublicCourseDetailServer(data.id, getRequest().signal))
