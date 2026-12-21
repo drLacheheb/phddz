@@ -93,6 +93,8 @@ pnpm test:pdf
 
 The browser fixtures start a fresh Nitro server alongside each disposable API to isolate the sitemap cache on ports 4100, 4173 and 4322. Both the main E2E and PDF suites start Nitro through the API fixture, so run `test:e2e` and `test:pdf` separately. The Nitro tests cover sitemap failures and recovery, query freshness after navigation, and delivery of compressed HTML while the source is still open.
 
+The archive test publishes papers between visits and checks that React Query picks them up after one minute. Nitro sends `Cache-Control: no-store` on `/_serverFn/**` so the browser cannot reuse an older response during that refetch. The contribution tests check that private fields stay disabled before hydration and that switching to Arabic offline preserves a draft.
+
 Set `PUBLIC_SITE_URL` to the browser origin when running the app manually (default `http://localhost:5174` for development). Set `API_INTERNAL_URL` for the API and configure `STUDENT_TRUSTED_PROXY` only when using a trusted reverse proxy.
 
 ## 5. Production verification
