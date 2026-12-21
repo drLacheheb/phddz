@@ -34,15 +34,16 @@ export function PdfPages({ document: doc, root, labels, closing }: Props) {
   const [finished, setFinished] = useState(new Map<number, 'painted' | 'error'>())
   const previousTop = useRef(0)
   const forward = useRef(true)
-  const anchor = useRef<{ slot: HTMLElement; fraction: number } | null>(null)
+  const anchor = useRef<{ top: number; slot: HTMLElement; fraction: number } | null>(null)
   const mobile = width < 640
 
   // Keep the same point on the page under the top edge across rotation and
   // corrections to estimated page heights (including in browsers without anchoring).
   const rememberPosition = useCallback(() => {
-    if (root.scrollTop === 0 || anchor.current) return
-    const slot = root.children[pageAt(root, root.scrollTop)] as HTMLElement
-    anchor.current = { slot, fraction: (root.scrollTop - slot.offsetTop) / slot.offsetHeight }
+    const top = root.scrollTop
+    if (top === 0 || anchor.current) return
+    const slot = root.children[pageAt(root, top)] as HTMLElement
+    anchor.current = { top, slot, fraction: (top - slot.offsetTop) / slot.offsetHeight }
   }, [root])
 
   const measure = useCallback(
@@ -84,8 +85,13 @@ export function PdfPages({ document: doc, root, labels, closing }: Props) {
 
   useLayoutEffect(() => {
     if (anchor.current) {
-      const { slot, fraction } = anchor.current
-      root.scrollTop = slot.offsetTop + slot.offsetHeight * fraction
+      const { top, slot, fraction } = anchor.current
+      const maxTop = Math.max(0, root.scrollHeight - root.clientHeight)
+      // A newer scroll can arrive between measuring the page and committing its size,
+      // while a shrink-resize may clamp scrollTop to the new bottom edge.
+      if (Math.abs(root.scrollTop - Math.min(top, maxTop)) <= 1) {
+        root.scrollTop = slot.offsetTop + slot.offsetHeight * fraction
+      }
       anchor.current = null
     }
     updateQueue()
