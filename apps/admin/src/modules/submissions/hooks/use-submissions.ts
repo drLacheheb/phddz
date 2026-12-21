@@ -40,9 +40,10 @@ export function useSubmissions(filters: AdminSubmissionsListQueryInput) {
   return useQuery({
     queryKey: submissionKeys.list(filters),
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await apiRequest<AdminSubmissionsListResponseDto>(
-        `/api/admin/submissions${buildSubmissionQueryString(filters)}`
+        `/api/admin/submissions${buildSubmissionQueryString(filters)}`,
+        { signal }
       )
       queryClient.setQueryData(submissionKeys.newCount, data.counts.new)
       return data
@@ -56,9 +57,10 @@ export function useSubmissions(filters: AdminSubmissionsListQueryInput) {
 export function useNewSubmissionsCount() {
   return useQuery({
     queryKey: submissionKeys.newCount,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await apiRequest<AdminSubmissionsListResponseDto>(
-        '/api/admin/submissions?pageSize=1'
+        '/api/admin/submissions?pageSize=1',
+        { signal }
       )
       return data.counts.new
     },

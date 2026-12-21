@@ -68,8 +68,10 @@ export function useExamPapers(filters: ExamPaperFilterInput) {
   return useQuery({
     queryKey: [...examKeys.all, filters],
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      apiRequest<AdminExamListResponseDto>(`/api/admin/exams${buildFilterSearchParams(filters)}`)
+    queryFn: ({ signal }) =>
+      apiRequest<AdminExamListResponseDto>(`/api/admin/exams${buildFilterSearchParams(filters)}`, {
+        signal
+      })
   })
 }
 

@@ -33,9 +33,10 @@ export function useCoursePacks(filters: CoursePackFilterInput) {
   return useQuery({
     queryKey: [...courseKeys.all, filters],
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiRequest<AdminCoursePackListResponseDto>(
-        `/api/admin/courses${buildCourseFilterSearchParams(filters)}`
+        `/api/admin/courses${buildCourseFilterSearchParams(filters)}`,
+        { signal }
       )
   })
 }
@@ -44,7 +45,8 @@ export function useCoursePackDetail(id: string | null) {
   return useQuery({
     queryKey: courseKeys.detail(id ?? ''),
     enabled: id !== null,
-    queryFn: () => apiRequest<CoursePackDetailDto>(`/api/admin/courses/${id ?? ''}`)
+    queryFn: ({ signal }) =>
+      apiRequest<CoursePackDetailDto>(`/api/admin/courses/${id ?? ''}`, { signal })
   })
 }
 

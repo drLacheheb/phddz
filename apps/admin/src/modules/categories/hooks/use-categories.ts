@@ -19,7 +19,7 @@ export const courseKeys = {
 export function useCategoryCatalog() {
   return useQuery({
     queryKey: categoryKeys.all,
-    queryFn: () => apiRequest<CategoryCatalogDto>('/api/admin/categories')
+    queryFn: ({ signal }) => apiRequest<CategoryCatalogDto>('/api/admin/categories', { signal })
   })
 }
 
