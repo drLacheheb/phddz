@@ -1,4 +1,4 @@
-import { Link, useRouter, useRouterState } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { SUPPORTED_LANGUAGES, useLocale } from 'i18n'
 import { Check, Languages, Menu, Moon, Sun } from 'lucide-react'
 import { useState } from 'react'
@@ -103,7 +103,14 @@ function ThemeButton() {
 interface NavItem {
   to: '/exams' | '/courses' | '/materials' | '/contribute'
   label: string
-  active: boolean
+}
+
+const NAV_ACTIVE_OPTIONS = { includeSearch: false } as const
+
+function navLinkProps(variant: 'secondary' | 'ghost', fullWidth = false) {
+  return {
+    className: cn(buttonVariants({ variant, size: 'default' }), fullWidth && 'w-full justify-start')
+  }
 }
 
 function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
@@ -140,17 +147,12 @@ function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
             <Link
               key={item.to}
               to={item.to}
-              aria-current={item.active ? 'page' : undefined}
+              activeOptions={NAV_ACTIVE_OPTIONS}
+              activeProps={navLinkProps('secondary', true)}
+              inactiveProps={navLinkProps('ghost', true)}
               onClick={() => {
                 setOpen(false)
               }}
-              className={cn(
-                buttonVariants({
-                  variant: item.active ? 'secondary' : 'ghost',
-                  size: 'default'
-                }),
-                'w-full justify-start'
-              )}
             >
               {item.label}
             </Link>
@@ -163,17 +165,12 @@ function MobileNavSheet({ items }: { items: readonly NavItem[] }) {
 
 export default function StudentHeader() {
   const { t } = useTranslation()
-  const activePath = useRouterState({ select: (state) => state.location.pathname })
 
   const navItems: NavItem[] = [
-    { to: '/exams', label: t('nav.phdExams'), active: activePath.startsWith('/exams') },
-    { to: '/courses', label: t('nav.courses'), active: activePath.startsWith('/courses') },
-    { to: '/materials', label: t('nav.materials'), active: activePath.startsWith('/materials') },
-    {
-      to: '/contribute',
-      label: t('nav.contribute'),
-      active: activePath.startsWith('/contribute')
-    }
+    { to: '/exams', label: t('nav.phdExams') },
+    { to: '/courses', label: t('nav.courses') },
+    { to: '/materials', label: t('nav.materials') },
+    { to: '/contribute', label: t('nav.contribute') }
   ]
 
   return (
@@ -193,13 +190,9 @@ export default function StudentHeader() {
               <Link
                 key={item.to}
                 to={item.to}
-                aria-current={item.active ? 'page' : undefined}
-                className={cn(
-                  buttonVariants({
-                    variant: item.active ? 'secondary' : 'ghost',
-                    size: 'default'
-                  })
-                )}
+                activeOptions={NAV_ACTIVE_OPTIONS}
+                activeProps={navLinkProps('secondary')}
+                inactiveProps={navLinkProps('ghost')}
               >
                 {item.label}
               </Link>
