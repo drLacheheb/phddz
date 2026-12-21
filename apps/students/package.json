@@ -17,12 +17,14 @@
     "contracts": "workspace:*",
     "i18n": "workspace:*",
     "i18next": "^27.2.11",
+    "ioredis": "^6.2.0",
     "lucide-react": "^1.38.0",
     "nitro": "3.0.260610-beta",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-i18next": "^18.0.3",
     "ui": "workspace:*",
+    "unstorage": "2.0.0-alpha.7",
     "zod": "^4.5.4"
   },
   "devDependencies": {
