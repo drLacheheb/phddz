@@ -4,7 +4,6 @@ import { COURSE_SHEET_CATEGORIES, DOCUMENT_LANGUAGES, SEMESTER_CODES } from 'con
 import { z } from 'zod'
 
 import { loadPublicCourseDetailServer, loadPublicCoursesServer } from '@/lib/api.server'
-import { publicCatalogCacheMiddleware } from '@/lib/server-fn-cache'
 import {
   normalizeCoursesQueryInput,
   type PublicCoursesQueryInput
@@ -52,11 +51,9 @@ const detailIdSchema = z.object({
 })
 
 export const getPublicCoursesFn = createServerFn({ method: 'GET' })
-  .middleware([publicCatalogCacheMiddleware])
   .validator(coursesQuerySchema)
   .handler(({ data }) => loadPublicCoursesServer(data.filters, data.pageSize, getRequest().signal))
 
 export const getPublicCourseDetailFn = createServerFn({ method: 'GET' })
-  .middleware([publicCatalogCacheMiddleware])
   .validator(detailIdSchema)
   .handler(({ data }) => loadPublicCourseDetailServer(data.id, getRequest().signal))

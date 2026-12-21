@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { expect, test } from '@playwright/test'
 
 import { withNitro } from '../../fixtures/api'
+import { seedPublicArchive } from '../../fixtures/archive'
 import { SAMPLE_PDF_BUFFER, STUDENT_URL } from '../../fixtures/constants'
 import { test as archiveTest } from '../../fixtures/test'
 
@@ -89,7 +90,7 @@ test('retries incomplete sitemaps and caches only complete results', async ({ re
 
 archiveTest(
   'reuses hydrated exams and revalidates on navigation after a minute',
-  async ({ page }) => {
+  async ({ page, adminRequest }) => {
     let requests = 0
     page.on('request', (req) => {
       if (new URL(req.url()).pathname.startsWith('/_serverFn/')) {
@@ -108,8 +109,15 @@ archiveTest(
     await revisit()
     expect(requests).toBe(0)
     await page.clock.fastForward(61_000)
+    const refresh = page.waitForResponse('**/_serverFn/**')
     await revisit()
     expect(requests).toBe(1)
+    expect((await refresh).headers()['cache-control']).toBe('no-store')
+
+    await seedPublicArchive(adminRequest)
+    await page.clock.fastForward(61_000)
+    await revisit()
+    await expect(page.getByText('3 papers', { exact: true })).toBeVisible()
   }
 )
 

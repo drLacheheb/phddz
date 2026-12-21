@@ -86,6 +86,9 @@ export default defineConfig(({ command }) => ({
       wasm: false,
       compressPublicAssets: { gzip: true, brotli: true, zstd: false },
       routeRules: {
+        '/_serverFn/**': {
+          headers: { 'cache-control': 'no-store' }
+        },
         '/assets/**': {
           headers: { 'cache-control': 'public, max-age=31536000, immutable' }
         },
