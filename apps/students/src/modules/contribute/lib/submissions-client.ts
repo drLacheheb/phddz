@@ -52,9 +52,8 @@ export async function submitContributionClient(
   })
   if (!response.ok) {
     const message = await readErrorMessage(response)
-    const rawRetry = response.headers.get('retry-after')
-    const parsedRetry = rawRetry ? Number(rawRetry) : Number.NaN
-    const retryAfterSeconds = Number.isFinite(parsedRetry) && parsedRetry > 0 ? parsedRetry : null
+    const seconds = Number(response.headers.get('retry-after'))
+    const retryAfterSeconds = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null
     throw new SubmissionApiError(message, response.status, retryAfterSeconds)
   }
   const raw: unknown = await response.json()

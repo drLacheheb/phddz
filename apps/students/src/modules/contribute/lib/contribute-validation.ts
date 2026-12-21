@@ -6,13 +6,9 @@ import {
   type SubmissionMode
 } from 'contracts/client'
 
-export type ClientFileValidationErrorCode =
-  'unsupportedType' | 'emptyFile' | 'fileTooLarge' | 'tooManyFiles' | 'totalTooLarge'
-
-export interface ClientFileValidationError {
-  code: ClientFileValidationErrorCode
-  fileName?: string
-}
+export type ClientFileValidationError =
+  | { code: 'unsupportedType' | 'emptyFile' | 'fileTooLarge'; fileName: string }
+  | { code: 'tooManyFiles' | 'totalTooLarge' }
 
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) {

@@ -11,10 +11,11 @@ const MODE_ICON_MAP = {
 const MODE_OPTIONS: readonly SubmissionMode[] = ['files', 'note', 'both']
 
 interface ContributionModeSelectorProps {
+  disabled: boolean
   onSelect: (next: SubmissionMode) => void
 }
 
-export function ContributionModeSelector({ onSelect }: ContributionModeSelectorProps) {
+export function ContributionModeSelector({ disabled, onSelect }: ContributionModeSelectorProps) {
   const { t } = useTranslation()
 
   return (
@@ -29,10 +30,11 @@ export function ContributionModeSelector({ onSelect }: ContributionModeSelectorP
             <button
               key={optionValue}
               type="button"
+              disabled={disabled}
               onClick={() => {
                 onSelect(optionValue)
               }}
-              className="w-full min-h-16 rounded-lg border border-border bg-background hover:bg-muted/40 hover:border-foreground/30 p-4 text-start transition-colors outline-none flex items-center justify-between gap-4 cursor-pointer focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+              className="w-full min-h-16 rounded-lg border border-border bg-background hover:bg-muted/40 hover:border-foreground/30 p-4 text-start transition-colors outline-none flex items-center justify-between gap-4 cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
             >
               <span className="flex items-center gap-3.5 min-w-0">
                 <span className="size-10 rounded-lg bg-muted flex items-center justify-center shrink-0 text-foreground">

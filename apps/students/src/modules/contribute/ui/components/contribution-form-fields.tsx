@@ -41,6 +41,7 @@ export function ContributeNoteField({
         rows={5}
         disabled={disabled}
         aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? 'contribute-error' : undefined}
         maxLength={SUBMISSION_MAX_NOTE_LENGTH}
         value={note}
         onChange={(event) => {
@@ -96,14 +97,14 @@ export function ContributeErrorAlert({ message, nonce }: { message: string; nonc
       alertRef.current?.scrollIntoView({ block: 'nearest' })
       alertRef.current?.focus()
     }
-  }, [nonce, message])
+  }, [nonce])
 
   return (
     <div ref={alertRef} tabIndex={-1} className="scroll-mt-20 outline-none">
       <Alert variant="destructive">
         <AlertCircle aria-hidden="true" />
         <AlertTitle>{t('contribute.errors.title')}</AlertTitle>
-        <AlertDescription>{message}</AlertDescription>
+        <AlertDescription id="contribute-error">{message}</AlertDescription>
       </Alert>
     </div>
   )

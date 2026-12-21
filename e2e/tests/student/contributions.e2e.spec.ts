@@ -11,6 +11,115 @@ import { expectAccessibleInBothThemes } from '../../helpers/a11y'
 import { expectSsrHtmlContains } from '../../helpers/seo'
 import { expectUxUiCompliance } from '../../helpers/ux-ui-audit'
 
+test.describe('before hydration', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('keeps private contribution fields and submission disabled', async ({ page, context }) => {
+    await page.goto(`${STUDENT_URL}/contribute?mode=both`)
+    const notice = page.locator('main noscript')
+    await expect(notice).toBeVisible()
+    await expect(notice).toHaveText('Enable JavaScript to send a contribution.', {
+      useInnerText: true
+    })
+    await expect(page.getByRole('form')).toHaveAttribute('method', 'post')
+    await expect(page.getByLabel('Notes, links, or request')).toBeDisabled()
+    await expect(page.getByLabel('Your name or handle (optional)')).toBeDisabled()
+    await expect(page.locator('input[type="file"]')).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Send contribution' })).toBeDisabled()
+
+    await context.addCookies([{ name: 'phddz-lang', value: 'ar', url: STUDENT_URL }])
+    await page.goto(`${STUDENT_URL}/contribute`)
+    await expect(notice).toBeVisible()
+    await expect(notice).toHaveText('فعّل JavaScript لإرسال مساهمتك.', { useInnerText: true })
+    await expect(page.getByRole('button', { name: /ملفات فقط/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /نص أو رابط/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /ملفات وملاحظة/ })).toBeDisabled()
+  })
+})
+
+test('translates active errors and marks only the affected fields', async ({ page }) => {
+  await page.goto(`${STUDENT_URL}/contribute?mode=both`)
+  const file = page.locator('input[type="file"]')
+  const note = page.locator('textarea')
+  const alert = page.getByRole('alert')
+  await file.setInputFiles({ name: 'bad.txt', mimeType: 'text/plain', buffer: Buffer.from('x') })
+  await expect(alert).toContainText('"bad.txt" is not a supported file type')
+  await expect(note).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(file).toHaveAttribute('aria-invalid', 'true')
+  await expect(file).toHaveAccessibleDescription(/"bad.txt" is not a supported file type/)
+  await page.getByRole('button', { name: 'Change language' }).click()
+  await page.getByRole('menuitem', { name: 'Arabic' }).click()
+  await expect(alert).toContainText('الملف "bad.txt" غير مدعوم')
+
+  await page.getByRole('button', { name: 'إرسال المساهمة' }).click()
+  await expect(note).toHaveAttribute('aria-invalid', 'true')
+  await expect(file).toHaveAttribute('aria-invalid', 'true')
+  await file.setInputFiles({
+    name: 'exam.pdf',
+    mimeType: 'application/pdf',
+    buffer: SAMPLE_PDF_BUFFER
+  })
+  await expect(file).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(note).toHaveAttribute('aria-invalid', 'true')
+  await expect(alert).toContainText('اكتب ملاحظة أو رابطًا أو طلبًا قبل الإرسال.')
+  await expect(note).toHaveAccessibleDescription('اكتب ملاحظة أو رابطًا أو طلبًا قبل الإرسال.')
+  await note.fill('Draft')
+  await expect(alert).toHaveCount(0)
+})
+
+test('shows the upload limit and the server retry delay without losing files', async ({ page }) => {
+  await page.goto(`${STUDENT_URL}/contribute?mode=files`)
+  const send = page.locator('button[type="submit"]')
+  const alert = page.getByRole('alert')
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'exam.pdf',
+    mimeType: 'application/pdf',
+    buffer: SAMPLE_PDF_BUFFER
+  })
+  await page.route('**/api/submissions', (route) =>
+    route.fulfill({
+      status: 413,
+      json: { error: 'File "exam.pdf" exceeds the 25 MB per-file limit' }
+    })
+  )
+  await send.click()
+  await expect(alert).toContainText('"exam.pdf" exceeds the 25 MB per-file limit.')
+  await page.route('**/api/submissions', (route) =>
+    route.fulfill({ status: 413, json: { error: 'Submission exceeds the request size limit' } })
+  )
+  await send.click()
+  await expect(alert).toContainText('Selected files exceed the 50 MB total upload limit.')
+  await page.route('**/api/submissions', (route) =>
+    route.fulfill({ status: 429, headers: { 'Retry-After': '37' } })
+  )
+  await send.click()
+  await expect(alert).toContainText('Try again in 37 seconds.')
+  await expect(page.locator('input[type="file"]')).not.toHaveAttribute('aria-invalid', 'true')
+  await page.getByRole('button', { name: 'Change language' }).click()
+  await page.getByRole('menuitem', { name: 'Arabic' }).click()
+  await expect(alert).toContainText(/37 ثانية/)
+  await page.route('**/api/submissions', (route) =>
+    route.fulfill({ status: 429, headers: { 'Retry-After': '897' } })
+  )
+  await send.click()
+  await expect(alert).toContainText(/15 دقيقة/)
+  await page.route('**/api/submissions', (route) => route.fulfill({ status: 429 }))
+  await send.click()
+  await expect(alert).toContainText('يرجى المحاولة لاحقًا.')
+  await expect(page.getByText('exam.pdf', { exact: true })).toBeVisible()
+})
+
+test('switches to Arabic offline without losing a draft', async ({ page, context }) => {
+  await page.goto(`${STUDENT_URL}/contribute?mode=note`)
+  await page.getByLabel('Notes, links, or request').fill('Private draft')
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Change language' }).click()
+  await page.getByRole('menuitem', { name: 'Arabic' }).click()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(page.getByLabel('ملاحظات أو روابط أو طلب')).toHaveValue('Private draft')
+  await expect(page).toHaveURL(`${STUDENT_URL}/contribute?mode=note`)
+})
+
 async function sendFiles(page: Page) {
   await expect(page.getByRole('heading', { name: 'What are you sharing?' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Send contribution' })).toHaveCount(0)

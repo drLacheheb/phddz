@@ -18,6 +18,7 @@ const ACCEPT_ATTR = [
 interface ContributionDropzoneProps {
   files: readonly File[]
   disabled: boolean
+  invalid: boolean
   onAddFiles: (incoming: File[]) => void
   onRemoveFile: (index: number) => void
 }
@@ -72,6 +73,7 @@ function AttachedFilesList({ files, disabled, onRemoveFile }: AttachedFilesListP
 export default function ContributionDropzone({
   files,
   disabled,
+  invalid,
   onAddFiles,
   onRemoveFile
 }: ContributionDropzoneProps) {
@@ -145,6 +147,8 @@ export default function ContributionDropzone({
           disabled={disabled}
           accept={ACCEPT_ATTR}
           aria-label={t('contribute.fileInputAria')}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? 'contribute-error' : undefined}
           onChange={handleFileInputChange}
           className="sr-only"
         />
@@ -166,6 +170,7 @@ export default function ContributionDropzone({
           type="button"
           variant="outline"
           disabled={disabled || files.length >= SUBMISSION_MAX_FILES}
+          aria-describedby={invalid ? 'contribute-error' : undefined}
           onClick={() => {
             fileInputRef.current?.click()
           }}

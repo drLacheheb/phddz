@@ -6,94 +6,77 @@ import { SubmissionApiError } from './submissions-client'
 
 type TranslateFn = ReturnType<typeof useTranslation>['t']
 
-interface ApiErrorRule {
-  pattern: RegExp
-  format: (match: RegExpExecArray, t: TranslateFn) => string
-}
+type MissingInput = 'missingFiles' | 'missingNote' | 'missingBoth'
 
-const API_ERROR_RULES: readonly ApiErrorRule[] = [
-  {
-    pattern: /^File "(.+)" does not match a valid ([A-Z]+) document$/i,
-    format: (match, t) =>
-      t('contribute.errors.invalidFormat', { name: match[1] ?? '', type: match[2] ?? '' })
-  },
-  {
-    pattern: /^File "(.+)" exceeds the 25 MB per-file limit$/i,
-    format: (match, t) => t('contribute.errors.fileTooLarge', { name: match[1] ?? '' })
-  },
-  {
-    pattern: /Total upload size exceeds/i,
-    format: (_match, t) => t('contribute.errors.totalTooLarge')
-  },
-  {
-    pattern: /You can upload up to/i,
-    format: (_match, t) => t('contribute.errors.tooManyFiles', { maxFiles: SUBMISSION_MAX_FILES })
-  },
-  {
-    pattern: /^File "(.+)" is empty$/i,
-    format: (match, t) => t('contribute.errors.emptyFile', { name: match[1] ?? '' })
-  },
-  {
-    pattern: /^Unsupported file type for "(.+?)"/i,
-    format: (match, t) => t('contribute.errors.unsupportedType', { name: match[1] ?? '' })
-  },
-  {
-    pattern: /Attach at least one file and enter a note/i,
-    format: (_match, t) => t('contribute.errors.missingBoth')
-  },
-  {
-    pattern: /Attach at least one file/i,
-    format: (_match, t) => t('contribute.errors.missingFiles')
-  },
-  {
-    pattern: /Enter a note, link, or request/i,
-    format: (_match, t) => t('contribute.errors.missingNote')
+export type ContributionError =
+  | ClientFileValidationError
+  | { code: MissingInput | 'generic' }
+  | { code: 'invalidFormat'; fileName: string; fileType: string }
+  | { code: 'rateLimited'; retryAfterSeconds: number | null }
+
+const API_ERROR_RULES = [
+  [/^File "(.+)" exceeds the 25 MB per-file limit$/i, 'fileTooLarge'],
+  [/Total upload size exceeds/i, 'totalTooLarge'],
+  [/You can upload up to/i, 'tooManyFiles'],
+  [/^File "(.+)" is empty$/i, 'emptyFile'],
+  [/^Unsupported file type for "(.+?)"/i, 'unsupportedType'],
+  [/Attach at least one file and enter a note/i, 'missingBoth'],
+  [/Attach at least one file/i, 'missingFiles'],
+  [/Enter a note, link, or request/i, 'missingNote']
+] as const
+
+function mapApiValidationMessage(message: string): ContributionError | null {
+  const invalid = /^File "(.+)" does not match a valid ([A-Z]+) document$/i.exec(message)
+  if (invalid) {
+    return { code: 'invalidFormat', fileName: invalid[1] ?? '', fileType: invalid[2] ?? '' }
   }
-]
-
-function mapApiValidationMessage(message: string, t: TranslateFn): string | null {
-  for (const rule of API_ERROR_RULES) {
-    const match = rule.pattern.exec(message)
+  for (const [pattern, code] of API_ERROR_RULES) {
+    const match = pattern.exec(message)
     if (match) {
-      return rule.format(match, t)
+      return { code, fileName: match[1] ?? '' }
     }
   }
   return null
 }
 
-export function formatClientFileError(error: ClientFileValidationError, t: TranslateFn): string {
-  switch (error.code) {
-    case 'unsupportedType':
-      return t('contribute.errors.unsupportedType', { name: error.fileName ?? '' })
-    case 'emptyFile':
-      return t('contribute.errors.emptyFile', { name: error.fileName ?? '' })
-    case 'fileTooLarge':
-      return t('contribute.errors.fileTooLarge', { name: error.fileName ?? '' })
-    case 'tooManyFiles':
-      return t('contribute.errors.tooManyFiles', { maxFiles: SUBMISSION_MAX_FILES })
-    case 'totalTooLarge':
-      return t('contribute.errors.totalTooLarge')
+export function formatContributionError(error: ContributionError, t: TranslateFn): string {
+  if (error.code === 'rateLimited' && error.retryAfterSeconds !== null) {
+    const seconds = error.retryAfterSeconds
+    const useMinutes = seconds >= 60
+    return t('contribute.errors.retryAfter', {
+      delay: useMinutes ? Math.ceil(seconds / 60) : seconds,
+      formatParams: { delay: { range: useMinutes ? 'minute' : 'second' } }
+    })
   }
+  return t(`contribute.errors.${error.code}`, {
+    name: 'fileName' in error ? error.fileName : '',
+    type: error.code === 'invalidFormat' ? error.fileType : '',
+    maxFiles: SUBMISSION_MAX_FILES
+  })
 }
 
-export function resolveSubmissionErrorMessage(error: unknown, t: TranslateFn): string {
+export function resolveSubmissionError(error: unknown): ContributionError {
   if (!(error instanceof SubmissionApiError)) {
-    return t('contribute.errors.generic')
+    return { code: 'generic' }
   }
   if (error.status === 429) {
-    return t('contribute.errors.rateLimited')
+    return { code: 'rateLimited', retryAfterSeconds: error.retryAfterSeconds }
   }
   if (error.status === 400 || error.status === 413) {
-    return mapApiValidationMessage(error.message, t) ?? t('contribute.errors.generic')
+    return (
+      mapApiValidationMessage(error.message) ?? {
+        code: error.status === 413 ? 'totalTooLarge' : 'generic'
+      }
+    )
   }
-  return t('contribute.errors.generic')
+  return { code: 'generic' }
 }
 
 export function validateModeInput(
   mode: SubmissionMode,
   hasFiles: boolean,
   hasNote: boolean
-): 'missingFiles' | 'missingNote' | 'missingBoth' | null {
+): MissingInput | null {
   if (mode === 'files') {
     return hasFiles ? null : 'missingFiles'
   }

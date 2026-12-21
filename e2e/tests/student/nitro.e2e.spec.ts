@@ -125,7 +125,8 @@ archiveTest('opens the note form from the mode query parameter', async ({ page }
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`${STUDENT_URL}/contribute?mode=note`)
-  await expect(page.getByLabel('Notes, links, or request')).toBeVisible()
+  await expect(page.getByLabel('Notes, links, or request')).toBeEditable()
+  await expect(page.getByRole('button', { name: 'Send contribution' })).toBeEnabled()
   await page.getByRole('button', { name: 'All options' }).click()
   await expect(page).toHaveURL(`${STUDENT_URL}/contribute`)
   expect(errors).toEqual([])

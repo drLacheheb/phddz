@@ -1,12 +1,13 @@
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useHydrated } from '@tanstack/react-router'
 import type { PublicSubmissionReceiptDto, SubmissionMode } from 'contracts/client'
 import { type ReactNode, type SubmitEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Separator } from 'ui'
 
 import {
-  formatClientFileError,
-  resolveSubmissionErrorMessage,
+  type ContributionError,
+  formatContributionError,
+  resolveSubmissionError,
   validateModeInput
 } from '@/modules/contribute/lib/contribute-errors'
 import {
@@ -35,12 +36,12 @@ function ContributeHeader() {
         {t('contribute.title')}
       </h1>
       <p className="text-sm text-muted-foreground text-pretty">{t('contribute.subtitle')}</p>
+      <noscript className="text-sm font-medium">{t('contribute.requiresJavaScript')}</noscript>
     </section>
   )
 }
 
 function useContributeForm() {
-  const { t } = useTranslation()
   const search = contributeRouteApi.useSearch()
   const navigate = contributeRouteApi.useNavigate()
   const mode: SubmissionMode | null = search.mode || null
@@ -48,26 +49,29 @@ function useContributeForm() {
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
   const [contributorName, setContributorName] = useState('')
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [error, setError] = useState<ContributionError | null>(null)
   const [errorNonce, setErrorNonce] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [receipt, setReceipt] = useState<PublicSubmissionReceiptDto | null>(null)
 
   const showFiles = mode === 'files' || mode === 'both'
   const showNote = mode === 'note' || mode === 'both'
+  const noteInvalid = error?.code === 'missingNote' || error?.code === 'missingBoth'
+  const filesInvalid =
+    error !== null && !['missingNote', 'generic', 'rateLimited'].includes(error.code)
 
-  function showError(message: string): void {
-    setErrorMessage(message)
+  function showError(problem: ContributionError): void {
+    setError(problem)
     setErrorNonce((count) => count + 1)
   }
 
   function handleSelectMode(nextMode: SubmissionMode): void {
-    setErrorMessage(null)
+    setError(null)
     void navigate({ search: { mode: nextMode } })
   }
 
   function handleClearMode(): void {
-    setErrorMessage(null)
+    setError(null)
     void navigate({ search: {} })
   }
 
@@ -75,27 +79,33 @@ function useContributeForm() {
     const merged = mergeClientFiles(files, incoming)
     setFiles(merged.files)
     if (merged.error) {
-      showError(formatClientFileError(merged.error, t))
-    } else {
-      setErrorMessage(null)
+      showError(merged.error)
+    } else if (filesInvalid) {
+      setError(noteInvalid ? { code: 'missingNote' } : null)
+    } else if (error?.code === 'generic') {
+      setError(null)
     }
   }
 
   function handleRemoveFile(index: number): void {
     setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))
-    setErrorMessage(null)
+    if (filesInvalid || error?.code === 'generic') {
+      setError(null)
+    }
   }
 
   function handleNoteChange(value: string): void {
     setNote(value)
-    if (errorMessage) {
-      setErrorMessage(null)
+    if (noteInvalid && value.trim()) {
+      setError(filesInvalid ? { code: 'missingFiles' } : null)
+    } else if (error?.code === 'generic') {
+      setError(null)
     }
   }
 
   function handleResetReceipt(): void {
     setReceipt(null)
-    setErrorMessage(null)
+    setError(null)
     void navigate({ search: {}, replace: true })
   }
 
@@ -106,11 +116,11 @@ function useContributeForm() {
     }
     const validationError = validateModeInput(mode, files.length > 0, note.trim().length > 0)
     if (validationError) {
-      showError(t(`contribute.errors.${validationError}`))
+      showError({ code: validationError })
       return
     }
 
-    setErrorMessage(null)
+    setError(null)
     setIsSubmitting(true)
     try {
       const formData = buildContributionFormData({
@@ -124,8 +134,8 @@ function useContributeForm() {
       setFiles([])
       setNote('')
       setContributorName('')
-    } catch (error: unknown) {
-      showError(resolveSubmissionErrorMessage(error, t))
+    } catch (cause: unknown) {
+      showError(resolveSubmissionError(cause))
     } finally {
       setIsSubmitting(false)
     }
@@ -136,13 +146,14 @@ function useContributeForm() {
     files,
     note,
     contributorName,
-    errorMessage,
+    error,
     errorNonce,
     isSubmitting,
     receipt,
     showFiles,
     showNote,
-    noteInvalid: Boolean(errorMessage) && showNote && note.trim().length === 0,
+    noteInvalid,
+    filesInvalid,
     handleSelectMode,
     handleClearMode,
     handleAddFiles,
@@ -157,6 +168,8 @@ function useContributeForm() {
 export default function ContributeView() {
   const { t } = useTranslation()
   const form = useContributeForm()
+  const hydrated = useHydrated()
+  const disabled = !hydrated || form.isSubmitting
 
   let body: ReactNode
   if (form.receipt) {
@@ -164,25 +177,30 @@ export default function ContributeView() {
       <ContributionSuccessCard receipt={form.receipt} onSendAnother={form.handleResetReceipt} />
     )
   } else if (form.mode === null) {
-    body = <ContributionModeSelector onSelect={form.handleSelectMode} />
+    body = <ContributionModeSelector disabled={!hydrated} onSelect={form.handleSelectMode} />
   } else {
     body = (
       <form
+        method="post"
         onSubmit={form.handleSubmit}
         noValidate
         aria-label={t('contribute.formAria')}
         className="flex flex-col gap-6 pt-2"
       >
-        <ModeBackButton disabled={form.isSubmitting} onBack={form.handleClearMode} />
+        <ModeBackButton disabled={disabled} onBack={form.handleClearMode} />
 
-        {form.errorMessage && (
-          <ContributeErrorAlert message={form.errorMessage} nonce={form.errorNonce} />
+        {form.error && (
+          <ContributeErrorAlert
+            message={formatContributionError(form.error, t)}
+            nonce={form.errorNonce}
+          />
         )}
 
         {form.showFiles && (
           <ContributionDropzone
             files={form.files}
-            disabled={form.isSubmitting}
+            disabled={disabled}
+            invalid={form.filesInvalid}
             onAddFiles={form.handleAddFiles}
             onRemoveFile={form.handleRemoveFile}
           />
@@ -191,7 +209,7 @@ export default function ContributeView() {
         {form.showNote && (
           <ContributeNoteField
             note={form.note}
-            disabled={form.isSubmitting}
+            disabled={disabled}
             invalid={form.noteInvalid}
             onChange={form.handleNoteChange}
           />
@@ -201,12 +219,12 @@ export default function ContributeView() {
 
         <ContributorNameField
           value={form.contributorName}
-          disabled={form.isSubmitting}
+          disabled={disabled}
           onChange={form.setContributorName}
         />
 
         <div className="flex items-center justify-end pt-1">
-          <Button type="submit" size="lg" disabled={form.isSubmitting} className="w-full sm:w-auto">
+          <Button type="submit" size="lg" disabled={disabled} className="w-full sm:w-auto">
             {form.isSubmitting ? t('contribute.submittingButton') : t('contribute.submitButton')}
           </Button>
         </div>

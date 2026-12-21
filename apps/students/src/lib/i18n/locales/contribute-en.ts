@@ -1,6 +1,7 @@
 export const contributeEn = {
   title: 'Contribute to PhDDZ',
   subtitle: 'Share exam files, paste a Drive link or request, or send both. No account needed.',
+  requiresJavaScript: 'Enable JavaScript to send a contribution.',
   formAria: 'Contribution submission form',
   modeLabel: 'What are you sharing?',
   backToOptions: 'All options',
@@ -48,7 +49,8 @@ export const contributeEn = {
     fileTooLarge: '"{{name}}" exceeds the 25 MB per-file limit.',
     tooManyFiles: 'You can attach up to {{maxFiles}} files per submission.',
     totalTooLarge: 'Selected files exceed the 50 MB total upload limit.',
-    rateLimited: 'Too many submissions from your network. Please wait a few minutes and try again.',
+    rateLimited: 'Too many submissions from your network. Please try again later.',
+    retryAfter: 'Too many submissions from your network. Try again {{delay, relativetime}}.',
     generic: 'Could not send your submission. Your input is still here, please try again.'
   },
   success: {
