@@ -4,11 +4,9 @@ import { ARCHIVE_LIST_PAGE_SIZES, resolveResponsivePageSize } from 'ui'
 import {
   coursesSearchToFilters,
   DEFAULT_COURSES_SEARCH,
-  parseCoursesSearch,
-  stringifySearchParams,
-  stripDefaultSearchValues
+  parseCoursesSearch
 } from '@/lib/route-search'
-import { hasActiveCourseFilters } from '@/modules/courses/lib/courses'
+import { buildCourseSearchParams, hasActiveCourseFilters } from '@/modules/courses/lib/courses'
 import { coursesListQueryOptions } from '@/modules/courses/lib/courses-queries'
 import CoursesArchiveView from '@/modules/courses/ui/views/courses-archive-view'
 import { buildCoursesArchiveSeo } from '@/modules/seo/lib/seo-archive-pages'
@@ -37,9 +35,7 @@ export const Route = createFileRoute('/courses/')({
       basePath: '/courses',
       siteUrl: match.context.siteUrl,
       language: match.context.initialLanguage,
-      searchStr: stringifySearchParams(
-        stripDefaultSearchValues(match.search, DEFAULT_COURSES_SEARCH)
-      ),
+      searchParams: buildCourseSearchParams(filters),
       hasActiveFilters: hasActiveCourseFilters(filters),
       pagination: data?.pagination,
       fallbackItemCount: items.length,

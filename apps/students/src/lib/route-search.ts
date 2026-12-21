@@ -16,7 +16,7 @@ import type { PublicCourseFilters } from '@/modules/courses/lib/courses'
 import type { PublicArchiveFilters } from '@/modules/exams/lib/exams'
 import type { PublicMaterialFilters } from '@/modules/materials/lib/materials'
 
-export { parseSearchParams, stringifySearchParams, stripDefaultSearchValues } from './search-codec'
+export { parseSearchParams, stringifySearchParams } from './search-codec'
 
 function toOptionalTrimmedString(value: unknown): string | undefined {
   if (typeof value !== 'string') {

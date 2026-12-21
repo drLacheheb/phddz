@@ -1,14 +1,8 @@
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { ARCHIVE_LIST_PAGE_SIZES, resolveResponsivePageSize } from 'ui'
 
-import {
-  DEFAULT_EXAMS_SEARCH,
-  examsSearchToFilters,
-  parseExamsSearch,
-  stringifySearchParams,
-  stripDefaultSearchValues
-} from '@/lib/route-search'
-import { hasActiveArchiveFilters } from '@/modules/exams/lib/exams'
+import { DEFAULT_EXAMS_SEARCH, examsSearchToFilters, parseExamsSearch } from '@/lib/route-search'
+import { buildArchiveSearchParams, hasActiveArchiveFilters } from '@/modules/exams/lib/exams'
 import { examsListQueryOptions } from '@/modules/exams/lib/exams-queries'
 import ExamsArchiveView from '@/modules/exams/ui/views/exams-archive-view'
 import { buildExamsArchiveSeo } from '@/modules/seo/lib/seo-archive-pages'
@@ -37,9 +31,7 @@ export const Route = createFileRoute('/exams/')({
       basePath: '/exams',
       siteUrl: match.context.siteUrl,
       language: match.context.initialLanguage,
-      searchStr: stringifySearchParams(
-        stripDefaultSearchValues(match.search, DEFAULT_EXAMS_SEARCH)
-      ),
+      searchParams: buildArchiveSearchParams(filters),
       hasActiveFilters: hasActiveArchiveFilters(filters),
       pagination: data?.pagination,
       fallbackItemCount: items.length,

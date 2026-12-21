@@ -128,7 +128,7 @@ export interface ArchiveHeadInput {
   basePath: '/exams' | '/courses'
   siteUrl: string
   language: LanguageCode
-  searchStr: string
+  searchParams: URLSearchParams
   hasActiveFilters: boolean
   pagination?: PaginationMetaDto | undefined
   fallbackItemCount: number
@@ -141,7 +141,7 @@ export function buildArchiveHead(input: ArchiveHeadInput) {
   const { pagination, siteUrl, language } = input
   const paginationSeo = buildPaginationSeo({
     basePath: input.basePath,
-    searchParams: new URLSearchParams(input.searchStr),
+    searchParams: input.searchParams,
     hasActiveFilters: input.hasActiveFilters,
     pagination
   })

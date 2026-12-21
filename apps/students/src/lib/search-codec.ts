@@ -60,24 +60,3 @@ export function stringifySearchParams(search: object): string {
   const encoded = params.toString()
   return encoded ? `?${encoded}` : ''
 }
-
-function isSearchEntryDefault(value: unknown, defaultValue: unknown): boolean {
-  if (Array.isArray(defaultValue)) {
-    return Array.isArray(value) && value.length === 0 && defaultValue.length === 0
-  }
-  return value === defaultValue
-}
-
-export function stripDefaultSearchValues<T extends object>(
-  search: T,
-  defaults: Partial<T>
-): Partial<T> {
-  const defaultMap = defaults as Record<string, unknown>
-  const filtered: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(search)) {
-    if (value !== undefined && !isSearchEntryDefault(value, defaultMap[key])) {
-      filtered[key] = value
-    }
-  }
-  return filtered as Partial<T>
-}
