@@ -9,8 +9,14 @@ export default definePlugin((nitroApp) => {
     return
   }
   let closing: Promise<void> | undefined
-  const onSignal = () => {
+  const onSignal = (signal: NodeJS.Signals) => {
     void close()
+      .catch(() => undefined)
+      .finally(() => {
+        if (process.listenerCount(signal) === 0) {
+          process.kill(process.pid, signal)
+        }
+      })
   }
   const close = () => {
     if (!closing) {
