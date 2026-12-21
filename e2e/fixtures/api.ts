@@ -52,20 +52,27 @@ async function stopServer(server: ChildProcess) {
   }
 }
 
-export async function withNitro(student: URL, apiUrl: string, run: () => Promise<void>) {
-  await requireFreePort(student.port)
+interface NitroOptions {
+  student: URL
+  apiUrl: string
+  redisUrl?: string
+}
+
+export async function withNitro(options: NitroOptions, run: () => Promise<void>) {
+  await requireFreePort(options.student.port)
   const nitro = spawn(process.execPath, ['apps/students/.output/server/index.mjs'], {
     stdio: ['ignore', 'ignore', 'inherit'],
     env: {
       ...process.env,
-      NITRO_HOST: student.hostname,
-      NITRO_PORT: student.port,
-      API_INTERNAL_URL: apiUrl,
-      PUBLIC_SITE_URL: student.origin
+      NITRO_HOST: options.student.hostname,
+      NITRO_PORT: options.student.port,
+      API_INTERNAL_URL: options.apiUrl,
+      PUBLIC_SITE_URL: options.student.origin,
+      REDIS_URL: options.redisUrl ?? ''
     }
   })
   try {
-    await waitForServer(nitro, `${student.origin}/favicon.svg`)
+    await waitForServer(nitro, `${options.student.origin}/favicon.svg`)
     await run()
   } finally {
     await stopServer(nitro)
@@ -94,7 +101,7 @@ export async function withTestApi(origins: Origins, run: () => Promise<void>) {
   const apiUrl = `http://127.0.0.1:${origins.port}`
   try {
     await waitForServer(server, `${apiUrl}/api/health`)
-    await withNitro(new URL(origins.student), apiUrl, run)
+    await withNitro({ student: new URL(origins.student), apiUrl }, run)
   } finally {
     await stopServer(server)
     await rm(storage, { recursive: true, force: true })

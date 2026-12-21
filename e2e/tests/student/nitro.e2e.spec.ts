@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { withNitro } from '../../fixtures/api'
 import { seedPublicArchive } from '../../fixtures/archive'
 import { SAMPLE_PDF_BUFFER, STUDENT_URL } from '../../fixtures/constants'
+import { withMockRedis } from '../../fixtures/redis'
 import { test as archiveTest } from '../../fixtures/test'
 
 const emptyPage = {
@@ -65,26 +66,88 @@ test('retries incomplete sitemaps and caches only complete results', async ({ re
     if (!address || typeof address === 'string') {
       throw new Error('Test catalog did not bind to a TCP port')
     }
-    await withNitro(new URL(STUDENT_URL), `http://127.0.0.1:${String(address.port)}`, async () => {
-      const sitemap = () => request.get(`${STUDENT_URL}/sitemap.xml`)
-      for (const error of ['materials', 'page', 'partial'] as const) {
-        failure = error
-        const response = await sitemap()
-        expect(response.status()).toBe(503)
-        expect(response.headers()['cache-control']).toBe('no-store')
+    await withNitro(
+      { student: new URL(STUDENT_URL), apiUrl: `http://127.0.0.1:${String(address.port)}` },
+      async () => {
+        const sitemap = () => request.get(`${STUDENT_URL}/sitemap.xml`)
+        for (const error of ['materials', 'page', 'partial'] as const) {
+          failure = error
+          const response = await sitemap()
+          expect(response.status()).toBe(503)
+          expect(response.headers()['cache-control']).toBe('no-store')
+        }
+        failure = null
+        const valid = await sitemap()
+        expect(valid.status()).toBe(200)
+        expect(await valid.text()).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
+        failure = 'materials'
+        expect(await (await sitemap()).text()).toBe(await valid.text())
+        expect((await request.get(`${STUDENT_URL}/sitemaps/materials-1.xml`)).status()).toBe(503)
+        failure = null
+        expect((await request.get(`${STUDENT_URL}/sitemaps/materials-1.xml`)).status()).toBe(404)
       }
-      failure = null
-      const valid = await sitemap()
-      expect(valid.status()).toBe(200)
-      expect(await valid.text()).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
-      failure = 'materials'
-      expect(await (await sitemap()).text()).toBe(await valid.text())
-      expect((await request.get(`${STUDENT_URL}/sitemaps/materials-1.xml`)).status()).toBe(503)
-      failure = null
-      expect((await request.get(`${STUDENT_URL}/sitemaps/materials-1.xml`)).status()).toBe(404)
-    })
+    )
   } finally {
     server.close()
+  }
+})
+
+test('shares cached sitemaps across Nitro instances via Redis and fails open when offline', async ({
+  request
+}) => {
+  let available = true
+  const api = createServer((req, res) => {
+    if (!available) {
+      res.writeHead(503).end()
+      return
+    }
+    const url = new URL(req.url ?? '/', STUDENT_URL)
+    res.end(
+      JSON.stringify(
+        url.pathname === '/api/materials' ? { items: [], totalMaterials: 0 } : emptyPage
+      )
+    )
+  })
+  api.listen(0, '127.0.0.1')
+  await once(api, 'listening')
+  try {
+    const address = api.address()
+    if (!address || typeof address === 'string') {
+      throw new Error('Test catalog did not bind to a TCP port')
+    }
+    const apiUrl = `http://127.0.0.1:${String(address.port)}`
+    const student = new URL(STUDENT_URL)
+    let firstXml = ''
+    let closedRedisUrl = ''
+
+    await withMockRedis(async ({ url, entries }) => {
+      closedRedisUrl = url
+      await withNitro({ student, apiUrl, redisUrl: url }, async () => {
+        const response = await request.get(`${STUDENT_URL}/sitemap.xml`)
+        expect(response.status()).toBe(200)
+        firstXml = await response.text()
+        expect(firstXml).toContain(`<loc>${STUDENT_URL}/exams</loc>`)
+        await expect.poll(() => entries.size).toBeGreaterThan(0)
+      })
+      const cached = [...entries.entries()].find(([key]) => key.startsWith('phddz:student:cache:'))
+      expect(cached?.[1].ttl).toBe(90_000)
+
+      available = false
+      await withNitro({ student, apiUrl, redisUrl: url }, async () => {
+        const response = await request.get(`${STUDENT_URL}/sitemap.xml`)
+        expect(response.status()).toBe(200)
+        expect(await response.text()).toBe(firstXml)
+      })
+    })
+
+    available = true
+    await withNitro({ student, apiUrl, redisUrl: closedRedisUrl }, async () => {
+      const response = await request.get(`${STUDENT_URL}/sitemap.xml`)
+      expect(response.status()).toBe(200)
+      expect(await response.text()).toBe(firstXml)
+    })
+  } finally {
+    api.close()
   }
 })
 

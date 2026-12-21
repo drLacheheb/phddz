@@ -70,6 +70,24 @@ function composeCommands({ engine, signal, storage }: Stack, run: typeof runComm
   return { compose, maintenance }
 }
 
+async function verifySharedSitemapCache(
+  compose: (...command: string[]) => Promise<void>,
+  signal: AbortSignal
+) {
+  const request = { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) }
+  const response = await fetch(`${studentUrl}/sitemap.xml`, request)
+  assert.equal(response.status, 200)
+  assert.match(await response.text(), /<loc>[^<]+\/exams<\/loc>/)
+  await compose(
+    'exec',
+    '-T',
+    'redis',
+    'sh',
+    '-ec',
+    'key=$(redis-cli --raw KEYS "phddz:student:cache:*" | head -n 1); test -n "$key" && test "$(redis-cli --raw TTL "$key")" -gt 0'
+  )
+}
+
 export async function verifyStack(stack: Stack, verify: () => Promise<void>, run = runCommand) {
   const { signal, storage } = stack
   const { compose, maintenance } = composeCommands(stack, run)
@@ -95,6 +113,7 @@ export async function verifyStack(stack: Stack, verify: () => Promise<void>, run
         '-ec',
         'test "$(redis-cli --raw PTTL phddz:catalog:ver)" = -1'
       )
+      await verifySharedSitemapCache(compose, signal)
       const before = await publishedExam(signal)
       await compose('down', '--timeout', '10')
       await start()
