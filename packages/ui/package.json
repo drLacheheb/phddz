@@ -11,9 +11,7 @@
     ".": "./src/index.ts",
     "./fonts": "./src/fonts.ts",
     "./pdf-assets": "./src/pdf-assets.ts",
-    "./students.css": "./src/styles/students.css",
-    "./theme.css": "./src/styles/theme.css",
-    "./tokens.css": "./src/styles/tokens.css"
+    "./theme.css": "./src/styles/theme.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
