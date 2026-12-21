@@ -86,7 +86,7 @@ Dokploy defaults `STUDENT_TRUSTED_PROXY` to `dokploy-traefik`. Override this wit
 
 Student generates Brotli and gzip variants of eligible assets during the build. Nitro middleware also compresses dynamic responses and flushes during rendering pauses. Traefik only needs to route traffic to `student:4321`. Send JSON and multipart submissions without compression; unsupported request encodings return `415`. File limits are 25 MiB each, 50 MiB combined and 55 MiB including multipart overhead.
 
-Use Redis 7 or newer for shared rate limits. The API uses `MULTI`/`EXEC` with `INCR`, `PEXPIRE NX`, `PERSIST` and `PTTL`. A catalog generation has no expiry; its response entries expire independently. An unavailable Redis instance leaves each API replica with its own temporary rate counters. Restore shared Redis before relying on cluster-wide limits.
+Use Redis 7 or newer for shared rate limits and caches. The API uses `MULTI`/`EXEC` with `INCR`, `PEXPIRE NX`, `PERSIST` and `PTTL`. A catalog generation has no expiry; its response entries expire independently. Student mounts Redis on Nitro's `cache` storage at runtime when `REDIS_URL` is set so sitemap responses are shared across replicas, and falls back to per-replica in-memory caching when unset or unavailable. An unavailable Redis instance leaves each API replica with its own temporary rate counters. Restore shared Redis before relying on cluster-wide limits.
 
 ## 4. Protect the first administrator
 

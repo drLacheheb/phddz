@@ -112,7 +112,7 @@ CONTAINER_ENGINE=podman pnpm test:production
 `e2e/production/run.ts` builds the three production images once. It merges `e2e/production/compose.test.yml` into `docker-compose.dokploy.yml` in two disposable projects. Each has random credentials, private networks and isolated volumes. Only Admin (`127.0.0.1:4183`) and Student (`127.0.0.1:4332`) publish ports. Run one production suite at a time. Never apply these overrides to a live project.
 
 1. The `compose.local.yml` override runs PostgreSQL 17 and the three apps with filesystem storage and an in-memory cache.
-2. The same images run with PostgreSQL, Redis and RustFS. After publication, the runner checks that the shared catalog generation has no expiry. After recreating the containers, it compares the published exam ID and PDF checksum, then removes the test volumes.
+2. The same images run with PostgreSQL, Redis and RustFS. After publication, the runner checks that the shared catalog generation has no expiry and that Student stores its cached sitemap in Redis with a positive TTL. After recreating the containers, it compares the published exam ID and PDF checksum, then removes the test volumes.
 
 Both projects use Compose health checks, `nginx -t`, Admin's `/api/health` and Student's `/robots.txt`. Chromium runs `rendering.spec.ts` and `production.spec.ts` against each stack to verify Brotli and gzip negotiation, conditional requests, PDF rendering, byte ranges, worker assets and caching. A multipart test sends two 25 MiB files with the public Origin and checks their recorded sizes. The regular cross-browser PDF suite also covers transitions, recovery and virtualization.
 
