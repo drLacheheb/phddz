@@ -1,4 +1,4 @@
-import { getRouteApi, useNavigate } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import { type CategoryItemDto, type CategoryKind, paginateItems } from 'contracts'
 import { type SubmitEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -93,7 +93,7 @@ function useCategoryViewActions(activeKind: CategoryKind) {
 
 function useCategoryPaginationState() {
   const search = categoriesRouteApi.useSearch()
-  const navigate = useNavigate({ from: '/categories' })
+  const navigate = categoriesRouteApi.useNavigate()
   const activeKind: CategoryKind = search.tab ?? 'universities'
   const page = search.page ?? 1
   const pageSize = useResponsivePageSize(ADMIN_CATEGORY_PAGE_SIZES)

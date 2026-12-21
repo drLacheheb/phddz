@@ -1,6 +1,8 @@
-import { getRouteApi, useNavigate } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import type { AdminSubmissionsListQueryInput, SubmissionStatus } from 'contracts'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo } from 'react'
+
+import { useDebouncedQuery } from '@/modules/dashboard/hooks/use-debounced-query'
 
 export type SubmissionStatusFilter = 'all' | SubmissionStatus
 
@@ -10,7 +12,6 @@ export interface SubmissionFilterState {
 }
 
 const routeApi = getRouteApi('/_authenticated/submissions')
-const SEARCH_DEBOUNCE_MS = 200
 
 function toApiFilters(
   status: SubmissionStatusFilter,
@@ -25,38 +26,8 @@ function toApiFilters(
   }
 }
 
-function useDebouncedSearchDraft(
-  urlQuery: string,
-  onCommit: (nextQuery: string | undefined) => void
-) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const timerRef = useRef<number | undefined>(undefined)
-
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  function setQuery(nextValue: string) {
-    setDraft(nextValue)
-    window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => {
-      onCommit(nextValue.trim().length > 0 ? nextValue : undefined)
-      setDraft(null)
-    }, SEARCH_DEBOUNCE_MS)
-  }
-
-  function clearDraft() {
-    window.clearTimeout(timerRef.current)
-    setDraft(null)
-  }
-
-  return { query: draft ?? urlQuery, setQuery, clearDraft }
-}
-
 function useSubmissionFilterActions(clearDraft: () => void) {
-  const navigate = useNavigate({ from: '/submissions' })
+  const navigate = routeApi.useNavigate()
   const setPage = useCallback(
     (nextPage: number, replace = false) => {
       void navigate({
@@ -85,11 +56,11 @@ function useSubmissionFilterActions(clearDraft: () => void) {
 
 export function useSubmissionFilters() {
   const search = routeApi.useSearch()
-  const navigate = useNavigate({ from: '/submissions' })
+  const navigate = routeApi.useNavigate()
   const urlQuery = search.query ?? ''
   const status: SubmissionStatusFilter = search.status ?? 'all'
   const page = search.page ?? 1
-  const { query, setQuery, clearDraft } = useDebouncedSearchDraft(urlQuery, (nextQuery) => {
+  const { query, setQuery, clearDraft } = useDebouncedQuery(urlQuery, (nextQuery) => {
     void navigate({
       search: (previous) => ({ ...previous, query: nextQuery, page: undefined }),
       replace: true

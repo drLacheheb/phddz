@@ -1,11 +1,12 @@
-import { getRouteApi, useNavigate } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import type { ExamCoefficient, ExamPaperFilterInput } from 'contracts'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo } from 'react'
+
+import { useDebouncedQuery } from '@/modules/dashboard/hooks/use-debounced-query'
 
 import type { ExamFilterState } from '../ui/components/exam-filters-bar'
 
 const routeApi = getRouteApi('/_authenticated/exams')
-const SEARCH_DEBOUNCE_MS = 200
 
 function toApiFilters(filters: ExamFilterState, page: number): ExamPaperFilterInput {
   const result: ExamPaperFilterInput = {}
@@ -48,36 +49,6 @@ function toRouteSearch(filters: ExamFilterState): {
   }
 }
 
-function useDebouncedQueryDraft(
-  urlQuery: string,
-  onCommit: (nextQuery: string | undefined) => void
-) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const timerRef = useRef<number | undefined>(undefined)
-
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  function setQuery(nextValue: string) {
-    setDraft(nextValue)
-    window.clearTimeout(timerRef.current)
-    timerRef.current = window.setTimeout(() => {
-      onCommit(nextValue.trim().length > 0 ? nextValue : undefined)
-      setDraft(null)
-    }, SEARCH_DEBOUNCE_MS)
-  }
-
-  function clearDraft() {
-    window.clearTimeout(timerRef.current)
-    setDraft(null)
-  }
-
-  return { query: draft ?? urlQuery, setQuery, clearDraft }
-}
-
 function hasAnyFilter(filters: ExamFilterState): boolean {
   return [filters.query.trim(), filters.universityId, filters.year, filters.coeff].some(
     (value) => value.length > 0
@@ -106,7 +77,7 @@ function useExamFilterActions(
   setQuery: (value: string) => void,
   clearDraft: () => void
 ) {
-  const navigate = useNavigate({ from: '/exams' })
+  const navigate = routeApi.useNavigate()
   const setPage = useCallback(
     (nextPage: number, replace = false) => {
       void navigate({
@@ -132,10 +103,10 @@ function useExamFilterActions(
 
 export function useExamFilters() {
   const search = routeApi.useSearch()
-  const navigate = useNavigate({ from: '/exams' })
+  const navigate = routeApi.useNavigate()
   const page = search.page ?? 1
   const applied = useMemo(() => readAppliedFilters(search), [search])
-  const { query, setQuery, clearDraft } = useDebouncedQueryDraft(applied.query, (nextQuery) => {
+  const { query, setQuery, clearDraft } = useDebouncedQuery(applied.query, (nextQuery) => {
     void navigate({
       search: (previous) => ({ ...previous, query: nextQuery, page: undefined }),
       replace: true
