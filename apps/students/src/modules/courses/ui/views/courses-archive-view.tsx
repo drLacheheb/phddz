@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import {
   type CourseSheetCategory,
   createEmptyPagination,
@@ -11,7 +11,6 @@ import { ARCHIVE_LIST_PAGE_SIZES, useResponsivePageSize } from 'ui'
 
 import { coursesSearchToFilters, filtersToCoursesSearch } from '@/lib/route-search'
 import {
-  buildCourseSearchParams,
   EMPTY_COURSE_FILTERS,
   hasActiveCourseFilters,
   type PublicCourseFilters
@@ -50,13 +49,9 @@ function toggleCategory(
   return list.includes(category) ? list.filter((item) => item !== category) : [...list, category]
 }
 
-function buildCoursesUrl(filters: PublicCourseFilters): string {
-  const params = buildCourseSearchParams(filters)
-  return params.size > 0 ? `/courses?${params.toString()}` : '/courses'
-}
-
 export default function CoursesArchiveView() {
   const { t } = useTranslation()
+  const router = useRouter()
   const { initialViewportTier } = rootRouteApi.useRouteContext()
   const search = coursesRouteApi.useSearch()
   const navigate = coursesRouteApi.useNavigate()
@@ -158,7 +153,12 @@ export default function CoursesArchiveView() {
       {!isLoading && !hasError && (
         <ArchivePagination
           pagination={data.pagination}
-          getPageHref={(targetPage) => buildCoursesUrl({ ...filters, page: targetPage })}
+          getPageHref={(targetPage) =>
+            router.buildLocation({
+              to: '/courses',
+              search: filtersToCoursesSearch({ ...filters, page: targetPage })
+            }).href
+          }
           onPageChange={(nextPage) => {
             updateFilters((current) => ({ ...current, page: nextPage }), false)
           }}

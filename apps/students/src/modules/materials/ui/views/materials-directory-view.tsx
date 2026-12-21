@@ -1,14 +1,9 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { paginateItems } from 'contracts/client'
 import { useTranslation } from 'react-i18next'
 import { MATERIAL_GRID_PAGE_SIZES, useResponsivePageSize } from 'ui'
 
-import {
-  DEFAULT_MATERIALS_SEARCH,
-  stringifySearchParams,
-  stripDefaultSearchValues
-} from '@/lib/route-search'
 import {
   EMPTY_MATERIAL_FILTERS,
   filterMaterials,
@@ -26,13 +21,9 @@ import MaterialDirectoryFilterBar from '../components/material-directory-filter-
 const rootRouteApi = getRouteApi('__root__')
 const materialsRouteApi = getRouteApi('/materials/')
 
-function buildMaterialsUrl(filters: PublicMaterialFilters): string {
-  const query = stringifySearchParams(stripDefaultSearchValues(filters, DEFAULT_MATERIALS_SEARCH))
-  return query ? `/materials${query}` : '/materials'
-}
-
 export default function MaterialsDirectoryView() {
   const { t } = useTranslation()
+  const router = useRouter()
   const { initialViewportTier } = rootRouteApi.useRouteContext()
   const filters = materialsRouteApi.useSearch()
   const navigate = materialsRouteApi.useNavigate()
@@ -119,7 +110,12 @@ export default function MaterialsDirectoryView() {
 
       <ArchivePagination
         pagination={pageSlice.pagination}
-        getPageHref={(targetPage) => buildMaterialsUrl({ ...filters, page: targetPage })}
+        getPageHref={(targetPage) =>
+          router.buildLocation({
+            to: '/materials',
+            search: { ...filters, page: targetPage }
+          }).href
+        }
         onPageChange={(nextPage) => {
           updateFilters((current) => ({ ...current, page: nextPage }), false)
         }}

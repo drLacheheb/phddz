@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import {
   createEmptyPagination,
   type ExamPaperDto,
@@ -12,7 +12,6 @@ import { ARCHIVE_LIST_PAGE_SIZES, useResponsivePageSize } from 'ui'
 
 import { examsSearchToFilters, filtersToExamsSearch } from '@/lib/route-search'
 import {
-  buildArchiveSearchParams,
   EMPTY_ARCHIVE_FILTERS,
   hasActiveArchiveFilters,
   type PublicArchiveFilters
@@ -50,13 +49,9 @@ function toggleListItem(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((item) => item !== id) : [...list, id]
 }
 
-function buildArchiveUrl(filters: PublicArchiveFilters): string {
-  const params = buildArchiveSearchParams(filters)
-  return params.size > 0 ? `/exams?${params.toString()}` : '/exams'
-}
-
 export default function ExamsArchiveView() {
   const { t } = useTranslation()
+  const router = useRouter()
   const [previewExam, setPreviewExam] = useState<ExamPaperDto | null>(null)
   const { initialViewportTier } = rootRouteApi.useRouteContext()
   const search = examsRouteApi.useSearch()
@@ -161,7 +156,12 @@ export default function ExamsArchiveView() {
       {!isLoading && !hasError && (
         <ArchivePagination
           pagination={data.pagination}
-          getPageHref={(targetPage) => buildArchiveUrl({ ...filters, page: targetPage })}
+          getPageHref={(targetPage) =>
+            router.buildLocation({
+              to: '/exams',
+              search: filtersToExamsSearch({ ...filters, page: targetPage })
+            }).href
+          }
           onPageChange={(nextPage) => {
             updateFilters((current) => ({ ...current, page: nextPage }), false)
           }}
