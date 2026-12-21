@@ -1,16 +1,18 @@
-import { Link } from '@tanstack/react-router'
+import { useQueryErrorResetBoundary } from '@tanstack/react-query'
+import { type ErrorComponentProps, Link, useRouter } from '@tanstack/react-router'
 import { AlertCircle } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, buttonVariants, Card, CardDescription, CardFooter, CardHeader, cn } from 'ui'
 
-interface RouteErrorViewProps {
-  error: unknown
-  reset: () => void
-}
-
-export default function RouteErrorView({ error, reset }: RouteErrorViewProps) {
+export default function RouteErrorView({ error, reset }: ErrorComponentProps) {
   const { t } = useTranslation()
+  const router = useRouter()
+  const queryErrorResetBoundary = useQueryErrorResetBoundary()
+
+  useEffect(() => {
+    queryErrorResetBoundary.reset()
+  }, [queryErrorResetBoundary])
 
   useEffect(() => {
     console.error('Admin route error:', error)
@@ -31,7 +33,14 @@ export default function RouteErrorView({ error, reset }: RouteErrorViewProps) {
           </CardDescription>
         </CardHeader>
         <CardFooter className="justify-center gap-2">
-          <Button type="button" onClick={reset}>
+          <Button
+            type="button"
+            onClick={() => {
+              queryErrorResetBoundary.reset()
+              reset()
+              void router.invalidate()
+            }}
+          >
             {t('errors.tryAgain')}
           </Button>
           <Link to="/exams" className={cn(buttonVariants({ variant: 'outline', size: 'default' }))}>
