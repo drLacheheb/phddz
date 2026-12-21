@@ -1,6 +1,6 @@
 # Deploy PhDDZ with GHCR and Dokploy
 
-The VPS pulls the three application images. It needs Docker Compose, Dokploy, persistent disk space, and connectivity to GHCR and Docker Hub. Keep automatic deployment disabled. CI publishes images; a project operator chooses when to deploy.
+The VPS pulls the three application images. It needs Docker Compose, Dokploy, persistent disk space, and connectivity to GHCR and Docker Hub. Keep Git-push automatic deployment disabled so Dokploy never pulls images before CI finishes publishing them; optionally trigger Dokploy after `publish` via the `production` GitHub Environment secret `DOKPLOY_WEBHOOK_URL`.
 
 ## 1. Check the server and access
 
@@ -41,7 +41,7 @@ Only the [publishing job](../.github/workflows/publish-images.yml) requests `pac
 
 GitHub supplies `GITHUB_TOKEN` for this job. If a package already exists, check that the repository has write access to it. In GitHub Packages, check visibility for all three packages. For private packages, configure Dokploy's registry login for `ghcr.io` with a dedicated GitHub username and a classic personal access token with `read:packages` and read access to those packages. Store it in the registry settings only. Public packages can be pulled anonymously.
 
-CI checks GitHub's Latest release after verifying all three versioned indexes. Only a matching release updates `latest`, using those same indexes. Retrying a previous release leaves `latest` alone. **Wait for a successful publish job before deploying.** A failed or cancelled run can leave a partial set of tags.
+CI checks GitHub's Latest release after verifying all three versioned indexes. Only a matching release updates `latest`, using those same indexes. Retrying a previous release leaves `latest` alone. When `DOKPLOY_WEBHOOK_URL` is configured in the `production` GitHub Environment (restricted to `v*` tags), CI triggers Dokploy's Compose webhook after `latest` is promoted; keep Dokploy's **Auto Deploy** toggle enabled for the Compose service so the webhook is accepted, and update any pasted raw [`docker-compose.dokploy.yml`](../docker-compose.dokploy.yml) changes before releasing. **Wait for a successful publish job before deploying manually.** A failed or cancelled run can leave a partial set of tags.
 
 ### Choose which images to deploy
 
