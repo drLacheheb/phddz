@@ -1,7 +1,6 @@
 # Version control & CI
 .git
 .github
-.gitignore
 
 # Dependencies & build outputs
 **/node_modules
