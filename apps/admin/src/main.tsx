@@ -20,7 +20,8 @@ const router = createRouter({
   },
   scrollRestoration: true,
   defaultPreload: 'intent',
-  defaultPreloadDelay: 50
+  defaultPreloadDelay: 50,
+  defaultPreloadStaleTime: 0
 })
 
 declare module '@tanstack/react-router' {
