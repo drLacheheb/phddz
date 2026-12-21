@@ -30,6 +30,10 @@ async function verifyAssets(page: Page, app: string, urls: { workerUrl: string; 
   }
 }
 
+function normalizeSsrTimestamps(html: string): string {
+  return html.replace(/\b(u|dehydratedAt|dataUpdatedAt):\d+/g, '$1:0')
+}
+
 if (process.env.PDF_PRODUCTION) {
   test('Student negotiates Brotli and gzip without changing HTML, locale or asset caching', async ({
     request
@@ -47,7 +51,7 @@ if (process.env.PDF_PRODUCTION) {
       expect(compressed.headers.get('vary')).toMatch(/cookie/i)
       expect(compressed.headers.get('vary')).toMatch(/accept-encoding/i)
       expect(compressed.headers.get('cache-control')).toContain('s-maxage=300')
-      expect(await compressed.text()).toBe(html)
+      expect(normalizeSsrTimestamps(await compressed.text())).toBe(normalizeSsrTimestamps(html))
     }
 
     const css = /\/assets\/[\w.-]+\.css/.exec(html)?.[0]
