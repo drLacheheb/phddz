@@ -194,10 +194,13 @@ services:
       - PORT=4321
       - NODE_OPTIONS=--max-old-space-size=384
       - API_INTERNAL_URL=http://api:4000
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
       - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:?Set PUBLIC_SITE_URL in Dokploy Environment}
       - STUDENT_TRUSTED_PROXY=${STUDENT_TRUSTED_PROXY:-dokploy-traefik}
     depends_on:
       api:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - internal

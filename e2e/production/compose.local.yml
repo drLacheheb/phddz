@@ -1,4 +1,4 @@
-# The local API uses filesystem storage and an in-memory cache.
+# The local stack uses filesystem storage and in-memory caches.
 services:
   redis:
     profiles: [disabled]
@@ -12,3 +12,9 @@ services:
       REDIS_URL: ''
       STORAGE_DRIVER: local
       STORAGE_ROOT: /app/storage
+  student:
+    depends_on: !override
+      api:
+        condition: service_healthy
+    environment:
+      REDIS_URL: ''
