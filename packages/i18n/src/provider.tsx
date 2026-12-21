@@ -2,7 +2,7 @@ import type { i18n as I18nInstance, Resource } from 'i18next'
 import { type ReactNode, useEffect, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
-import { createI18nInstance, type LocaleResourceLoader } from './create-i18n'
+import { createI18nInstance } from './create-i18n'
 import {
   applyLanguageToDocument,
   DEFAULT_LANGUAGE,
@@ -18,7 +18,6 @@ interface I18nProviderProps {
   initialLanguage?: LanguageCode
   resources?: Resource
   instance?: I18nInstance
-  loadResource?: LocaleResourceLoader
   children: ReactNode
 }
 
@@ -30,7 +29,6 @@ export function I18nProvider({
   initialLanguage = DEFAULT_LANGUAGE,
   resources,
   instance,
-  loadResource,
   children
 }: I18nProviderProps) {
   const [localInstance] = useState<I18nInstance>(() => {
@@ -40,7 +38,7 @@ export function I18nProvider({
     if (!resources) {
       throw new Error('I18nProvider requires either "instance" or "resources"')
     }
-    return createI18nInstance({ initialLanguage, resources, loadResource })
+    return createI18nInstance({ initialLanguage, resources })
   })
 
   const activeInstance = instance ?? localInstance
