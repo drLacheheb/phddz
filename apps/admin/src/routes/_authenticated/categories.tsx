@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { categoryKindSchema } from 'contracts'
 import { z } from 'zod'
 
@@ -10,6 +10,9 @@ const categoriesSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_authenticated/categories')({
-  validateSearch: (search) => categoriesSearchSchema.parse(search),
+  validateSearch: categoriesSearchSchema,
+  search: {
+    middlewares: [stripSearchParams({ tab: 'universities', page: 1 })]
+  },
   component: CategoriesView
 })

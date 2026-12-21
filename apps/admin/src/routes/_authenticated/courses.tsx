@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { isValidAcademicYear, semesterCodeSchema } from 'contracts'
 import { z } from 'zod'
 
@@ -17,6 +17,9 @@ const coursesSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_authenticated/courses')({
-  validateSearch: (search) => coursesSearchSchema.parse(search),
+  validateSearch: coursesSearchSchema,
+  search: {
+    middlewares: [stripSearchParams({ page: 1 })]
+  },
   component: CoursesView
 })

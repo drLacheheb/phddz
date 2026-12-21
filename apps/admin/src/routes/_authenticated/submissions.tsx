@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { submissionStatusSchema } from 'contracts'
 import { z } from 'zod'
 
@@ -11,6 +11,9 @@ const submissionsSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_authenticated/submissions')({
-  validateSearch: (search) => submissionsSearchSchema.parse(search),
+  validateSearch: submissionsSearchSchema,
+  search: {
+    middlewares: [stripSearchParams({ page: 1 })]
+  },
   component: SubmissionsView
 })
