@@ -115,11 +115,14 @@ export async function publishImages(
 
 if (import.meta.main) {
   const { ref, sha } = releaseContext()
-  const { GITHUB_STEP_SUMMARY, RUNNER_TEMP } = process.env
+  const { GITHUB_OUTPUT, GITHUB_STEP_SUMMARY, RUNNER_TEMP } = process.env
   if (!GITHUB_STEP_SUMMARY || !RUNNER_TEMP) {
     throw new Error('Missing GitHub Actions summary or artifact directory')
   }
   const { settings, promoted } = await publishImages({ ref, sha, directory: RUNNER_TEMP })
+  if (GITHUB_OUTPUT) {
+    await appendFile(GITHUB_OUTPUT, `promoted=${String(promoted)}\n`)
+  }
   const status = promoted
     ? 'Updated `latest`. Omit all four variables to follow it on each deployment.'
     : 'Left `latest` unchanged. This release is not marked Latest on GitHub.'

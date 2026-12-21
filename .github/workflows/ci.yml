@@ -146,3 +146,29 @@ jobs:
       contents: read
       packages: write
     uses: ./.github/workflows/publish-images.yml
+
+  deploy:
+    name: Trigger Dokploy deployment
+    needs: [publish]
+    if: >-
+      github.ref_type == 'tag' && github.repository == 'drLacheheb/phddz' &&
+      needs.publish.outputs.promoted == 'true'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Dokploy compose webhook
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "DOKPLOY_WEBHOOK_URL is not configured; skipping automatic deployment."
+            exit 0
+          fi
+          payload=$(jq -cn --arg id "$RELEASE_SHA" --arg message "Release $RELEASE_TAG" '{head_commit: {id: $id, message: $message}}')
+          curl --fail-with-body -sS --max-time 30 -X POST "$DOKPLOY_WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -H 'X-GitHub-Event: push' \
+            -d "$payload"

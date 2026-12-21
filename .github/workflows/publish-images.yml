@@ -2,6 +2,10 @@ name: Publish verified images
 
 on:
   workflow_call:
+    outputs:
+      promoted:
+        description: Whether latest tags were updated for this release
+        value: ${{ jobs.ghcr.outputs.promoted }}
 
 permissions:
   contents: read
@@ -15,6 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     concurrency: phddz-ghcr-publish
     timeout-minutes: 15
+    outputs:
+      promoted: ${{ steps.publish.outputs.promoted }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,7 +44,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Recheck the release, publish verified indexes and record Dokploy digests
+      - id: publish
+        name: Recheck the release, publish verified indexes and record Dokploy digests
         run: node scripts/release/publish.ts
         env:
           GH_TOKEN: ${{ github.token }}
