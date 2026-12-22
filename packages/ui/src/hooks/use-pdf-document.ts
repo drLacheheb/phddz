@@ -129,6 +129,7 @@ export function usePdfDocumentLoader(
       isCancelled,
       registerTask: (task) => {
         loadingTask = task
+        resetTimeout()
         task.onProgress = resetTimeout
       }
     })
