@@ -12,6 +12,7 @@ import CoursePackDetailView, {
 } from '@/modules/courses/ui/views/course-pack-detail-view'
 import { buildCourseDetailSeo } from '@/modules/seo/lib/seo-detail-pages'
 import { buildErrorRouteHead, buildRouteHead } from '@/modules/seo/lib/seo-head'
+import { RouteDetailPendingSkeleton } from '@/modules/shell/ui/components/route-pending-skeleton'
 
 export const Route = createFileRoute('/courses/$slug')({
   validateSearch: parseCourseDetailSearch,
@@ -20,7 +21,9 @@ export const Route = createFileRoute('/courses/$slug')({
   },
   loader: async ({ context, params }) => {
     const id = extractPublicResourceId(params.slug)
-    const pack = id ? await context.queryClient.query(courseDetailQueryOptions(id)) : null
+    const pack = id
+      ? await context.queryClient.query({ ...courseDetailQueryOptions(id), staleTime: 'static' })
+      : null
     if (!pack) {
       throw notFound()
     }
@@ -61,6 +64,7 @@ export const Route = createFileRoute('/courses/$slug')({
       modifiedTime: pack?.updatedAt
     })
   },
+  pendingComponent: RouteDetailPendingSkeleton,
   notFoundComponent: MissingCoursePackView,
   component: CoursePackDetailView
 })

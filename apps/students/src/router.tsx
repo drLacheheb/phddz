@@ -26,7 +26,10 @@ export function getRouter() {
     defaultErrorComponent: StudentErrorView,
     scrollRestoration: true,
     defaultPreload: 'intent',
-    defaultPreloadStaleTime: 0
+    defaultPreloadDelay: 0,
+    defaultPreloadStaleTime: 0,
+    defaultPendingMs: 200,
+    defaultPendingMinMs: 200
   })
 
   setupRouterSsrQueryIntegration({ router, queryClient })

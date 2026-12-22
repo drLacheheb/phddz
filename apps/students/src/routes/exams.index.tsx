@@ -14,10 +14,15 @@ export const Route = createFileRoute('/exams/')({
     middlewares: [stripSearchParams(DEFAULT_EXAMS_SEARCH)]
   },
   loaderDeps: ({ search }) => ({ search }),
-  loader: async ({ context, deps }) => {
+  loader: async ({ context, deps, cause }) => {
     const filters = examsSearchToFilters(deps.search)
     const pageSize = resolveResponsivePageSize(context.initialViewportTier, ARCHIVE_LIST_PAGE_SIZES)
-    const data = await context.queryClient.query(examsListQueryOptions(filters, pageSize))
+    const options = examsListQueryOptions(filters, pageSize)
+    if (cause === 'stay') {
+      void context.queryClient.query({ ...options, staleTime: 'static' }).catch(() => undefined)
+      return { data: context.queryClient.getQueryData(options.queryKey), filters }
+    }
+    const data = await context.queryClient.query({ ...options, staleTime: 'static' })
     return { data, filters }
   },
   head: ({ loaderData, match }) => {

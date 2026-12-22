@@ -12,10 +12,14 @@ export const Route = createFileRoute('/')({
     middlewares: [stripSearchParams(DEFAULT_HOME_SEARCH)]
   },
   loaderDeps: ({ search }) => ({ q: search.q }),
-  loader: async ({ context, deps }) => {
+  loader: async ({ context, deps, cause }) => {
     const [discovery] = await Promise.all([
-      context.queryClient.query(homeDiscoveryQueryOptions()),
-      deps.q ? context.queryClient.query(homeSearchQueryOptions(deps.q)).catch(() => null) : null
+      context.queryClient.query({ ...homeDiscoveryQueryOptions(), staleTime: 'static' }),
+      deps.q && cause !== 'stay'
+        ? context.queryClient
+            .query({ ...homeSearchQueryOptions(deps.q), staleTime: 'static' })
+            .catch(() => null)
+        : null
     ])
     return { discovery }
   },

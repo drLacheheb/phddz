@@ -5,6 +5,7 @@ import { materialsListQueryOptions } from '@/modules/materials/lib/materials-que
 import MaterialsDirectoryView from '@/modules/materials/ui/views/materials-directory-view'
 import { buildMaterialsDirectorySeo } from '@/modules/seo/lib/seo-archive-pages'
 import { buildErrorRouteHead, buildRouteHead } from '@/modules/seo/lib/seo-head'
+import { RouteDetailPendingSkeleton } from '@/modules/shell/ui/components/route-pending-skeleton'
 
 export const Route = createFileRoute('/materials/')({
   validateSearch: parseMaterialsSearch,
@@ -12,7 +13,10 @@ export const Route = createFileRoute('/materials/')({
     middlewares: [stripSearchParams(DEFAULT_MATERIALS_SEARCH)]
   },
   loader: async ({ context }) => {
-    const data = await context.queryClient.query(materialsListQueryOptions())
+    const data = await context.queryClient.query({
+      ...materialsListQueryOptions(),
+      staleTime: 'static'
+    })
     return { data }
   },
   head: ({ loaderData, match }) => {
@@ -31,5 +35,6 @@ export const Route = createFileRoute('/materials/')({
       robots: isFilteredView ? 'noindex-follow' : 'index'
     })
   },
+  pendingComponent: RouteDetailPendingSkeleton,
   component: MaterialsDirectoryView
 })

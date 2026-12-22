@@ -5,11 +5,14 @@ import { examDetailQueryOptions } from '@/modules/exams/lib/exams-queries'
 import ExamPreviewView, { MissingExamView } from '@/modules/exams/ui/views/exam-preview-view'
 import { buildExamDetailSeo } from '@/modules/seo/lib/seo-detail-pages'
 import { buildErrorRouteHead, buildRouteHead } from '@/modules/seo/lib/seo-head'
+import { RouteDetailPendingSkeleton } from '@/modules/shell/ui/components/route-pending-skeleton'
 
 export const Route = createFileRoute('/exams/$slug')({
   loader: async ({ context, params }) => {
     const id = extractPublicResourceId(params.slug)
-    const detail = id ? await context.queryClient.query(examDetailQueryOptions(id)) : null
+    const detail = id
+      ? await context.queryClient.query({ ...examDetailQueryOptions(id), staleTime: 'static' })
+      : null
     if (!detail?.exam) {
       throw notFound()
     }
@@ -50,6 +53,7 @@ export const Route = createFileRoute('/exams/$slug')({
       modifiedTime: exam?.updatedAt
     })
   },
+  pendingComponent: RouteDetailPendingSkeleton,
   notFoundComponent: MissingExamView,
   component: ExamPreviewView
 })
