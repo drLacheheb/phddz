@@ -121,8 +121,10 @@ export function PdfPages({ document: doc, root, labels, closing }: Props) {
   }, [rememberPosition, root, updateQueue, width])
 
   // A completed canvas remains mounted until it leaves the window. Only
-  // allocate the next canvas once there is a free rendering slot.
-  const painting = closing ? [] : queue.filter((p) => !finished.has(p)).slice(0, mobile ? 1 : 2)
+  // allocate the next canvas once there is a free rendering slot, and let
+  // the first visible page paint before competing with prefetch slots.
+  const concurrency = mobile || finished.size === 0 ? 1 : 2
+  const painting = closing ? [] : queue.filter((p) => !finished.has(p)).slice(0, concurrency)
   return Array.from({ length: doc.numPages }, (_, index) => {
     const known = sizes.get(index)
     const size = known ?? { width: doc.baseWidth, height: doc.baseHeight }
