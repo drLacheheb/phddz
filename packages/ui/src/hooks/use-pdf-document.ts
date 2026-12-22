@@ -5,6 +5,8 @@ import { loadPdfRuntime } from '../lib/pdf-runtime'
 
 declare const __PDF_ASSETS_DIR__: string
 
+const PDF_RANGE_CHUNK_SIZE = 256 * 1024
+
 export interface LoadedPdfState {
   url: string
   pdfDoc: PDFDocumentProxy
@@ -40,6 +42,9 @@ async function fetchPdfState({
     url,
     withCredentials,
     useSystemFonts: true,
+    disableAutoFetch: true,
+    disableStream: true,
+    rangeChunkSize: PDF_RANGE_CHUNK_SIZE,
     wasmUrl: `${resources}wasm/`,
     cMapUrl: `${resources}cmaps/`,
     standardFontDataUrl: `${resources}standard_fonts/`,

@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react'
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import { useEffect, useRef } from 'react'
 
@@ -72,7 +73,17 @@ export function PdfCanvasPage({
 
   return (
     <>
-      {!painted && <Skeleton className="absolute inset-0 rounded-none bg-white after:via-black/5" />}
+      {!painted && (
+        <>
+          <Skeleton className="absolute inset-0 rounded-none bg-neutral-100 after:via-black/12" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center text-neutral-600"
+          >
+            <Loader2 className="size-6 animate-spin motion-reduce:animate-none" />
+          </div>
+        </>
+      )}
       {/* PDF.js leaves Canvas 2D direction at "inherit" and textAlign at "start";
           force LTR so Arabic pages (dir="rtl") do not draw glyphs leftward or mirror punctuation. */}
       <canvas

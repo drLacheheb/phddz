@@ -1,4 +1,4 @@
-import { AlertCircle, ExternalLink, RotateCcw } from 'lucide-react'
+import { AlertCircle, ExternalLink, Loader2, RotateCcw } from 'lucide-react'
 import { type MouseEvent, useState } from 'react'
 
 import { usePdfDocumentLoader } from '../hooks/use-pdf-document'
@@ -52,8 +52,11 @@ function PdfViewerLoadingSkeleton({ label }: { label: string }) {
       className="pdf-page-frame w-full aspect-[1/1.414]"
       style={{ maxWidth: MAX_FIT_WIDTH_PX }}
     >
-      <span className="sr-only">{label}</span>
-      <Skeleton className="absolute inset-0 rounded-none bg-white after:via-black/5" />
+      <Skeleton className="absolute inset-0 rounded-none bg-neutral-100 after:via-black/12" />
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 text-neutral-600">
+        <Loader2 className="size-6 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        <span className="text-xs font-medium">{label}</span>
+      </div>
     </div>
   )
 }
